@@ -1,0 +1,1274 @@
+/* ------------------------------------------------------------------
+   CHEAPER TO WALK. Rules, waves, things you carry and menus.
+   models.js sculpts the figures, render.js draws them, sound.js plays the recordings.
+   ------------------------------------------------------------------ */
+{
+'use strict';
+const $=i=>document.getElementById(i);
+
+/* ------------------------------------------------------------------
+   1. TUNING. Change numbers here to rebalance the game.
+   ------------------------------------------------------------------ */
+const SHIFT=600,KM=3.9;          // seconds the walk takes, and how far it is
+const SLOTS=4;                   // tools carried, and separately, gear carried
+const PLAYER={hp:100,speed:122,reach:52};
+const need=l=>l<12?6+(l-1)*8:l<22?94+(l-12)*26:354+(l-22)*85;   // notes needed for the next level
+
+/* Every array has 6 entries: levels 1 to 5, then the evolved form. */
+const W={
+ shovel:{name:'Keyboard',icon:'[#]',pair:'stone',evo:'Mechanical keyboard',
+  dmg:[18,20,26,30,40,54],cd:[1.2,1.2,1.12,1.05,.95,.7],area:[1,1,1.15,1.3,1.4,1.75],n:[1,2,2,2,2,2],
+  txt:['Swings a wide arc in the direction you walk','Swings behind you as well','Hits harder and reaches further','Reaches further and swings faster','Much more damage','Full-circle swings that heal you a little']},
+ salt:{name:'Snowballs',icon:'.o*',pair:'pockets',evo:'Snowstorm',extra:1,
+  dmg:[10,11,13,16,19,22],cd:[.95,.9,.82,.75,.66,.2],area:[1,1,1,1.1,1.2,1.3],n:[1,2,3,3,4,3],
+  txt:['Thrown at the nearest enemy','Throws one more snowball','Throws one more snowball','Passes through one enemy','One more snowball, thrown faster','A constant blizzard that barely stops']},
+ lantern:{name:'Phone torch',icon:'[o)',pair:'gloves',evo:'Floodlight',
+  dmg:[4,5.5,7.5,10,13,18],cd:[.5,.5,.48,.46,.44,.36],area:[1,1.15,1.3,1.45,1.6,2.15],
+  txt:['Burns anything that comes close','Wider beam, more damage','Wider beam, more damage','Wider beam, more damage','Wider beam, more damage','A huge light that also slows them down']},
+ crows:{name:'Gandan pigeons',icon:'\\v/',pair:'lunch',evo:'The whole square',extra:1,
+  dmg:[10,12,15,18,22,28],cd:[3,2.8,2.6,2.3,2,0],area:[1,1.05,1.15,1.2,1.3,1.5],n:[2,3,3,4,5,8],
+  txt:['Pigeons circle you for a while, then rest','One more pigeon','They circle wider and peck harder','One more pigeon','One more pigeon, shorter rests','Every pigeon in the square, and they never rest']},
+ bell:{name:'Car alarm',icon:'(!)',pair:'coffee',evo:'Every car in the yard',
+  dmg:[16,20,27,34,44,70],cd:[5,4.6,4.2,3.8,3.2,2.3],area:[1,1.1,1.2,1.35,1.5,2],
+  txt:['A ring of sound that throws enemies back','Louder and more often','Louder and more often','Louder and more often','Louder and more often','Finishes off anything already weakened']},
+ rod:{name:'Extension lead',icon:'-=:',pair:'keys',evo:'Power cut',extra:1,
+  dmg:[22,26,32,40,50,66],cd:[2.6,2.5,2.4,2.2,2,1.2],area:[1,1.1,1.2,1.3,1.4,1.8],n:[2,3,4,5,6,9],
+  txt:['Sparks hit enemies at random','One more spark','One more spark','One more spark, wider blast','One more spark, wider blast','The whole district goes off above you']},
+ oil:{name:'Hot tea',icon:'{~}',pair:'coat',evo:'Boiled over',extra:1,
+  dmg:[7,9,10,13,16,22],cd:[4,3.9,3.7,3.5,3.1,2.2],area:[1,1.15,1.2,1.35,1.5,2],n:[1,1,2,2,3,4],
+  txt:['Splashes that scald on the ground','Bigger, hotter splashes','Throws one more cup','Bigger, hotter splashes','Throws one more cup','The whole pavement boils']},
+ wreath:{name:'Case fan',icon:'(+)',pair:'boots',evo:'All three fans',extra:1,
+  dmg:[17,23,25,33,40,52],cd:[2.2,2.1,2,1.9,1.7,1],area:[1,1.1,1.2,1.3,1.45,1.8],n:[1,1,2,2,3,4],
+  txt:['Flies out, cuts through everything, comes back','Hits harder','Throws one more fan','Bigger and hits harder','Throws one more fan','Huge fans, thrown constantly']},
+};
+const P={
+ stone:{name:'New switches',icon:'[_]',max:5,txt:'+12% damage'},
+ pockets:{name:'Deep pockets',icon:'\\_/',max:2,txt:'+1 snowball, pigeon, spark, cup and fan'},
+ gloves:{name:'Touchscreen gloves',icon:'\\m/',max:5,txt:'+10% area for every tool'},
+ lunch:{name:'Sunflower seeds',icon:'.:.',max:5,txt:'Heal 0.4 health each second'},
+ coffee:{name:'3-in-1 coffee',icon:'c[]',max:5,txt:'Tools recharge 7% faster'},
+ keys:{name:'Magnetic screwdriver',icon:'==-',max:5,txt:'+30% pickup range'},
+ coat:{name:'Puffer jacket',icon:'/#\\',max:5,txt:'+15 max health, 1 less damage per hit'},
+ boots:{name:'Winter boots',icon:'_LL',max:5,txt:'+8% walking speed'},
+};
+const E={
+ rat:{hp:7,spd:58,dmg:5,xp:1,r:9,m:1},
+ zombie:{hp:15,spd:42,dmg:8,xp:1,r:11,m:1.3},
+ bat:{hp:10,spd:88,dmg:5,xp:1,r:9,m:.7,rate:7},
+ skeleton:{hp:26,spd:53,dmg:9,xp:2,r:11,m:1.4},
+ hand:{hp:48,spd:30,dmg:13,xp:3,r:12,m:3},
+ ghost:{hp:34,spd:63,dmg:10,xp:2,r:14,m:.8,alpha:.8},
+ spider:{hp:42,spd:80,dmg:10,xp:3,r:13,m:1.2,rate:8},
+ pumpkin:{hp:90,spd:46,dmg:14,xp:4,r:15,m:2.4},
+ ghoul:{hp:64,spd:88,dmg:13,xp:4,r:13,m:1.3,rate:7},
+ knight:{hp:170,spd:50,dmg:18,xp:6,r:15,m:3.4},
+ vampire:{hp:135,spd:74,dmg:16,xp:6,r:15,m:2},
+ urn:{hp:10,spd:0,dmg:0,xp:0,r:11,m:99,still:1},
+ hound:{hp:1000,spd:64,dmg:16,xp:40,r:30,m:30,boss:'The last bus',line:'"How much is it?" Nobody answers.',gone:'Its lights go off one by one.',ai:'charge'},
+ widow:{hp:9000,spd:42,dmg:22,xp:80,r:36,m:40,boss:'The Chimney',line:'Hold your breath.',gone:'You can see the street lamps again.',ai:'shoot'},
+ count:{hp:60000,spd:58,dmg:26,xp:200,r:38,m:50,boss:'The man at the arch',line:'"Let me take it the last bit."',gone:'Two corners of the box get lighter.',ai:'count'},
+};
+/* ТҮЦ. Every note is taxi money too, 10₮ a point. Prices follow what a level costs, so they climb on the way home. */
+const SHOP=[
+ {k:'food',icon:'(D)',name:'Hot khuushuur',txt:'Heal 50 health',min:500,at:.9},
+ {k:'tea',icon:'(_)',name:'Milk tea',txt:'Walk 25% faster for 30 seconds',min:300,at:.55},
+ {k:'ticket',icon:'[?]',name:'Lottery ticket',txt:'One more reroll',min:700,at:1.2},
+ {k:'fizz',icon:'(Y)',name:'Champagne',txt:'The cork hits everyone near you. Then you do 40% more damage for 25 seconds, but you walk a little crooked',min:600,at:1.1,eve:1},   // only on New Year's Eve
+];
+/* Your phone is the small map. At 22 below it loses drain percent a second, gives up long before zero, at a point between from and to,
+   and comes back when it is warm again: warm percent a second, near a kiosk or inside an entrance. */
+const COLD={drain:.6,from:14,to:38,warm:45,near:80,on:55};
+/* Entrances somebody left open. per: how many on the way to each stop, secs: how long you can stay, heal: health a second,
+   apart: how far from each other, crowd: how close they wait outside. Each one works once. */
+const DOOR={per:[2,2,0,2,2,1],secs:6,heal:6,apart:620,crowd:84};
+/* New Year's Eve. from: minutes past 23:00 when you set off, men: how many of the others are drunk guys instead, last: seconds of fireworks at the end. */
+const EVE={from:10,men:.08,last:6.5};
+/* Player two is Monitor. speed: against yours, wait: seconds between shoves, safe: seconds after a knock, reach: of the shove,
+   near: how close to stand to take a hit for you, rest: seconds before the next one. */
+const TWO={speed:1.08,wait:1.1,safe:2.4,reach:66,near:52,rest:4};
+/* The box. dmg: how big a hit knocks it loose, odds: how often it does, rest: calm seconds after you get it back, gone: seconds until a thief is away with it. */
+const DROP={dmg:14,odds:.35,rest:40,gone:20,from:60};
+const TAKERS={rat:1,zombie:1,skeleton:1,hand:1,spider:1,pumpkin:1,ghoul:1,knight:1,vampire:1};   // who has hands, or teeth
+/* How everything toughens up on the way. x runs from 0 at Computer Land to 1 at home. */
+const HARDER={hp:x=>1+6.2*x**2.2,dmg:x=>.6+1.1*x,spd:x=>1+.25*x};
+/* One wave every 50 seconds: who walks in, how many to keep on the field, seconds between spawns. */
+const WAVES=[
+ [['rat'],16,.8],[['rat','zombie'],30,.6],[['zombie','bat'],38,.55],[['skeleton','bat','zombie'],48,.5],
+ [['skeleton','hand'],56,.45],[['ghost','skeleton'],100,.36],[['spider','ghost'],120,.32],[['pumpkin','spider'],140,.3],
+ [['pumpkin','ghoul','bat'],165,.26],[['knight','ghost','ghoul'],185,.24],[['knight','pumpkin','spider'],210,.22],[['knight','vampire','ghoul'],240,.2],
+];
+/* [second, what, detail] */
+const EVENTS=[
+ [55,'elite'],[85,'swarm',12],[120,'elite'],[150,'ring','zombie'],[178,'swarm',18],[200,'boss','hound'],[250,'elite'],[275,'swarm',30],
+ [310,'ring','hand'],[330,'elite'],[380,'boss','widow'],[420,'swarm',46],[440,'elite'],[465,'ring','pumpkin'],[490,'elite'],[505,'swarm',60],[530,'arch'],[570,'swarm',60],
+];
+
+/* Points. metre: every metre walked. foe: times the enemy's own worth, 1 to 6. elite: a big red one. block: a clean block,
+   worth that much more for each one in a row, up to streak, until something hurts you. */
+/* home: for getting there, friend: for each friend who got there too, whole: if the box was never dropped. */
+const POINTS={home:10000,friend:2500,whole:2500,metre:10,foe:1,elite:1000,block:250,streak:5,hound:5000,widow:10000,count:25000};
+
+/* Blocking with the box. open: seconds a shove can catch something. miss, crowd, clean: seconds until the next one
+   after catching nothing, a crowd, or a proper attack (a charge, a lunge or something thrown). tired: every miss in
+   a row adds this much, so timing beats hammering the key; a short rest or a clean block clears it. slow: how fast you walk
+   after a miss, until you can block again. heal: health back for a clean block. */
+/* Your friends. hearts: knocks each can take, rest: seconds before Monitor can step in front of you again, mend: seconds to get a heart back,
+   safe: seconds after a knock when nothing else hurts, help: seconds you stand by to get one up. every, reach, dmg: Keyboard's snowballs. */
+const PAL={hearts:4,rest:8,mend:10,safe:5,help:.7,every:1.3,reach:240,dmg:t=>8+t*.05};
+/* Super items. One turns up near you at each of these seconds and every boss leaves one; it waits there until you walk into it.
+   secs: how long it lasts. The khadag stays with you until you need it. */
+const SHINE=[100,290,450];
+const SUPER={
+ taxi:{name:'Paid taxi',txt:'Somebody else paid. Drive over everything!',secs:7,cue:'taxi'},
+ mum:{name:'Mum is calling',txt:'Nobody moves until she hangs up.',secs:6,cue:'magnet'},
+ card:{name:'Graphics card',txt:'Everything you carry works twice as fast and hits harder.',secs:12,cue:'zap'},
+ salute:{name:'Hundred-shot firework',txt:'It goes off at everyone around you.',secs:8,cue:'flare'},
+ silk:{name:'Blue khadag',txt:'If you fall, it gets you back up once.',cue:'gandan'},
+};
+/* What each enemy leaves behind. many: about how many of them you beat on one whole walk. LEAVE: how many keepsakes a kind leaves
+   per walk, before you have your first and after; big: chance from a big red one. Bosses always leave theirs.
+   KNOWN: how many you need for each +10% damage against that enemy. */
+const LEAVE={first:.5,again:.25,big:.2},KNOWN=[1,3,8];
+const KEEP={
+ rat:{foe:'Small dog',name:'Chewed ball',txt:'It wants you to throw it.',many:130},
+ zombie:{foe:'Long man',name:'Bottle cap',txt:'Comes with one older brother.',many:270},
+ bat:{foe:'Black bag',name:'Bag handle',txt:'The bag went on without it.',many:800},
+ skeleton:{foe:'Ice person',name:'Footprint in ice',txt:'Exactly your size.',many:600},
+ hand:{foe:'Ice hand',name:'Ice finger',txt:"It hasn't melted yet. You keep checking.",many:160},
+ ghost:{foe:'Smoke',name:'Jar of smoke',txt:"Don't open it indoors.",many:1100},
+ spider:{foe:'Cables',name:'Strange plug',txt:'It fits nothing. It still wants to.',many:1200},
+ pumpkin:{foe:'The man facing the wrong way',name:'Watch with no hands',txt:"No, you don't know what time it is.",many:1300},
+ ghoul:{foe:'Long dog',name:'Long leash',txt:'You are still waiting for the end of it.',many:1200},
+ knight:{foe:'Empty taxi',name:'Taxi meter',txt:"It says zero. Don't get in.",many:1000},
+ vampire:{foe:'The fourth',name:'Fourth screw',txt:'Only three were left over.',many:350},
+ hound:{foe:'The last bus',name:'Bus ticket',txt:'There is no price on it.',many:1},
+ widow:{foe:'The Chimney',name:'Warm brick',txt:'Somebody was only trying to keep warm.',many:1},
+ count:{foe:'The man at the arch',name:'Leather glove',txt:'It is still holding its hand out.',many:1},
+};
+/* The enemy library: what each one does, and what to do about it. */
+const ABOUT={
+ rat:['The first one to find you. It slides on ice, just like you.','Anything works. Get your first levels here.'],
+ zombie:['Sure that you are his little brother. Some of them throw bottles.','Block a bottle and it flies back.'],
+ bat:['Weak, but they come in whole flocks and fly straight through.',"Step out of the flock's way."],
+ skeleton:['Never slips. Some of them throw ice.','Do not fight them on the ice. You slide, they do not.'],
+ hand:['Slow, but it hits hard and is hard to push back.','Keep walking. It cannot catch you.'],
+ ghost:['Goes straight through the others instead of waiting behind them.','Burn it with the phone torch before it gets close.'],
+ spider:['Quick, and never alone.','Use things that hit many at once: the car alarm, hot tea, the case fan.'],
+ pumpkin:['Walks backwards and asks you the time. It takes a lot to stop him.','Do not answer. Keep your distance.'],
+ ghoul:['Very fast, and longer than it should be. It slides on ice.','Turn sharply on the ice and it slides past you.'],
+ knight:['Nobody is driving. The toughest one there is, except for the bosses.','Slow enough to walk away from. Do not get in.'],
+ vampire:['Counts itself as one of you. It only comes on the last stretch.','Fast and tough. Evolve something before you get there.'],
+ hound:['Stops, points its lights at you, and drives straight at you.','Step aside, or block at the last moment to stun it.'],
+ widow:['Blows a ring of smoke in every direction.','Walk between the puffs, or block one and send it back.'],
+ count:['Throws, calls the black bags, and is suddenly standing next to you.','You do not have to win. Hold on until the lamp comes on.'],
+};
+const PARRY={open:.2,miss:1.1,slow:.55,tired:.5,crowd:.8,clean:.25,heal:4,reach:92,push:620};
+
+/* ------------------------------------------------------------------
+   2. SMALL HELPERS, COLOURS AND WEATHER
+   ------------------------------------------------------------------ */
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const C={bone:rgb('#eceaf0'),blood:rgb('#ff4a55'),lamp:rgb('#ffd9a0'),gold:rgb('#ffcf5a'),fire:rgb('#ff8a3c'),soul:rgb('#79f0dc'),soul2:rgb('#86adff'),soul3:rgb('#ff8fb0'),sodium:rgb('#ffb066'),steel:rgb('#dfe8f4'),ice:rgb('#c9dcff'),mauve:rgb('#b79ae0'),stone:rgb('#a5abbd'),off:rgb('#59627a'),white:[1,1,1]};
+const TONE={rat:rgb('#d3b088'),zombie:rgb('#c89a78'),bat:rgb('#8089b0'),skeleton:C.ice,hand:C.ice,ghost:rgb('#b9ada0'),spider:rgb('#bfe6ff'),pumpkin:rgb('#f0924a'),ghoul:rgb('#c0ab8e'),knight:rgb('#ffd98a'),vampire:rgb('#97a4cc'),urn:C.white,hound:rgb('#ff7a70'),widow:rgb('#c9b8a6'),count:rgb('#e6bd86')};
+const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('walk-'+k));localStorage.setItem('walk-'+k,JSON.stringify(v))}catch{return null}};
+let mute=!!store('mute'),duo=!!store('duo');const vol={street:1,fx:1,...store('vol')};
+/* How many of each enemy you have beaten, over all your walks. 0: you have met it, nothing more. */
+const met=store('met')||{};
+const tally=()=>{if(!S||!S.beat)return;for(const k in S.beat)met[k]=(met[k]||0)+S.beat[k];S.beat={};store('met',met)};
+/* Words. The English text is the key; words.js holds the Mongolian. {} is filled in afterwards. */
+const MN=window.WORDS_MN||{},lost=new Set();let lang=store('lang')||(/^mn/i.test(navigator.language||'')?'mn':'en');
+const T=(s,...a)=>{let o=lang==='mn'?String(s).split('\n').map(l=>{if(MN[l]===undefined&&/[a-z]{2}/i.test(l))lost.add(l);return MN[l]??l}).join('\n'):String(s);for(const v of a)o=o.replace('{}',()=>v);return o};
+const play=(k,x)=>Sound.play(k,x===undefined||!S?0:(x-S.p.x)/(vw/2));
+
+/* Screen size. ZOOM keeps the same field of view on every screen; the title is closer in. */
+const ZOOM={play:1,menu:1.75};let vw=940,vh=600,zoomNow=1,zoomTo=1,base=1,ui=1;
+function resize(){
+ const w=Math.max(innerWidth,200),h=Math.max(innerHeight,200),dpr=Math.min(devicePixelRatio||1,Math.min(2,Math.sqrt(5.2e6/(w*h))));
+ base=Math.min(2.4,Math.max(.62,Math.sqrt(w*h/(940*600))));vw=w/base;vh=h/base;
+ ui=Math.max(1,Math.min(1.7,Math.min(w/1280,h/760)));$('hud').style.zoom=ui;$('veil').style.zoom=ui;for(const e of document.querySelectorAll('#tale,#menu .say'))e.style.zoom=ui;Logo.size();mid();
+ Render.resize(w,h,dpr,base);Render.zoom(zoomNow);dirty=true;chart.at=0;
+}
+
+/* Somebody is always letting off fireworks. f is how bright the sky is right now. */
+const storm={f:0,at:-9,next:6,t:0};
+function strike(p=1){storm.at=storm.t;storm.p=p;storm.next=storm.t+rnd(34,18)}
+function weather(dt){
+ storm.t+=dt;
+ if(storm.t>storm.next&&(!S||S.t<SHIFT*.95)&&(!S||S.phase!=='dawn')){strike(rnd(.75,.45));setTimeout(()=>play('thunder'),rnd(1500,500))}
+ const a=storm.t-storm.at,f=a<0?0:Math.exp(-a*8)*Math.min(1,a*30)+(a>.17?.8*Math.exp(-(a-.17)*5.5):0);
+ storm.f=f*(storm.p||0)*(calm?.12:1);
+ Sound.rain(S?Math.max(0,1-Math.max(0,S.t/SHIFT-.93)/.07)*(mode==='play'?1:.5):.8);
+}
+
+/* ------------------------------------------------------------------
+   THE WALK. ubmap.js holds the real streets and buildings, 8 units to a
+   metre, and knows the way home. A line is said when that much is left.
+   ------------------------------------------------------------------ */
+const WALK=[
+ {km:99,get say(){return(S.eve?'31 December, ten past eleven at night.\n':'')+"3.9 km. It's cheaper to walk."}},
+ {km:2.7,say:'2.7 km. One. Two. Three.'},
+ {km:1.5,say:"1.5 km. Somebody's boots, exactly the same as yours."},
+];
+const SOLID={lamp:5,dead1:9,dead2:9,tree1:9,tree2:10,tree3:8,car1:23,car2:23,kiosk:20,pavilion:22,slide:13,trafficlight:5,prayerwheels:28,busstop:20,stupa:15};
+const hash=Models.hash,around=UB.around,ARCH=UB.marks.arch;
+/* you slide around solid things; everything else walks straight through */
+/* you keep your pace along a wall instead of sticking to it; head-on, you go round by the nearer corner */
+let bump=null;
+function slide(p,ox,oy,want){
+ bump=null;blockers(p);const x=p.x-ox,y=p.y-oy,q=Math.hypot(x,y);if(q>=want*.95)return;
+ if(q>want*.12){p.x=ox+x/q*want;p.y=oy+y/q*want}else if(bump){p.x=ox+bump[0]*want;p.y=oy+bump[1]*want}
+ blockers(p);
+}
+function blockers(p){bump=UB.push(p,8)||bump;around(p.x-60,p.x+60,p.y-60,p.y+60,o=>{
+ const r=SOLID[o.n];if(!r)return;const dx=p.x-o.x,dy=(p.y-o.y)*1.5,q=Math.hypot(dx,dy),R=r*o.q+6;if(q<R&&q>.01){p.x+=dx/q*(R-q);p.y+=dy/q*(R-q)/1.5}})}
+/* Something to do at every stop. The arrow does not lead on, and you cannot win, until it is done.
+   r: how close starts it. start, step, aim, line and draw get j, its own plain data in S.job, and o, the stop. */
+const JOB={wait:60,ring:170,turn:4,car:100,price:8,speed:84,dmg:11,shove:4,block:480,heal:40,arch:60};   // seconds at the light and the size of its ring; seconds to turn a wheel; the taxi's ring, seconds a price lasts, how fast it follows, what it costs to be hit, seconds saved by blocking it, how far from the stop it stays; health for finishing; seconds you hold out at the arch
+const PRICES=[8000,6000,4000,0],OFFERS=['','"Six thousand."','"Four."','"Free. I\'m going that way."'],BACK=['You have the mouse back.','You have the cable back.','You have the screws back. Most of them.'];
+const off=(a,x,y)=>Math.hypot(a.x-x,a.y-y),ringOf=(x,y,r,col,a,turn=0)=>{const n=Math.round(r*.42);for(let i=0;i<n;i++){const g=i/n*6.283+turn;Render.char(ch(')'),x+Math.cos(g)*r,y+Math.sin(g)*r*.94,17,g,col,a)}};
+const TASKS=[
+ {r:140,say:'3.3 km. West Crossroads. Everyone here is your brother.\nThe light is red. Wait here.',done:'The light is green.',
+  start(p,o){const n=S.eve?14:7;for(let i=0;i<n;i++){const a=i/n*6.283;spawn('zombie',o.x+Math.cos(a)*330,o.y+Math.sin(a)*290)}return{left:JOB.wait,in:1}},
+  step(j,dt,p,o){j.in=off(p,o.x,o.y)<JOB.ring?1:0;if(j.in)j.left-=dt;return j.left<=0},
+  aim:(j,p,o)=>j.in?null:o,line:j=>T('Wait for the green light: {}',Math.max(0,Math.ceil(j.left))),
+  draw(j,o,t){const c=j.left<4?C.lamp:C.blood;Render.light(o.x,o.y,JOB.ring*1.2,c,j.in?.22:.12);ringOf(o.x,o.y,JOB.ring,c,j.in?.75:.4,t*.05);Render.text(String(Math.max(0,Math.ceil(j.left))),o.x,o.y+JOB.ring*.94+34,44,c)}},
+ {r:330,say:"2.2 km. Gandan. Don't put the box down.\nTurn all three prayer wheels.",cue:'gandan',done:'',
+  start:()=>({}),step:()=>!!S.blessed,line:()=>T('Prayer wheels: {} of {}',S.wheels.filter(w=>w.on).length,S.wheels.length),
+  draw(j,o,t){for(const w of S.wheels)if(!w.on&&w.turn){const n=9,v=Math.ceil(w.turn/JOB.turn*n);Render.text('['+'='.repeat(v)+' '.repeat(n-v)+']',w.x,w.y+76,19,C.lamp);ringOf(w.x,w.y-4,60,C.lamp,.5,t*1.6)}},
+  aim:(j,p)=>S.wheels.filter(w=>!w.on).map(w=>({x:w.x,y:w.y+22})).sort((a,b)=>off(p,a.x,a.y)-off(p,b.x,b.y))[0]||null},
+ {r:170,get say(){return'1.9 km. One. Two. Three. Four.\n'+(S.duo?'Keyboard is lost in the smoke. Follow the voice.':'Monitor and Keyboard are lost in the smoke. Follow their voices.')},cue:'four',done:'There are three of you again.',
+  start(){const at=[];for(const d of[[520,880],[520,880],[300,600]])at.push(UB.spot(S.stop,d[0],d[1],at));S.pals.forEach((f,i)=>{if(S.duo&&!i)return;[f.x,f.y]=at[i];f.a=1.2;f.lost=1;f.down=f.help=f.dash=0;f.hearts=PAL.hearts});return{at,got:[S.duo?1:0,0,0]}},
+  step(j,dt,p){j.at.forEach(([x,y],i)=>{if(j.got[i]||off(p,x,y)>44)return;j.got[i]=1;puff(x,y-16,['*','.','o',"'"],i<2?C.lamp:C.stone,20,70,.8);
+   if(i<2){S.pals[i].lost=0;say(i?'"Three." Keyboard is back.':'"Two." Monitor is back.',2.4);play('chest')}
+   else{say('"Four," says somebody, very politely.',3);play('groan',x);spawn('ghost',x,y,{elite:1})}});return!!(j.got[0]&&j.got[1])},
+  aim:()=>null,line:j=>T('Find Monitor and Keyboard: {} of {}',j.got[0]+j.got[1],2),
+  draw(j,o,t){j.at.forEach(([x,y],i)=>{if(j.got[i])return;const q=.55+.45*Math.sin(t*3+i*2);Render.light(x,y,70,C.ice,.3);Render.text(String(i+2),x,y-74,30,C.ice,.4+.6*q);pointer({x,y},String(i+2),C.ice);
+   if(i>1)Render.figure('ghost',x,y,{yaw:1.2,t:t*.3,kind:2,alpha:.8,seed:.5,sort:inFront(x,y)})})}},
+ {r:170,say:"1.2 km. Fourth khoroolol. The playground is the dog's.\nThe dog has your mouse, your cable and your screws.",cue:'bark',done:'',
+  start(p,o){const at=[];for(const q of UB.plays)if(off(q,o.x,o.y)<800&&at.length<3)at.push([q.x,q.y+34]);while(at.length<3)at.push(UB.spot(S.stop,600,1000,at));return{at,n:0,x:p.x+50,y:p.y-60,a:0,run:1}},
+  step(j,dt,p){const[x,y]=j.at[j.n],d=off(j,x,y);j.run=d>6?1:0;if(j.run){const m=Math.min(d,dt*230)/d;j.a=Math.atan2(y-j.y,x-j.x);j.x+=(x-j.x)*m;j.y+=(y-j.y)*m;return false}
+   j.a=Math.atan2(p.y-j.y,p.x-j.x);if(off(p,j.x,j.y)>44)return false;puff(j.x,j.y-10,['*','.','o',"'"],C.lamp,20,80,.7);say(BACK[j.n],2.6);play('bark',j.x);play('chest');return++j.n===3},
+  aim:j=>({x:j.x,y:j.y}),line:j=>T('Get your things back from the dog: {} of {}',j.n,3),
+  draw(j,o,t){Render.light(j.x,j.y,80,C.lamp,.42);Render.halo(j.x,j.y-16,38,C.lamp,.26+.1*Math.sin(t*6));Render.figure('rat',j.x,j.y,{yaw:j.a,t:j.run?t*2.4:0,scale:1.7,seed:.2,sort:inFront(j.x,j.y)+2});Render.text(['(m)','~=~','.:.'][Math.min(2,j.n)],j.x,j.y-52,19,C.lamp)}},
+ {r:170,say:"0.6 km. Third khoroolol. A car is driving beside you.\nDon't get in. Walk round the block until it gives up.",cue:'taxi',done:'It drives off. None of you looks round.',
+  start(){const[x,y]=edge(10);return{x,y,a:0,n:0,left:JOB.price}},
+  step(j,dt,p,o){const dx=p.x-j.x,dy=p.y-j.y,d=Math.hypot(dx,dy)||1;j.near=d<JOB.car?1:0;j.far=off(p,o.x,o.y)>JOB.block?1:0;if(Math.abs(dx)>vw/2+110||Math.abs(dy)>vh/2+110)[j.x,j.y]=edge(10);
+   else if(j.push>0){j.push-=dt;j.x-=dx/d*560*dt;j.y-=dy/d*560*dt}else if(d>30&&!(S.sup.mum>0)){j.a=Math.atan2(dy,dx);j.x+=dx/d*JOB.speed*dt;j.y+=dy/d*JOB.speed*dt}
+   if(p.guard>0&&d<64&&!(j.push>0)){clash(j.x,j.y,true);j.push=.4;j.left-=JOB.shove}      // the box works on this one too; and one bump, then it backs off
+   else if(d<38&&!(j.push>0)&&!(p.inv>0)){wound(JOB.dmg,'knight');j.push=.35}if(j.near||j.far)return false;if((j.left-=dt)>0)return false;j.left=JOB.price;if(++j.n===4)return true;say(OFFERS[j.n],2.8);play('taxi',j.x);return false},
+  aim:(j,p,o)=>j.far?o:null,line:j=>T("Don't get in: {}",tug(PRICES[Math.min(3,j.n)])),
+  draw(j,o,t){const a=Math.cos(j.a)<0?-1:1;Render.light(j.x,j.y,JOB.car*1.15,C.lamp,.34);ringOf(j.x,j.y,JOB.car,j.near?C.blood:C.lamp,j.near?.8:.4,t*.4);Render.figure('knight',j.x,j.y,{yaw:j.a,t,scale:1.75,seed:.7,sort:inFront(j.x,j.y)+2});Render.light(j.x+a*44,j.y+4,44,C.lamp,.4);Render.halo(j.x+a*33,j.y-12,16,C.lamp,.4);Render.text(PRICES[Math.min(3,j.n)].toLocaleString('en-US'),j.x,j.y-78,24,j.near?C.blood:C.lamp)}},
+];
+const LAST=TASKS.length;                         // the stop after the last task is the arch
+function jobs(dt){
+ const p=S.p,k=TASKS[S.stop],o=UB.stops[S.stop];if(!k)return;
+ if(!S.job){if(off(p,o.x,o.y)>k.r)return;S.job=k.start(p,o);if(!k.step(S.job,0,p,o)){say(k.say,5);if(k.cue)play(k.cue)}aimT=0}
+ if(!k.step(S.job,dt,p,o)||S.phase!=='play')return;
+ S.job=null;if(S.stop===0)S.green=S.t+7;S.stop++;aimT=0;p.hp=Math.min(B.maxhp,p.hp+JOB.heal);for(const g of S.gems)g.on=true;play('magnet');if(k.done)say(k.done,3);
+ const c={k:'chest',x:p.x+p.fx*50,y:p.y+p.fy*50,n:1};blockers(c);S.items.push(c);      // every stop leaves you a box, so walking on does not make you weaker
+}
+/* Where you are on the way home. S.stop: the next place. S.km: what is left. S.near: the least that was ever left. */
+let aim=null,aimT=0,aimA=0;
+const atArch=p=>Math.abs(p.x-ARCH.x)<70&&Math.abs(p.y-ARCH.y)<90,home=()=>S.stop===LAST&&atArch(S.p);
+function wayhome(dt){
+ jobs(dt);if((aimT-=dt)>0)return;aimT=.15;const p=S.p,h=UB.track(p,S.stop,1);S.km=h.km;S.near=Math.min(S.near,h.km);aim=S.job?TASKS[S.stop].aim(S.job,p,UB.stops[S.stop]):h;
+ while(S.line<WALK.length&&S.near<=WALK[S.line].km)say(WALK[S.line++].say,3.4);
+ if(S.t>=S.due&&!S.lamp){S.lamp=1;say('The lamp at the arch is on.\nGet the box there.',4)}
+ if(S.stop<LAST){if(atArch(p)&&S.t>(S.nag||0)){S.nag=S.t+12;say('Something is still missing.\nFollow the arrow back.',4)}return}
+ if(S.t<S.due&&h.home&&!S.early){S.early=S.t;S.due=S.eve?S.t+JOB.arch:Math.min(SHIFT,S.t+JOB.arch);say((S.eve?'The arch. One minute to midnight.':'The arch. The lamp is not on yet.')+'\nHold on.',4)}
+ /* he does not come looking for you: he waits where you have to go */
+ if(S.early&&!S.gate&&S.t>S.early+5)S.gate=1;
+ if(S.gate===1&&Math.abs(p.x-ARCH.x)<vw/2+90&&Math.abs(p.y-ARCH.y)<vh/2+90){S.gate=2;const[x,y]=atArch(p)?edge(60):[ARCH.x,ARCH.y+20];spawn('count',x,y);say(E.count.boss+'\n'+E.count.line,3.6);play('count');cam.sh=8}
+}
+/* walk up to a stand and it turns; all three, and Gandan looks after you for the rest of the way */
+function wheels(p,dt){
+ for(const w of S.wheels)if(!w.on&&Math.abs(p.x-w.x)<78&&Math.abs(p.y-w.y)<52){
+  w.turn=(w.turn||0)+dt;if(w.turn<JOB.turn)continue;
+  w.on=S.t;const n=S.wheels.filter(w=>w.on).length;play('gandan',w.x);puff(w.x,w.y-26,['*','.','+',"'"],C.lamp,26,80,.9);
+  if(n<S.wheels.length)say(T('Prayer wheels: {} of {}',n,S.wheels.length),2);
+  else{S.blessed=1;recalc();p.hp=Math.min(B.maxhp,p.hp+30);strike(.6);say('Gandan is looking after you.\nThe box stays in your hands, and you heal as you walk.',5)}
+ }
+}
+/* the nearest kiosk that is still open; walk up to the window and it serves you */
+const shopKey=o=>(o.x|0)+','+(o.y|0),price=o=>Math.max(o.min,Math.round(need(S.lv)*o.at/10)*100),tug=n=>Math.round(n).toLocaleString('en-US')+'\u20ae';
+let stall=null,stallT=0;
+function kiosks(p){
+ let at=null;around(p.x-40,p.x+40,p.y-40,p.y+40,o=>{if(o.n==='kiosk'&&Math.hypot(p.x-o.x,(p.y-o.y)*1.5)<39)at=o});
+ if((stallT-=1)<0){stallT=20;stall=null;let d=900;if(S.dead||S.cash>=Math.min(...SHOP.map(price)))around(p.x-700,p.x+700,p.y-520,p.y+520,o=>{if(o.n!=='kiosk'||(S.shut[shopKey(o)]&&!S.dead))return;const q=Math.hypot(o.x-p.x,o.y-p.y);if(q<d){d=q;stall=o}})}
+ if(!at){if(S.at&&Math.hypot(p.x-S.at[0],p.y-S.at[1])>84)S.at=null;return}
+ const k=shopKey(at);if((S.at&&S.at[2]===k)||S.shut[k])return;S.at=[at.x,at.y,k];
+ if(SHOP.some(o=>price(o)<=S.cash))openShop();else say(T('Milk tea is {}. You have {}.',tug(price(SHOP[1])),tug(S.cash)),2);
+}
+/* the phone, and with it the small map */
+function phone(dt){
+ const p=S.p;let warm=!!S.warm;if(!warm&&S.phone<99)around(p.x-COLD.near,p.x+COLD.near,p.y-COLD.near,p.y+COLD.near,o=>{if(o.n==='kiosk'&&Math.hypot(p.x-o.x,p.y-o.y)<COLD.near)warm=true});
+ if(warm){S.phone=Math.min(100,S.phone+COLD.warm*dt);if(S.dead&&S.phone>COLD.on){S.dead=0;S.cut=rnd(COLD.to,COLD.from);say('Your phone is back on.',1.6);play('magnet')}}
+ else if(!S.dead&&(S.phone-=COLD.drain*dt)<S.cut&&shoutT<=0){S.dead=1;S.phone=0;stallT=0;say('Your phone died in the cold.\nWarm it up at a kiosk.',3.4);play('click')}
+}
+/* Open entrances: which doors stand near the way is worked out once, which of them are open is different every time. */
+let porches=null;
+function doors(){
+ porches??=UB.stops.map((_,i)=>{const out=[],seen=new Set();for(const[x,y]of UB.way(i))around(x-330,x+330,y-330,y+330,o=>{
+  if(!/^(p9b|p5b|b5b|lowb)$/.test(o.n)||seen.has(o)||Math.abs(o.x-x)>420)return;seen.add(o);const X=o.x,Y=o.y+2;if(UB.inside(X,Y+14,7)||off(ARCH,X,Y)<420||!UB.reach(X,Y+26))return;
+  let ok=true;around(X-36,X+36,Y-4,Y+46,q=>{if(SOLID[q.n]&&Math.abs(q.x-X)<36)ok=false});if(ok)out.push({x:X,y:Y})});return out});
+ const a=[];porches.forEach((l,i)=>{for(let n=0,t=0;n<DOOR.per[i]&&t<40&&l.length;t++){const q=pick(l);if(a.some(d=>off(d,q.x,q.y)<DOOR.apart))continue;a.push({x:q.x,y:q.y,used:0});n++}});return a}
+/* Walk up into an open one and all of you are inside. True while you are. */
+function porch(dt,my){
+ const p=S.p,w=S.warm;
+ if(!w){if(S.box||riding()||my>-.3)return false;const d=S.doors.find(d=>!d.used&&Math.abs(p.x-d.x)<19&&p.y>d.y&&p.y<d.y+20);if(!d)return false;
+  d.used=1;S.warm={x:d.x,y:d.y,t:0,out:0};p.x=d.x;p.y=d.y+10;p.vx=p.vy=0;play('block');say('Somebody left the door open. Warm up for a moment.\nWalk down to go back out.',3);return true}
+ w.t+=dt;p.inv=Math.max(p.inv,.2);p.hp=Math.min(B.maxhp,p.hp+DOOR.heal*dt);if(Math.random()<dt*5)puff(p.x+rnd(9,-9),p.y-30,['+'],C.lamp,1,16,.9);
+ for(const f of S.pals)if(!f.down&&!f.lost){f.x=p.x;f.y=p.y;f.inv=Math.max(f.inv,1)}
+ if(w.t<DOOR.secs&&!((w.out||my>.4)&&w.t>.5))return true;
+ if(w.t>=DOOR.secs)say('"Which flat are you going to?" Time to go.',2.4);
+ S.warm=null;p.fx=0;p.fy=1;p.inv=1.4;line(p.x,p.y);play('urn');cam.sh=4;for(const e of S.en){const q=off(e,p.x,p.y);if(!e.dead&&q<150&&!E[e.k].still){const m=Math.sqrt(E[e.k].m*(e.elite?5:1));e.kx+=(e.x-p.x)/(q||1)*260/m;e.ky+=(e.y-p.y)/(q||1)*260/m}}
+ return false}
+/* the box after a hit: it slides, somebody runs off with it, or you get it back */
+function boxLoose(dt){
+ const b=S.box,p=S.p;if(!b)return;b.t+=dt;
+ if(b.by){const e=S.en.find(e=>e.id===b.by&&!e.dead);if(e){b.x=e.x;b.y=e.y;b.left-=dt;if(b.left<=0){S.phase='dead';S.endT=0;S.by='thief';play('over')}return}b.by=0;b.t=.45;b.vx=b.vy=0}
+ const f=Math.exp(-(Render.ice(b.x,b.y)>.5?1.2:4.5)*dt);b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=f;b.vy*=f;blockers(b);
+ if(b.t>.5&&Math.hypot(p.x-b.x,p.y-b.y)<25){S.box=null;S.boxT=S.t+DROP.rest;say('You have the box again.',1.6);play('chest');return}
+ if(b.t>1)for(const e of S.en)if(!e.dead&&TAKERS[e.k]&&!e.elite&&Math.hypot(e.x-b.x,e.y-b.y)<e.r+12){b.by=e.id;e.warn=0;b.left=DROP.gone;say('Somebody has your box! Stop them.',2.4);play('groan',b.x);break}
+}
+
+/* ------------------------------------------------------------------
+   3. GAME STATE AND RULES. S is plain data, so a run can be saved and restored.
+   ------------------------------------------------------------------ */
+let S=null,B={},mode='menu',dirty=true;
+let fx=[],nums=[],shoutT=0,grid=new Map(),big=false;
+const rnd=(a=1,b=0)=>b+Math.random()*(a-b),pick=a=>a[Math.floor(Math.random()*a.length)];
+const newRun=(eve=0,duo=0)=>({eve,duo,phone:100,cut:rnd(COLD.to,COLD.from),dead:0,doors:doors(),warm:null,fizz:0,dents:0,beat:{},t:0,phase:'play',id:1,p:{x:UB.start.x,y:UB.start.y,vx:0,vy:0,hp:PLAYER.hp,fx:1,fy:0,face:1,walk:0,inv:0,guard:0,wait:-9,full:1,pop:0,shove:0,met:0,aim:0,tired:0},lv:1,xp:0,pend:0,rr:3,kills:0,
+ stop:0,km:KM,near:99,job:null,green:0,nag:0,gate:0,lamp:0,early:0,due:SHIFT,line:0,by:'',
+ w:{shovel:{lv:1,t:.4}},cash:0,shut:{},at:null,tea:0,wheels:UB.wheels.map(w=>({x:w.x,y:w.y,on:0})),blessed:0,box:null,boxT:0,pals:crew(),saved:0,sup:{},silk:0,bag:[],shone:0,fuse:0,bangs:[],kept:{},
+ g:{},dealt:{},en:[],pr:[],sw:[],rings:[],fires:[],bolts:[],shots:[],gems:[],items:[],ev:0,spawnT:0,lobT:0,clash:[],hint:0,pts:{walk:0,foes:0,blocks:0,bosses:0,home:0},streak:0,urnT:3,chest:0,endT:0});
+
+function recalc(){const g=k=>S.g[k]||0;
+ B={might:1+.12*g('stone'),extra:g('pockets'),area:1+.1*g('gloves'),regen:.4*g('lunch')+(S.blessed?1:0),cool:1-.07*g('coffee'),reach:PLAYER.reach*(1+.3*g('keys')),armor:g('coat'),maxhp:PLAYER.hp+15*g('coat'),speed:PLAYER.speed*(1+.08*g('boots'))}}
+
+function puff(x,y,chars,col,n,v=60,life=.5){
+ for(let i=0;i<n&&fx.length<420;i++){const a=rnd(6.28),s=rnd(v);fx.push({ch:pick(chars),col,x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-14,l:rnd(life,life*.5),m:life,r:rnd(6.28),z:rnd(12,8)})}
+}
+const say=(s,t=2.4)=>{$('shout').textContent=T(s);shoutT=t};
+
+/* Everything near a point, using a coarse grid so hundreds of enemies stay cheap. */
+const GS=36,cell=(x,y)=>(Math.floor(x/GS)+32768)*65536+Math.floor(y/GS)+32768;
+function regrid(){grid.clear();big=false;for(const e of S.en){if(e.dead)continue;if(e.r>16)big=true;const k=cell(e.x,e.y),a=grid.get(k);a?a.push(e):grid.set(k,[e])}}
+function near(x,y,r,fn){
+ const q=r+(big?64:16);
+ for(let gx=Math.floor((x-q)/GS);gx<=Math.floor((x+q)/GS);gx++)for(let gy=Math.floor((y-q)/GS);gy<=Math.floor((y+q)/GS);gy++){
+  const a=grid.get((gx+32768)*65536+gy+32768);if(!a)continue;
+  for(const e of a)if(!e.dead&&(e.x-x)**2+(e.y-y)**2<(r+e.r)**2)fn(e);
+ }
+}
+function closest(x,y,max){let b=null,d=max*max;for(const e of S.en){if(e.dead||e.k==='urn')continue;const q=(e.x-x)**2+(e.y-y)**2;if(q<d){d=q;b=e}}return b}
+
+function edge(pad=34){                        // a random point just outside the view
+ const a=vw/2+pad,b=vh/2+pad,h=Math.random()<vw/(vw+vh);
+ return h?[S.p.x+rnd(a,-a),S.p.y+(Math.random()<.5?-b:b)]:[S.p.x+(Math.random()<.5?-a:a),S.p.y+rnd(b,-b)];
+}
+function spawn(k,x,y,o={}){
+ const d=E[k],hp=(o.hp0||d.hp)*(d.boss||d.still?1:HARDER.hp(S.t/SHIFT))*(o.elite?14:1);
+ const e={id:S.id++,k,x,y,hp,max:hp,r:d.r*(o.elite?1.7:1),kx:0,ky:0,ix:0,iy:0,fl:0,a:rnd(9),hc:0,z:o.elite?1.6:1,ai:0,...o};
+ if((k==='rat'||k==='ghoul')&&Math.random()<.08)play('bark',x);
+ S.en.push(e);if(!d.still)S.beat[k]??=0;return e;
+}
+/* on New Year's Eve a good part of everybody else is a drunk guy too, about as tough as whoever would have come instead */
+const guest=(k,at,o={})=>S.eve&&k!=='zombie'&&Math.random()<EVE.men?spawn('zombie',...at,{hp0:Math.max(E.zombie.hp,E[k].hp*.7),xp:E[k].xp,...o}):spawn(k,...at,o);
+function spawner(dt){
+ const [types,min,every]=WAVES[Math.min(WAVES.length-1,Math.floor(S.t/50))];
+ S.spawnT-=dt;
+ if(S.spawnT<=0){
+  S.spawnT=every;
+  const n=S.en.length<min?Math.min(10,Math.ceil((min-S.en.length)/7)):1;
+  if(S.en.length<min*1.35)for(let i=0;i<n;i++)guest(pick(types),edge());
+ }
+ S.lobT-=dt;                                   // drunk guys with bottles, ice people with lumps of ice
+ if(S.t>70&&S.lobT<=0){S.lobT=rnd(9,6)*(S.eve?.75:1);if(S.en.filter(e=>e.lob).length<(3+S.t/200)*(S.eve?1.4:1))spawn(Math.random()<(S.eve?.85:S.t<200?.65:.35)?'zombie':'skeleton',...edge(),{lob:1})}
+ S.urnT-=dt;
+ if(S.urnT<=0){S.urnT=8;if(S.en.filter(e=>e.k==='urn').length<5)spawn('urn',...edge())}
+ while(S.ev<EVENTS.length&&EVENTS[S.ev][0]<=S.t){
+  if(EVENTS[S.ev][1]==='boss'&&S.job&&S.t<EVENTS[S.ev][0]+45)break;      // a boss waits until you have finished what you are doing, for a while
+  const [,what,arg]=EVENTS[S.ev++];
+  if(what==='elite')spawn(types[types.length-1]==='bat'?types[0]:pick(types),...edge(50),{elite:1});
+  if(what==='boss'){const [x,y]=edge(60);spawn(arg,x,y);say(E[arg].boss+'\n'+E[arg].line,3.6);play(arg);cam.sh=8}
+  if(what==='arch')S.gate||=1;
+  if(what==='swarm'){
+   const a=rnd(6.28),D=Math.hypot(vw,vh)/2+60,x=S.p.x+Math.cos(a)*D,y=S.p.y+Math.sin(a)*D;
+   say('Bags!',1.4);play('bats');
+   for(let i=0;i<arg;i++)spawn('bat',x+rnd(110,-110),y+rnd(110,-110),{vx:-Math.cos(a)*rnd(190,150),vy:-Math.sin(a)*rnd(190,150),life:9});
+  }
+  if(what==='ring'){const n=S.t<200?20:30;say('Surrounded!',1.6);play('groan');for(let i=0;i<n;i++){const a=i/n*6.283;spawn(arg,S.p.x+Math.cos(a)*300,S.p.y+Math.sin(a)*300)}}
+ }
+}
+
+function hurt(e,dmg,k,push=0,ox=S.p.x,oy=S.p.y){
+ if(e.dead)return;
+ if(e.stun>0)dmg*=2;
+ dmg*=1+.1*known(e.k);if(S.sup.card>0&&W[k])dmg*=1.4;if(S.fizz>0)dmg*=1.4;
+ dmg*=rnd(1.14,.86);
+ S.dealt[k]=(S.dealt[k]||0)+Math.min(dmg,Math.max(0,e.hp));
+ e.hp-=dmg;e.fl=.09;
+ if(e.k!=='urn'&&nums.length<50)nums.push({s:String(Math.max(1,Math.round(dmg))),x:e.x+rnd(8,-8),y:e.y-e.r-6,l:.6,big:dmg>=60});
+ const m=E[e.k].m*(e.elite?5:1);
+ if(push&&!E[e.k].still){const dx=e.x-ox,dy=e.y-oy,q=Math.hypot(dx,dy)||1;e.kx+=dx/q*push/m;e.ky+=dy/q*push/m}
+ if(e.hp<=0)slay(e);else play('hit',e.x);
+}
+function slay(e){
+ const d=E[e.k];e.dead=true;play(e.k==='urn'?'urn':d.boss?'boss':'die',e.x);
+ puff(e.x,e.y-14,['0','Q','8','&','%','*',':','#'],TONE[e.k],d.boss?70:e.elite?26:8,d.boss?190:80,.7);
+ if(e.k==='urn'){const q=Math.random();S.items.push({k:q<.65?'soup':q<.84?'magnet':'flare',x:e.x,y:e.y});return}
+ S.kills++;S.beat[e.k]=(S.beat[e.k]||0)+1;if(d.boss)points('bosses',POINTS[e.k],e.x,e.y-60);else if(e.elite)points('foes',POINTS.elite,e.x,e.y-30);else S.pts.foes+=d.xp*POINTS.foe;
+ if(d.boss||e.elite){S.items.push({k:'chest',x:e.x,y:e.y,n:d.boss?3:1});if(d.boss){cam.sh=10;say(d.gone,3)}}
+ leave1(e,d);
+ const v=(e.xp||d.xp)*(e.elite?5:1);
+ if(S.gems.length<260)S.gems.push({x:e.x,y:e.y,v});else pick(S.gems).v+=v;
+}
+const score=()=>Math.floor(S.pts.walk)+S.pts.foes+S.pts.blocks+S.pts.bosses+S.pts.home,num=n=>Math.round(n).toLocaleString('en-US');
+function points(k,n,x,y){S.pts[k]+=n;for(const m of nums)if(m.pts&&Math.abs(m.x-x)<90&&Math.abs(m.y-y)<120)m.y-=24;nums.push({s:'+'+num(n),x,y,l:1.3,pts:1})}
+function wound(d,by){
+ const p=S.p;if(p.inv>0||S.phase!=='play'||covered(by))return;
+ S.streak=0;d=Math.max(1,d-B.armor);p.hp-=d;p.inv=.55;S.by=by;cam.sh=Math.max(cam.sh,5);play('hurt');
+ puff(p.x,p.y-16,['*','.',"'"],C.blood,9,90);
+ if(p.hp<=0&&S.silk)rise();
+ else if(p.hp<=0){p.hp=0;S.phase='dead';S.endT=0;play('over');puff(p.x,p.y-12,['*','+','.','x'],C.blood,40,150,1)}
+ else if(!S.box&&!S.blessed&&d>=DROP.dmg&&S.t>DROP.from&&S.t<SHIFT-35&&S.t>S.boxT&&Math.random()<DROP.odds){const a=rnd(6.28);S.dents++;S.box={x:p.x,y:p.y,vx:Math.cos(a)*410,vy:Math.sin(a)*410,t:0,by:0,left:0};say('You dropped the box! Grab it.',2);play('urn');cam.sh=8}
+}
+
+/* ---- Super items. S.sup holds the seconds left of each one that is running; they can overlap. ---- */
+const riding=()=>!!S&&S.sup.taxi>0;
+/* put one down near x,y. You see all five before any comes twice, and never a second khadag while you wear one. */
+function shine(x,y){
+ const left=()=>S.bag.filter(k=>k!=='silk'||!S.silk);if(!left().length)S.bag=Object.keys(SUPER);
+ const k=pick(left()),i={k:'s_'+k,sup:k,x,y};S.bag.splice(S.bag.indexOf(k),1);for(let n=0;n<4;n++)blockers(i);S.items.push(i);
+}
+function grab(k){
+ const d=SUPER[k],p=S.p;play('level');play(d.cue);strike(.7);cam.sh=7;say(d.name+'\n'+d.txt,3.2);puff(p.x,p.y-16,['*','+','.','#'],C.gold,30,170,.9);
+ if(k==='silk')S.silk=1;else S.sup[k]=d.secs;
+}
+/* a share of whatever health they have in total, so it still counts at the end of the way. Big red ones and bosses take far less. */
+const bash=(e,share,push,x,y)=>hurt(e,E[e.k].boss?e.max*share*.016:e.elite?e.max*share*.14:e.max*share+12,'super',push,x,y);
+function supers(dt){
+ const p=S.p,s=S.sup;
+ while(S.shone<SHINE.length&&S.t>=SHINE[S.shone]){S.shone++;shine(...edge(60));say('Something is shining over there.',2.2);play('chest')}
+ for(const k in s)if((s[k]-=dt)<=0){delete s[k];if(k==='taxi')p.inv=Math.max(p.inv,1.2)}
+ if(s.taxi>0){                                  // nothing touches you, and whoever is lying in the snow gets in too
+  p.inv=Math.max(p.inv,.14);for(const f of S.pals){f.inv=Math.max(f.inv,.5);if(f.down&&Math.hypot(f.x-p.x,f.y-p.y)<60)f.help=9}
+  near(p.x,p.y,34,e=>{if(e.ran>S.t)return;e.ran=S.t+.35;cam.sh=Math.max(cam.sh,3);bash(e,.7,620)});
+  if(Math.random()<.4)puff(p.x-p.fx*34,p.y-6,['o','.','~'],C.stone,1,30,.7);
+ }
+ if(s.mum>0){S.shots=[];for(const e of S.en){if(E[e.k].still)continue;e.stun=Math.max(e.stun||0,dt*2);if(e.life!==undefined){e.x-=e.vx*dt;e.y-=e.vy*dt;e.life+=dt}}}
+ if(s.salute>0&&(S.fuse-=dt)<=0){
+  S.fuse=SUPER.salute.secs/100;const a=S.en.filter(e=>!e.dead&&e.k!=='urn'&&Math.abs(e.x-p.x)<vw/2&&Math.abs(e.y-p.y)<vh/2),t=a.length?pick(a):{x:p.x+rnd(vw*.4,-vw*.4),y:p.y+rnd(vh*.4,-vh*.4)};
+  S.bangs.push({x:t.x,y:t.y,t:0,r:46,c:Math.floor(rnd(4))});near(t.x,t.y,46,e=>bash(e,.32,130,t.x,t.y));if(S.bangs.length%2)rocket(t.x,t.y-44,rnd(66,46),.06,1);play('thunder',t.x);cam.sh=Math.max(cam.sh,2);
+ }
+ for(const b of S.bangs)b.t+=dt;S.bangs=S.bangs.filter(b=>b.t<.5);
+}
+/* you fell, and the khadag did not let you */
+function rise(){
+ const p=S.p;S.silk=0;p.hp=Math.round(B.maxhp*.6);p.inv=3;strike(1);cam.sh=10;play('gandan');say('The khadag got you back on your feet.',3);
+ S.bangs.push({x:p.x,y:p.y,t:0,r:190,c:4});near(p.x,p.y,190,e=>bash(e,.3,900));puff(p.x,p.y-14,['~','*','~','.'],BLUE,46,190,1.1);
+}
+
+/* ---- The leaderboard. Initials are asked for once, after your first walk. The ten best walks stay in this browser;
+   js/online.js can also share them with your friends. ---- */
+let me=store('name')||'';
+const LETTERS={en:[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'],mn:[...'АБВГДЕЁЖЗИЙКЛМНОӨПРСТУҮФХЦЧШЩЪЫЬЭЮЯ']},board=()=>store('board')||[];
+function enter(won){
+ const e={n:me,s:score(),k:Math.round(gone()*10)/10,w:won?1:0,e:S.eve?1:0,d:S.duo?1:0,t:Date.now()};if(!e.s)return 0;
+ const l=[...board(),e].sort((a,b)=>b.s-a.s).slice(0,10);store('board',l);if(Online.on)mail(e);
+ return l.indexOf(e)+1}
+/* what could not be sent waits here and goes with the next one */
+let posting=null;
+const mail=e=>{store('unsent',[...(store('unsent')||[]),e].slice(-30));return post()};
+async function deliver(){
+ while(Online.on){const l=store('unsent')||[];if(!l.length)return;
+  try{await Online.send(l[0])}catch(e){if(e.status!==400)return}      // 400: the database will never take this one, so the rest do not wait for it
+  store('unsent',(store('unsent')||[]).slice(1))}}
+const post=()=>posting||(posting=deliver().finally(()=>{posting=null}));
+/* ---- Keepsakes. The shelf stays in the browser, so what you find is yours even if the walk ends badly. ---- */
+const shelf=store('shelf')||{},known=k=>{const n=shelf[k];return n?KNOWN.filter(m=>n>=m).length:0},full=()=>Object.keys(KEEP).every(k=>shelf[k]);
+function leave1(e,d){
+ const k=e.k,o=KEEP[k];if(d.boss)shine(e.x-46,e.y+14);if(!o||S.items.some(i=>i.keep===k))return;
+ if(d.boss||Math.random()<(e.elite?LEAVE.big:(shelf[k]?LEAVE.again:LEAVE.first)/o.many))S.items.push({k:'k_'+k,keep:k,x:e.x+(d.boss?46:0),y:e.y+(d.boss?14:0)});
+}
+function keepIt(k){
+ const was=full(),n=shelf[k]=(shelf[k]||0)+1,o=S.kept[k]=S.kept[k]||{n:0,fresh:n===1};o.n++;store('shelf',shelf);play('chest');puff(S.p.x,S.p.y-16,['*','.','+'],C.soul3,14,90,.7);
+ say(!was&&full()?'Your shelf is full. Every walk now starts with a blue khadag.':n===1?T('New keepsake: {}',T(KEEP[k].name))+'\n'+T(KEEP[k].txt):T('Keepsake: {} (x{})',T(KEEP[k].name),n),n===1?3.2:1.6);
+}
+
+/* ---- Monitor and Keyboard. Small enemies leave them alone; the big red ones, bosses and anything thrown can knock them down. ---- */
+const crew=()=>[['pal1','Monitor',38],['pal2','Keyboard',34]].map(([n,name,k])=>({n,name,k,x:0,y:0,a:0,w:0,hearts:PAL.hearts,down:0,help:0,rest:0,mend:0,inv:0,dash:0,aim:0,wait:0,full:1,guard:0,shove:0,met:0,vx:0,vy:0}));
+function knock(f,n){
+ f.inv=PAL.safe;f.mend=0;f.hearts-=n;play('hit',f.x);puff(f.x,f.y-16,['*','.',"'"],C.bone,7,80);if(f.hearts>0)return;
+ f.hearts=f.help=f.dash=0;f.down=.01;for(let i=0;i<12&&UB.inside(f.x,f.y,8);i++){f.x+=(S.p.x-f.x)*.3;f.y+=(S.p.y-f.y)*.3}for(let i=0;i<4;i++)blockers(f);say(T('{} is down! Go back.',T(f.name)),2.4);play('groan',f.x);
+}
+/* Monitor steps in front of you and takes the hit. A boss costs two hearts. */
+function covered(by){
+ const p=S.p,f=S.pals[0];if(f.down||f.rest>0||Math.hypot(f.x-p.x,f.y-p.y)>(S.duo?TWO.near:120))return false;
+ let t=closest(p.x,p.y,110),b=t?Math.hypot(t.x-p.x,t.y-p.y)-t.r:110;for(const s of S.shots){const q=Math.hypot(s.x-p.x,s.y-p.y);if(q<b){b=q;t=s}}
+ const a=t?Math.atan2(t.y-p.y,t.x-p.x):p.fx<0?Math.PI:0;f.rest=S.duo?TWO.rest:PAL.rest;f.aim=f.a=a;if(!S.duo){f.dash=.45;beside(f)}p.inv=Math.max(p.inv,.55);cam.sh=Math.max(cam.sh,3);
+ S.clash.push({x:f.x+Math.cos(a)*10,y:f.y+Math.sin(a)*10,t:0,clean:false});play('block',f.x);near(f.x,f.y,40,e=>hurt(e,6+S.t*.05,'pals',420));
+ if(!S.saved){S.saved=1;say('Monitor took that one for you.',1.8)}
+ knock(f,E[by].boss?2:1);return true;
+}
+const beside=f=>{f.x=S.p.x+Math.cos(f.aim)*25;f.y=S.p.y+Math.sin(f.aim)*21};
+function team(dt){
+ const p=S.p,mate=S.duo?S.pals[0]:null;if(mate)second(mate,dt);follow(p,S.pals);
+ for(const f of S.pals){
+  f.rest-=dt;f.inv-=dt;if(f.lost){f.inv=f.rest=.5;continue}if(f.dash>0&&(f.dash-=dt)>0)beside(f);
+  if(f.down){                                   // stand by them for a moment and they are up again
+   f.down+=dt;f.help=off(p,f.x,f.y)<38||(mate&&mate!==f&&!mate.down&&off(mate,f.x,f.y)<38)?f.help+dt:Math.max(0,f.help-dt*2);
+   if(f.help>=PAL.help){f.down=f.help=0;f.hearts=PAL.hearts;f.inv=PAL.safe;f.rest=1.5;say(T('{} is back up.',T(f.name)),1.6);play('soup');puff(f.x,f.y-14,['+','*',"'"],C.lamp,16,80,.7)}
+   continue;
+  }
+  if(f.hearts<PAL.hearts&&(f.mend+=dt)>PAL.mend){f.mend=0;f.hearts++}
+  if(f.inv<=0)for(const e of S.en)if(!e.dead&&(e.elite||E[e.k].boss)&&!(e.stun>0)&&Math.hypot(e.x-f.x,e.y-f.y)<e.r+8){knock(f,1);break}
+ }
+ const f=S.pals[1];if(f.down||f.rest>0)return;const e=closest(f.x,f.y,PAL.reach);if(!e)return;
+ const a=Math.atan2(e.y-f.y,e.x-f.x);f.rest=PAL.every;f.a=a;play('salt',f.x);S.pr.push({k:'pals',x:f.x,y:f.y,vx:Math.cos(a)*360,vy:Math.sin(a)*360,l:1,dmg:PAL.dmg(S.t),r:7,left:1,h:{}});
+}
+
+/* Player two. Monitor walks with the arrows and shoves with the big screen, and the ordinary ones come after Monitor as well. */
+const fling=(s,who)=>{const e=S.en.find(e=>!e.dead&&(s.from?e.id===s.from:e.k===s.by)),a=e?Math.atan2(e.y-s.y,e.x-s.x):Math.atan2(-s.vy,-s.vx);s.l=0;S.pr.push({k:who,ch:s.ch,x:s.x,y:s.y,vx:Math.cos(a)*430,vy:Math.sin(a)*430,l:1.6,dmg:55+S.t*.6,r:10,left:e&&E[e.k].boss?99:6,h:{}})};
+function shove(){
+ const f=S&&S.duo&&S.pals[0];if(!f||mode!=='play'||S.phase!=='play'||S.warm||riding()||f.down||f.wait>0)return;f.guard=PARRY.open;f.full=f.wait=TWO.wait;f.shove=.26;f.met=0;play('swing');
+ const t=closest(f.x,f.y,130);f.aim=t?Math.atan2(t.y-f.y,t.x-f.x):f.a}
+function second(f,dt){
+ const p=S.p;f.wait-=dt;f.guard-=dt;f.shove-=dt;if(f.down||f.lost){f.vx=f.vy=0;return}
+ const[x,y]=steer2(),q=Math.hypot(x,y);
+ if(q>.12){const v=B.speed*TWO.speed*(S.tea>0?1.25:1)*(f.wait>0&&!f.met&&f.guard<=0?PARRY.slow:1),ox=f.x,oy=f.y;f.x+=x/Math.max(1,q)*v*dt;f.y+=y/Math.max(1,q)*v*dt;slide(f,ox,oy,v*dt*Math.min(1,q));f.a=Math.atan2(y,x);f.w+=dt*v/PLAYER.speed*1.6}
+ const a=vw/2-34,b=vh/2-56;f.x=Math.max(p.x-a,Math.min(p.x+a,f.x));f.y=Math.max(p.y-b,Math.min(p.y+b,f.y));for(let i=0;i<12&&UB.inside(f.x,f.y,5);i++){f.x+=(p.x-f.x)*.12;f.y+=(p.y-f.y)*.12}      // nobody walks out of the picture
+ if(f.guard>0&&!f.met){                       // the shove: charging ones are stunned, thrown things go back
+  let clean=false,hit=0;for(const s of S.shots)if(s.l>0&&off(s,f.x,f.y)<44){fling(s,'pals');clean=true;hit++}
+  near(f.x,f.y,20,e=>{if(E[e.k].still)return;hit++;if(e.strike&&!(e.stun>0)){clean=true;e.stun=E[e.k].boss?2.4:1.6;e.strike=e.warn=e.ai=0;hurt(e,e.max*(E[e.k].boss?.04:.11),'pals',900,f.x,f.y)}});
+  if(hit){f.met=clean?2:1;f.inv=Math.max(f.inv,.5);f.full=f.wait=clean?PARRY.clean:PARRY.crowd;near(f.x,f.y,TWO.reach,e=>hurt(e,12+S.t*.08,'pals',PARRY.push*Math.sqrt(E[e.k].m),f.x,f.y));
+   S.clash.push({x:f.x+Math.cos(f.aim)*20,y:f.y+Math.sin(f.aim)*20,t:0,clean});play(clean?'parry':'block',f.x);cam.sh=Math.max(cam.sh,clean?6:3);if(clean){hold=.05;points('blocks',POINTS.block,f.x,f.y-52)}}
+ }
+ if(f.inv<=0){let by=null;near(f.x,f.y,5,e=>{if(!E[e.k].still&&!(e.stun>0))by=e});if(by){knock(f,1);if(!f.down)f.inv=TWO.safe}}
+}
+
+/* The parry. Space, or a second finger, shoves the box out in front of you. */
+let hold=0,knows=!!store('blocked');             // hold: the picture stops for a blink on a clean block
+const armed=()=>!S.box&&!riding();                         // no box in your hands, nothing to block with
+/* how far the next block has recharged, 0 to 1 */
+const charge=p=>p.wait>0?Math.min(1,Math.max(0,1-p.wait/p.full)):1;
+function brace(){
+ const p=S&&S.p;if(!p||mode!=='play'||S.phase!=='play')return;if(S.warm){S.warm.out=1;return}if(p.wait>0||!armed())return;
+ p.tired=p.met===2||p.wait<-1.5?0:p.met?p.tired:Math.min(4,p.tired+1);p.guard=PARRY.open;p.full=p.wait=PARRY.miss+PARRY.tired*p.tired;p.shove=.26;p.met=0;play('swing');
+ let t=closest(p.x,p.y,130),d=t?Math.hypot(t.x-p.x,t.y-p.y):130;for(const s of S.shots){const q=Math.hypot(s.x-p.x,s.y-p.y);if(q<d){d=q;t=s}}
+ p.aim=t?Math.atan2(t.y-p.y,t.x-p.x):Math.atan2(p.fy,p.fx);
+}
+function clash(x,y,clean){
+ const p=S.p,a=Math.atan2(y-p.y,x-p.x),n=clean?2:1;p.aim=a;p.inv=Math.max(p.inv,clean?.6:.35);const w=clean?PARRY.clean:PARRY.crowd+PARRY.tired*p.tired;if(w<p.wait)p.full=p.wait=w;
+ if(p.met>=n)return;p.met=n;if(clean){S.streak=Math.min(POINTS.streak,S.streak+1);points('blocks',POINTS.block*S.streak,p.x,p.y-52)}if(!knows){knows=true;store('blocked',1)}
+ S.clash.push({x:p.x+Math.cos(a)*22,y:p.y+Math.sin(a)*22,t:0,clean});cam.sh=Math.max(cam.sh,clean?7:3);play(clean?'parry':'block');if(clean){hold=.07;p.hp=Math.min(B.maxhp,p.hp+PARRY.heal)}
+ puff(p.x+Math.cos(a)*24,p.y-10+Math.sin(a)*24,clean?['*','#','+','[',']']:['#','.','-'],clean?C.lamp:C.bone,clean?22:8,clean?170:90,.45);
+ if(Render.ice(p.x,p.y)>.3){p.vx-=Math.cos(a)*210;p.vy-=Math.sin(a)*210}      // on ice the shove sends you backwards
+}
+function block(e){
+ const p=S.p,d=E[e.k],first=!p.met,hit=e.strike&&!(e.stun>0);clash(e.x,e.y,hit);
+ if(hit){e.stun=d.boss?2.4:1.6;e.strike=e.warn=e.ai=0;hurt(e,e.max*(d.boss?.04:.11),'shove',d.boss?3000:900)}
+ if(first)near(p.x,p.y,PARRY.reach,o=>{if(o!==e||!hit)hurt(o,8+S.t*.05,'shove',PARRY.push*Math.sqrt(E[o.k].m))});
+}
+/* whatever was thrown goes back to whoever threw it */
+function sendBack(s){
+ const e=S.en.find(e=>!e.dead&&(s.from?e.id===s.from:e.k===s.by)),a=e?Math.atan2(e.y-s.y,e.x-s.x):Math.atan2(-s.vy,-s.vx);s.l=0;clash(s.x,s.y,true);
+ S.pr.push({k:'shove',ch:s.ch,x:s.x,y:s.y,vx:Math.cos(a)*430,vy:Math.sin(a)*430,l:1.6,dmg:55+S.t*.6,r:10,left:e&&E[e.k].boss?99:6,h:{}});
+}
+/* the big red ones stop, flash, then lunge */
+function lunge(e,dt,ux,uy,sp,q){
+ e.ai+=dt;
+ if(e.strike){if(e.ai<.38)return[e.dx,e.dy,300];e.strike=e.ai=0;return[0,0,0]}
+ if(e.warn){if(e.ai<.45){e.dx=ux;e.dy=uy}if(e.ai>.6){e.warn=e.ai=0;e.strike=1;e.ix=e.dx*300;e.iy=e.dy*300;play('swing',e.x)}return[0,0,0]}
+ if(e.ai>2.4&&q<135+e.r){e.warn=1;e.ai=0;e.dx=ux;e.dy=uy}
+ return[ux,uy,sp];
+}
+function lob(e,dt,ux,uy,sp,q){
+ e.ai+=dt;
+ if(e.warn){if(e.ai>.65){e.warn=0;e.ai=rnd(.5);S.shots.push({x:e.x+ux*10,y:e.y+uy*10,vx:ux*170,vy:uy*170,l:3.2,dmg:E[e.k].dmg*.65*HARDER.dmg(S.t/SHIFT),ch:e.k==='zombie'?'b':'i',by:e.k,from:e.id});play('throw',e.x)}return[0,0,0]}
+ if(e.ai>2.4&&q<290&&Math.abs(e.x-S.p.x)<vw/2-20&&Math.abs(e.y-S.p.y)<vh/2-20){e.warn=1;e.ai=0;return[0,0,0]}
+ return[ux,uy,q<200&&q>90?0:sp];
+}
+
+/* What each tool does when its timer runs out. s = {dmg, area, n, lv} */
+const FIRE={
+ shovel(s){const p=S.p,a=Math.atan2(p.fy,p.fx),r=74*s.area,evo=s.lv===6;play('swing');
+  for(let i=0;i<(evo?1:s.n);i++){const q=a+i*Math.PI,half=evo?Math.PI:1.15;let c=0;S.sw.push({a:q,r,half,t:0,d:p.face*(i?-1:1)});
+   near(p.x,p.y,r,e=>{let z=Math.abs(Math.atan2(e.y-p.y,e.x-p.x)-q)%6.2832;if(z>Math.PI)z=6.2832-z;if(z<half+.15||Math.hypot(e.x-p.x,e.y-p.y)<e.r+12){c++;hurt(e,s.dmg,'shovel',170)}});
+   if(evo&&c)p.hp=Math.min(B.maxhp,p.hp+Math.min(3,c*.25));}},
+ salt(s){play('salt');const p=S.p,e=closest(p.x,p.y,460),a=e?Math.atan2(e.y-p.y,e.x-p.x):Math.atan2(p.fy,p.fx);
+  for(let i=0;i<s.n;i++){const q=a+(i-(s.n-1)/2)*.17+(s.lv===6?rnd(.25,-.25):0);S.pr.push({k:'salt',x:p.x,y:p.y,vx:Math.cos(q)*390,vy:Math.sin(q)*390,l:1.1,dmg:s.dmg,r:6*s.area,left:s.lv>=6?3:s.lv>=4?2:1,h:{}})}},
+ lantern(s){near(S.p.x,S.p.y,60*s.area,e=>{hurt(e,s.dmg,'lantern',22);if(s.lv===6)e.slow=.5})},
+ bell(s){S.rings.push({x:S.p.x,y:S.p.y,r:10,max:140*s.area,dmg:s.dmg,evo:s.lv===6,h:{}});play('bell')},
+ rod(s){const near2=S.en.filter(e=>!e.dead&&e.k!=='urn'&&Math.abs(e.x-S.p.x)<vw/2&&Math.abs(e.y-S.p.y)<vh/2);if(!near2.length)return;
+  play('zap');for(let i=0;i<s.n;i++){const t=pick(near2),r=24*s.area;S.bolts.push({x:t.x,y:t.y,t:0,s:Math.floor(rnd(9999)),r});near(t.x,t.y,r,e=>hurt(e,s.dmg,'rod',40,t.x,t.y))}},
+ oil(s){play('glass');for(let i=0;i<s.n;i++){const near2=S.en.filter(e=>!e.dead&&(e.x-S.p.x)**2+(e.y-S.p.y)**2<230**2),t=near2.length&&Math.random()<.8?pick(near2):{x:S.p.x+rnd(150,-150),y:S.p.y+rnd(120,-120)};
+  S.fires.push({x:t.x,y:t.y,r:36*s.area,l:2.6+s.lv*.35,dmg:s.dmg,t:0,s:Math.floor(rnd(999))})}},
+ wreath(s){play('throw');const p=S.p,e=closest(p.x,p.y,420),a=e?Math.atan2(e.y-p.y,e.x-p.x):Math.atan2(p.fy,p.fx);
+  for(let i=0;i<s.n;i++){const q=a+i*6.283/s.n;S.pr.push({k:'wreath',x:p.x,y:p.y,vx:Math.cos(q)*330,vy:Math.sin(q)*330,l:3,age:0,dmg:s.dmg,r:17*s.area,z:s.area>1.6?1.7:s.area>1.25?1.3:1,left:1e9,h:{}})}},
+};
+function crowAt(i,n,s,w){const ring=s.lv===6&&i%2,a=w.a*(ring?-1:1)+i/n*6.283,r=82*s.area*(ring?.62:1);return[S.p.x+Math.cos(a)*r,S.p.y+Math.sin(a)*r*.92]}
+const stats=k=>{const d=W[k],lv=S.w[k].lv,i=lv-1;return{dmg:d.dmg[i]*B.might,area:d.area[i]*B.area,n:(d.n?d.n[i]:1)+(d.extra?B.extra:0),lv}};
+function tools(dt){
+ for(const k in S.w){
+  const w=S.w[k],s=stats(k);w.t-=dt;
+  if(k==='crows'){
+   w.a=(w.a||0)+dt*2.7;
+   if(s.lv<6&&w.t<=0){w.on=!w.on;if(w.on)play('crows');w.t=w.on?4.5:W.crows.cd[s.lv-1]*B.cool}
+   if(w.on||s.lv===6)for(let i=0;i<s.n;i++){const [x,y]=crowAt(i,s.n,s,w);near(x,y,11,e=>{if(e.hc<S.t){e.hc=S.t+.42;hurt(e,s.dmg,'crows',90)}})}
+  }else if(w.t<=0){w.t=W[k].cd[s.lv-1]*B.cool;FIRE[k](s)}
+ }
+}
+
+/* Ice. You, the dogs and the drunk guys keep sliding the way you were going; off the ice, feet hold at once. */
+const SLIPS={rat:1,ghoul:1,zombie:1},grip=(icy,hold,dt)=>icy>.05?1-Math.exp(-(30*(1-icy)+hold*icy)*dt):1;
+function step(dt){
+ const p=S.p;S.endT+=dt;
+ if(S.phase==='dawn'){                       // home: nothing comes in under the arch after you
+  const r=S.endT*330;for(const e of S.en)if(!e.dead&&Math.hypot(e.x-p.x,e.y-p.y)<r){e.dead=true;puff(e.x,e.y-12,['*','.','0','^','8'],pick([C.fire,C.lamp,C.stone]),E[e.k].boss?50:8,60,1.2)}
+  S.en=S.en.filter(e=>!e.dead);for(const g of S.gems)g.on=true;
+  gather(dt);dust(dt);if(S.endT>(S.eve?EVE.last:3.4))homeward();return;
+ }
+ if(S.phase==='dead'){dust(dt);if(S.endT>1.7)finish(false);return}
+ S.t+=dt;S.pts.walk=gone()*1000*POINTS.metre;
+ if(S.t>=S.due&&home()){S.phase='dawn';S.endT=0;S.shots=[];S.pr=[];S.fires=[];S.sup={};S.bangs=[];if(S.en.some(e=>e.k==='count'&&!e.dead))keepIt('count');say((!S.box?'':!S.pals[0].down?'Monitor caught the box.\n':!S.pals[1].down?'Keyboard caught the box.\n':'You ran back for the box.\n')+(S.eve?'Happy New Year!\n':'')+'0 km. The lamp is on.',S.eve?6:4);S.box=null;S.warm=null;play(S.eve?'gandan':'level');if(S.eve){play('flare');skyT=0}return}
+
+ let [mx,my]=steer();if(porch(dt,my))mx=my=0;
+ if(S.fizz>0){S.fizz-=dt;const a=Math.sin(S.t*2.6)*.5,c=Math.cos(a),s=Math.sin(a);[mx,my]=[mx*c-my*s,mx*s+my*c]}
+ if(S.eve&&S.early&&S.due-S.t<10&&Math.ceil(S.due-S.t)!==S.tick){S.tick=Math.ceil(S.due-S.t);play('click')}
+ if(S.duo&&S.t>4.5&&!S.told){S.told=1;say('Player two is Monitor: arrows to walk, Enter to shove.',4.5)}
+ const ml=Math.hypot(mx,my);
+ const icy=riding()?0:Render.ice(p.x,p.y),go=ml>.12,pace=B.speed*(S.tea>0?1.25:1)*(riding()?2.2:1)*(S.box?1.15:1)*(p.wait>0&&!p.met&&p.guard<=0?PARRY.slow:1);S.tea-=dt;
+ if(go||(icy>.05&&Math.hypot(p.vx,p.vy)>4)){
+  const q=Math.max(1,ml),ox=p.x,oy=p.y,k=grip(icy,2.2,dt),tx=go?mx/q*pace:0,ty=go?my/q*pace:0;p.vx+=(tx-p.vx)*k;p.vy+=(ty-p.vy)*k;p.x+=p.vx*dt;p.y+=p.vy*dt;
+  if(icy>.5&&Math.hypot(tx-p.vx,ty-p.vy)>60&&Math.random()<.35)puff(p.x,p.y,["'",',','.','-'],C.ice,1,26,.4);
+  slide(p,ox,oy,Math.hypot(p.vx,p.vy)*dt);if(icy>.05){p.vx=(p.x-ox)/dt;p.vy=(p.y-oy)/dt}
+  if(go){p.fx=mx/ml;p.fy=my/ml;if(Math.abs(mx)>.1)p.face=mx<0?-1:1;p.walk+=dt*pace/PLAYER.speed*1.75;if(Math.floor(p.walk*2)!==p.foot){p.foot=Math.floor(p.walk*2);if(!riding())play('step')}}
+ }else p.vx=p.vy=0;
+ p.inv-=dt;p.guard-=dt;p.pop=p.wait>0&&p.wait<=dt?.5:p.pop-dt;p.wait-=dt;p.shove-=dt;p.hp=Math.min(B.maxhp,p.hp+B.regen*dt);
+ if(!knows&&!S.hint&&S.t>18){S.hint=1;say(matchMedia('(pointer: coarse)').matches?'Tap with a second finger to block with the box.':'Press Space to block with the box.',4)}
+
+ wayhome(dt);if(S.phase!=='play')return;
+ spawner(dt);regrid();if(!S.warm){tools(S.sup.card>0?dt*2:dt);team(dt)}supers(dt);phone(dt);wheels(p,dt);boxLoose(dt);if(S.phase!=='play')return;
+ for(const e of S.en){
+  if(e.dead)continue;const d=E[e.k];e.fl-=dt;e.a+=dt;
+  if(d.still){if(Math.abs(e.x-p.x)>vw||Math.abs(e.y-p.y)>vh)e.dead=true;continue}
+  const dx=p.x-e.x,dy=p.y-e.y,q=Math.hypot(dx,dy)||1;
+  let sp=d.spd*(e.elite?.92:1)*(d.boss?1:HARDER.spd(S.t/SHIFT));
+  if(e.slow>0){e.slow-=dt;sp*=.6}
+  let icy=0;
+  if(e.life!==undefined){e.x+=e.vx*dt;e.y+=e.vy*dt;e.life-=dt;if(e.life<0){e.dead=true;continue}}
+  else{
+   let ux=dx/q,uy=dy/q;
+   if(e.stun>0){e.stun-=dt;sp=0}
+   else if(d.ai)[ux,uy,sp]=boss(e,d,dt,ux,uy,sp,q);
+   else if(e.elite)[ux,uy,sp]=lunge(e,dt,ux,uy,sp,q);
+   else if(e.lob&&!(S.box&&S.box.by===e.id))[ux,uy,sp]=lob(e,dt,ux,uy,sp,q);
+   const b=S.box,thief=b&&b.by===e.id;
+   if(thief){ux=-ux;uy=-uy;sp=Math.min(sp,74)}
+   else if(b&&!b.by&&e.id%3===0&&TAKERS[e.k]&&!e.elite){const x=b.x-e.x,y=b.y-e.y,l=Math.hypot(x,y)||1;if(l<260){ux=x/l;uy=y/l}}
+   else if(S.duo&&e.id%3===1&&!d.ai&&!e.elite&&!e.warn){const f=S.pals[0],x=f.x-e.x,y=f.y-e.y,l=Math.hypot(x,y)||1;if(!f.down&&!f.lost&&l<360){ux=x/l;uy=y/l}}
+   if(S.warm&&!thief){const a=.35+hash(e.id,7)*2.45,r=DOOR.crowd+hash(e.id,3)*95+e.r,x=p.x+Math.cos(a)*r-e.x,y=p.y+8+Math.sin(a)*r*.84-e.y,l=Math.hypot(x,y)||1;ux=x/l;uy=y/l;sp=e.stun>0||l<4?0:Math.max(sp,55)*Math.min(1,l/24)}      // they stand round the door and wait
+   if(SLIPS[e.k]){icy=Render.ice(e.x,e.y);const k=grip(icy,1.3,dt);e.ix+=(ux*sp-e.ix)*k;e.iy+=(uy*sp-e.iy)*k;e.x+=e.ix*dt;e.y+=e.iy*dt}
+   else{e.x+=ux*sp*dt;e.y+=uy*sp*dt}
+   if(e.k!=='ghost'){const a=grid.get(cell(e.x,e.y));if(a)for(const o of a){if(o===e||o.dead)continue;const ex=e.x-o.x,ey=e.y-o.y,z=ex*ex+ey*ey,m=(e.r+o.r)*.82;if(z<m*m&&z>.01){const l=Math.sqrt(z),f=(m-l)*.22*Math.min(1,(o.r/e.r)**2);e.x+=ex/l*f;e.y+=ey/l*f}}}
+   if(!thief&&(Math.abs(dx)>vw/2+130||Math.abs(dy)>vh/2+130))[e.x,e.y]=edge(40);
+  }
+  e.x+=e.kx*dt;e.y+=e.ky*dt;const f=Math.exp((icy*3.5-7)*dt);e.kx*=f;e.ky*=f;
+  if(p.guard>0&&q<e.r+20)block(e);
+  else if(q<e.r+8&&!(e.stun>0))wound(d.dmg*(e.elite?1.5:1)*HARDER.dmg(S.t/SHIFT),e.k);
+ }
+ missiles(dt);gather(dt);dust(dt);
+ S.en=S.en.filter(e=>!e.dead);
+ if(S.phase!=='play')return;
+ if(S.chest)openChest();
+ else if(S.pend){if(evos().length||pool().length)openLevel();else{S.pend=0;p.hp=Math.min(B.maxhp,p.hp+25);say(T('Level {}: +25 health',S.lv),1.2);play('level')}}
+ else if(!riding()&&!S.warm)kiosks(p);
+}
+function boss(e,d,dt,ux,uy,sp,q){
+ e.ai+=dt;const shot=(a,v,ch)=>S.shots.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:6,dmg:d.dmg*.7,ch,by:e.k});
+ const aim=Math.atan2(S.p.y-e.y,S.p.x-e.x);
+ if(d.ai==='charge'){
+  if(e.ai>4.2)e.ai=0;
+  if(e.ai>2.7&&e.ai<3.4){e.warn=1;e.dx=ux;e.dy=uy;return[0,0,0]}
+  e.warn=0;e.strike=e.ai>=3.4?1:0;if(e.strike)return[e.dx||ux,e.dy||uy,340];
+ }else if(d.ai==='shoot'){
+  if(e.ai>2.3){e.ai=0;e.sp=(e.sp||0)+.2;for(let i=0;i<14;i++)shot(i/14*6.283+e.sp,105,'o')}
+ }else{
+  if(e.ai>2.6){e.ai=0;e.turn=((e.turn||0)+1)%3;
+   if(e.turn===0)for(let i=-3;i<=3;i++)shot(aim+i*.2,170,'*');
+   if(e.turn===1){puff(e.x,e.y,['v','^','~'],C.mauve,24,130,.7);const a=rnd(6.28);e.x=S.p.x+Math.cos(a)*230;e.y=S.p.y+Math.sin(a)*200;puff(e.x,e.y,['v','^','~'],C.mauve,24,130,.7)}
+   if(e.turn===2)for(let i=0;i<8;i++)spawn('bat',e.x+rnd(50,-50),e.y+rnd(50,-50));}
+ }
+ return[ux,uy,sp];
+}
+function missiles(dt){
+ const p=S.p;
+ for(const m of S.pr){
+  m.l-=dt;
+  if(m.k==='wreath'){m.age+=dt;if(m.age>.55){const dx=p.x-m.x,dy=p.y-m.y,q=Math.hypot(dx,dy)||1,f=1-Math.exp(-4.5*dt);m.vx+=(dx/q*430-m.vx)*f;m.vy+=(dy/q*430-m.vy)*f;if(q<20)m.l=0}}
+  m.x+=m.vx*dt;m.y+=m.vy*dt;
+  near(m.x,m.y,m.r,e=>{if(m.left>0&&!(m.h[e.id]>S.t)){m.h[e.id]=S.t+(m.k==='wreath'?.4:9);m.left--;hurt(e,m.k==='shove'&&E[e.k].boss?e.max*.012:m.dmg,m.k,m.k==='salt'?70:60,m.x,m.y);if(m.left<=0)m.l=0}});
+ }
+ S.pr=S.pr.filter(m=>m.l>0);
+ for(const s of S.sw)s.t+=dt;S.sw=S.sw.filter(s=>s.t<.24);
+ for(const b of S.bolts)b.t+=dt;S.bolts=S.bolts.filter(b=>b.t<.22);
+ for(const r of S.rings){r.r+=dt*330;r.x=p.x;r.y=p.y;near(r.x,r.y,r.r,e=>{if(r.h[e.id])return;r.h[e.id]=1;hurt(e,r.dmg,'bell',300);if(r.evo&&!e.dead&&!E[e.k].boss&&!e.elite&&e.hp<e.max*.5){e.hp=0;slay(e)}})}
+ S.rings=S.rings.filter(r=>r.r<r.max);
+ for(const f of S.fires){f.l-=dt;f.t-=dt;if(f.t<=0){f.t=.4;near(f.x,f.y,f.r,e=>hurt(e,f.dmg,'oil'))}}
+ S.fires=S.fires.filter(f=>f.l>0);
+ for(const s of S.shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.l-=dt;const q=(s.x-p.x)**2+(s.y-p.y)**2;if(p.guard>0&&q<1600)sendBack(s);else if(q<196){s.l=0;wound(s.dmg,s.by)}else for(const f of S.pals)if(!f.down&&f.inv<=0&&(s.x-f.x)**2+(s.y-f.y)**2<170){s.l=0;knock(f,1);break}}
+ S.shots=S.shots.filter(s=>s.l>0);
+ for(const c of S.clash)c.t+=dt;S.clash=S.clash.filter(c=>c.t<.32);
+}
+function gather(dt){
+ const p=S.p,two=S.duo&&!S.pals[0].down&&!S.pals[0].lost?S.pals[0]:null;                  // player two picks things up as well
+ for(const g of S.gems){
+  const dx=p.x-g.x,dy=p.y-g.y,q=Math.hypot(dx,dy);
+  if(!g.on&&(q<B.reach||(two&&off(two,g.x,g.y)<B.reach))){g.on=true;g.s=-90}
+  if(g.on){g.s=Math.min(620,(g.s||0)+dt*900);const m=Math.min(g.s*dt,q);g.x+=dx/(q||1)*m;g.y+=dy/(q||1)*m;if(q<14){g.v0=g.v;g.v=0;S.xp+=g.v0;S.cash+=g.v0*10;play('soul');while(S.xp>=need(S.lv)){S.xp-=need(S.lv);S.lv++;p.hp=Math.min(B.maxhp,p.hp+8);if(S.phase==='play')S.pend++}}}
+ }
+ S.gems=S.gems.filter(g=>g.v>0);
+ for(const i of S.items)if(!i.laid){i.laid=1;blockers(i);for(let n=0;n<24&&UB.inside(i.x,i.y,6);n++){i.x+=(p.x-i.x)*.2;i.y+=(p.y-i.y)*.2}}      // enemies walk through buildings and you cannot, so what they drop comes out on your side
+ for(const i of S.items)if(off(i,p.x,p.y)<26||(two&&off(i,two.x,two.y)<26)){
+  i.got=1;
+  if(i.sup)grab(i.sup);if(i.keep)keepIt(i.keep);
+  if(i.k==='chest')S.chest+=i.n;
+  if(i.k==='soup'){p.hp=Math.min(B.maxhp,p.hp+30);say('Hot khuushuur: +30 health',1.4);play('soup')}
+  if(i.k==='magnet'){for(const g of S.gems)g.on=true;say('Full signal: every note comes to you',1.6);play('magnet')}
+  if(i.k==='flare'){say('Firework!',1.2);play('flare');strike(1);cam.sh=9;salvo(p);for(const e of S.en)if(!e.dead&&Math.abs(e.x-p.x)<vw/2&&Math.abs(e.y-p.y)<vh/2)hurt(e,120+S.t*.4,'flare',120)}
+ }
+ S.items=S.items.filter(i=>!i.got);
+}
+function dust(dt){
+ for(const f of fx){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.95;f.vy=f.vy*.95+20*dt;f.l-=dt}fx=fx.filter(f=>f.l>0);
+ for(const n of nums){n.y-=34*dt;n.l-=dt}nums=nums.filter(n=>n.l>0);
+ if(shoutT>0&&(shoutT-=dt)<=0)$('shout').textContent='';
+}
+
+/* ------------------------------------------------------------------
+   4. PICTURE: tells render.js where everything is
+   ------------------------------------------------------------------ */
+const cam={x:0,y:0,sh:0};
+let zt=0;
+let murk=0;                                   // stove smoke, thicker where the gers are
+function scenery(cx,cy,w,h){let g=0;around(cx-w/2-70,cx+w/2+70,cy-h/2-10,cy+h/2+340,o=>{
+ if(!Models.sheet[o.n])return;Render.figure(o.n,o.x,o.y,{kind:o.k,seed:o.s,scale:o.q,z:o.z,yaw:o.a,tint:o.t||undefined,sort:o.flat?-1e6:0});
+ if(o.L)Render.light(o.x,o.y+20,o.L,C.lamp,.17);
+ if(o.n==='lamp'){const f=o.s<.12?(Math.sin(zt*17+o.s*90)>-.4?1:.25):.94+.06*Math.sin(zt*11+o.s*9);Render.light(o.x+16,o.y+8,130,C.sodium,.46*f);Render.halo(o.x+17,o.y-70,26,C.sodium,.55*f)}
+ else if(o.n==='kiosk'||o.n==='busstop')Render.light(o.x,o.y+14,70,C.lamp,S&&S.shut[shopKey(o)]?.06:.28);
+ else if(o.n==='trafficlight'&&S&&(S.t<S.green||S.stop===0))Render.halo(o.x+34,o.y-(S.stop?42:54),S.stop?26:18,S.stop?C.soul:C.blood,S.stop?.9:.6);
+ else if(o.n==='ger'||o.n==='house')g++;
+ else if(o.n==='arch'&&S&&S.t>=S.due){Render.light(o.x,o.y+20,190,C.lamp,.7);Render.halo(o.x,o.y-40,70,C.lamp,.6)}});
+ if(S)for(const d of S.doors){if(Math.abs(d.x-cx)>w/2+60||Math.abs(d.y-cy)>h/2+90)continue;const on=!d.used||(S.warm&&S.warm.x===d.x&&S.warm.y===d.y);Render.figure(on?'entry':'entryshut',d.x,d.y+3,{});
+  if(on){Render.light(d.x+4,d.y+34,95,C.lamp,.62);Render.light(d.x,d.y+12,46,C.lamp,.5);Render.halo(d.x-2,d.y-18,30,C.lamp,.34+.06*Math.sin(zt*3+d.x))}}
+ murk+=((S&&S.job&&S.stop===2?1.15:Math.min(.9,g/13))-murk)*.04}
+/* somebody standing inside a wall is drawn in front of it, so nothing can hide there */
+const inFront=UB.front;
+/* Monitor and Keyboard keep a few steps behind you, never on top of you. The title screen has its own pair. */
+const pals=crew(),line=(x,y)=>(S?S.pals:pals).forEach((f,i)=>{f.x=x-40*(i+1);f.y=y+(i?7:-5);f.a=0});
+function follow(p,g){
+ let l=p;for(const f of g){if(f.down||f.lost||f.dash>0||(S&&S.duo&&f.n==='pal1'))continue;const dx=l.x-f.x,dy=l.y-f.y,q=Math.hypot(dx,dy)||1,m=q>f.k?q-f.k:q<f.k*.78?q-f.k*.78:0;
+  if(m){f.x+=dx/q*m;f.y+=dy/q*m;f.w+=Math.abs(m)/70;f.a=Math.atan2(dy,dx)}
+  if(q>400){f.x=l.x-f.k;f.y=l.y}l=f}
+}
+function friends(g){
+ for(const f of g){
+  if(f.down){const n=6,c=Math.min(n,Math.floor(f.help/PAL.help*n)),b=.5+.5*Math.sin(zt*5);Render.figure(f.n+'down',f.x,f.y,{scale:1.05,sort:inFront(f.x,f.y)});Render.light(f.x,f.y,75,C.lamp,.26+.14*b);
+   Render.text('['+'+'.repeat(c)+'-'.repeat(n-c)+']',f.x,f.y-30,16,C.gold);continue}
+  const two=S&&S.duo&&f.n==='pal1';if(two){const k=f.shove>0?Math.sin(Math.min(1,f.shove/.26)*Math.PI)*11:0;Render.figure(f.n,f.x+Math.cos(f.aim)*k,f.y+Math.sin(f.aim)*k*.8,{yaw:f.shove>0?f.aim:f.a,t:f.w,seed:.38,scale:1.1,hit:f.inv>TWO.safe-.18&&f.inv<=TWO.safe||(f.inv>0&&Math.floor(f.inv*12)%2)?.8:0,sort:3});
+   Render.light(f.x,f.y,70,C.soul2,.3);Render.text('2',f.x,f.y-74,20,C.soul2);if(f.guard>0)for(let i=0;i<14;i++){const a=i/14*6.283,r=40-f.guard/PARRY.open*14;Render.char(ch(i%2?'[':']'),f.x+Math.cos(a)*r,f.y-10+Math.sin(a)*r*.94,16,0,C.soul2,.8,1)}
+   Render.text('['+'#'.repeat(f.hearts)+'-'.repeat(PAL.hearts-f.hearts)+']',f.x,f.y+12,12,C.soul2);continue}
+  Render.figure(f.n,f.x,f.y,{yaw:f.a,t:f.w,seed:f.k*.01,scale:f.dash>0?1.14:1,hit:f.inv>PAL.safe-.18?1:0,sort:f.dash>0?4:inFront(f.x,f.y)});
+  if(!S)continue;if(f.n==='pal1'&&f.rest<=0)Render.halo(f.x+Math.cos(f.a)*11,f.y-24,15,C.soul2,.4);   // the screen lights up when Monitor is ready to step in
+  if(f.hearts<PAL.hearts)Render.text('['+'#'.repeat(f.hearts)+'-'.repeat(PAL.hearts-f.hearts)+']',f.x,f.y+11,11,f.n==='pal1'?C.soul2:C.lamp);
+ }
+}
+function env(x,y,o){return{x,y,t:zt,flash:storm.f,dawn:0,rain:1,lx:0,ly:0,lr:150,glow:1,dim:1,smoke:0,...o}}
+function zoomStep(dt){if(Math.abs(zoomNow-zoomTo)>.002){zoomNow+=(zoomTo-zoomNow)*(calm?1:1-Math.exp(-3.2*dt));Render.zoom(zoomNow)}else if(zoomNow!==zoomTo)Render.zoom(zoomNow=zoomTo)}
+const ch=s=>s.charCodeAt(0);
+
+function render(dt=0){
+ const R=Render,p=S.p,t=S.t;zt+=dt;zoomStep(dt);
+ cam.x=p.x;cam.y=p.y;cam.sh*=Math.exp(-9*dt);const q=calm?0:cam.sh*.55;
+ const vx=cam.x+rnd(q,-q),vy=cam.y-10+rnd(q,-q),late=S.eve?0:Math.max(0,Math.min(1,(t/SHIFT-.82)/.18));
+ const dawn=S.phase==='dawn'&&!S.eve?late*.3+(1-late*.3)*Math.min(1,S.endT/2.6):late*.3,rain=S.eve?1:Math.max(0,1-Math.max(0,t/SHIFT-.93)/.07);
+ R.begin();scenery(vx,vy,R.vw,R.vh);
+
+ /* the three of you */
+ const yaw=Math.atan2(p.fy,p.fx),hurtNow=p.inv>0&&Math.floor(p.inv*14)%2;
+ friends(riding()||S.warm?S.pals.filter(f=>f.down):S.pals);
+ if(riding())taxi(p,yaw,t);
+ else if(S.warm){const n=8,v=Math.ceil((1-S.warm.t/DOOR.secs)*n);R.text('['+'='.repeat(Math.max(0,v))+' '.repeat(Math.min(n,n-v))+']',S.warm.x,S.warm.y-86,18,C.lamp)}
+ else if(S.phase==='dead'){const k=Math.min(1,S.endT*2);R.figure(S.box?'manfree':'man',p.x,p.y,{yaw,t:0,alpha:1-k,tint:[.9,.1,.15,.6]})}
+ else if(p.shove>0&&!S.box){const k=Math.sin(Math.min(1,p.shove/.26)*Math.PI),d=9+17*k;R.figure('manfree',p.x,p.y,{yaw:p.aim,t:p.walk/2,scale:1.2,seed:.42,sort:3});R.figure('pcbox',p.x+Math.cos(p.aim)*d,p.y+Math.sin(p.aim)*d*.8,{z:7,scale:1.2+.12*k,hit:p.met===2?.45:0,sort:Math.sin(p.aim)<-.3?0:5})}
+ else R.figure(S.box?'manfree':'man',p.x,p.y,{yaw,t:p.walk/2,scale:1.2,hit:hurtNow?1:0,seed:.42,sort:3});
+ const L=S.w.lantern&&!S.warm?stats('lantern'):null,lamp=60*(L?L.area:1),lr=150+(L?lamp*.75:0),fl=calm?1:1+Math.sin(t*9)*.025+Math.sin(t*23)*.018;
+ if(L)for(let i=0,n=Math.round(lamp/3);i<n;i++){const a=i/n*6.283+t*.3,j=Math.sin(i*2.4+t*4);R.char(ch(i%3?'.':"'"),p.x+Math.cos(a)*(lamp+j*3),p.y+Math.sin(a)*(lamp+j*3)*.94-3,11,0,L.lv===6?C.fire:C.lamp,.45+.4*j,1)}
+
+ /* everything in the way */
+ for(const e of S.en){
+  if(Math.abs(e.x-p.x)>vw/2+130||Math.abs(e.y-p.y)>vh/2+190)continue;
+  const d=E[e.k],y=e.vx!==undefined?Math.atan2(e.vy,e.vx):Math.atan2(p.y-e.y,p.x-e.x),fast=e.warn?0:d.spd/46;
+  R.figure(S.eve&&e.k==='zombie'?'party':e.k,e.x,e.y,{yaw:d.still?0:y,t:e.a*(e.k==='bat'?2.6:Math.min(2.1,.75*fast+.35)),scale:1.18*e.z,hit:e.fl>0?1:0,kind:e.k==='ghost'||e.k==='widow'?2:0,seed:e.id*.137%1,sort:inFront(e.x,e.y),tint:e.elite?[1,.12,.2,.20]:e.warn?[1,.2,.2,.4+.3*Math.sin(t*30)]:S.sup.mum>0&&!d.still?[.45,.75,1,.30]:undefined});
+  R.light(e.x,e.y,e.r*1.7,[0,0,0],0,.42);
+  if(e.elite||d.boss)R.light(e.x,e.y-6,e.r*3.4,C.blood,.26);
+  if(e.k==='knight'||e.k==='hound'){const a=Math.cos(y)<0?-1:1,b=e.k==='hound'?3:1;R.light(e.x+a*26*b,e.y+3,24*b,C.lamp,.34);R.halo(e.x+a*19*b,e.y-8*b,9*b,C.lamp,.35)}
+  if(e.warn)R.text(d.boss?'!!!':e.elite?'!!':'!',e.x,e.y-(d.boss?88:e.elite?76:56),d.boss?30:e.elite?26:20,C.blood);
+  if(e.stun>0&&!(S.sup.mum>0))for(let i=0;i<5;i++){const a=i/5*6.283+t*5;R.char(ch('*'),e.x+Math.cos(a)*e.r*1.1,e.y-(d.boss?84:e.elite?70:44)+Math.sin(a)*6,16,a,C.lamp,.95,2)}
+  if(e.lob){const w=e.warn?Math.min(1,e.ai/.5):0;thrown(e.k==='zombie'?'b':'i',e.x+Math.cos(y)*9,e.y-22-w*24,13+w*7,w*3)}
+  if(e.elite){const n=8,v=Math.ceil(e.hp/e.max*n);R.text('['+'#'.repeat(v)+'-'.repeat(n-v)+']',e.x,e.y+13,11,C.blood)}
+ }
+ /* taxi money and things to pick up */
+ for(const g of S.gems){const big=g.v>=20?2:g.v>=3?1:0,c=[C.soul,C.soul2,C.soul3][big],y=g.y-5+Math.sin(t*4+g.x)*1.6;R.halo(g.x,y,[11,15,22][big],c,.42);R.char(ch('T'),g.x,y,[12,14,18][big],0,c,1,2);if(big)R.light(g.x,g.y,26+big*10,c,.12)}
+ for(const i of S.items){R.figure(i.k,i.x,i.y,{z:Math.max(0,Math.sin(t*3)*3+3),scale:1.1,hit:Math.floor(t*3)%4===0?.35:0,sort:inFront(i.x,i.y)});const c=i.sup?C.gold:i.keep?C.soul3:i.k==='chest'?C.lamp:i.k==='magnet'?C.soul2:C.fire;R.light(i.x,i.y,60,c,.36);R.halo(i.x,i.y-12,34,c,.22+.08*Math.sin(t*5))}
+
+ if(S.job&&TASKS[S.stop].draw)TASKS[S.stop].draw(S.job,UB.stops[S.stop],t);
+ /* prayer wheels: a slow glow until you turn them, then they keep turning */
+ for(const w of S.wheels){if(Math.abs(w.x-p.x)>vw/2+90||Math.abs(w.y-p.y)>vh/2+90)continue;const a=w.on?.5:.28+.16*Math.sin(t*4);R.light(w.x,w.y+8,100,C.lamp,a);R.halo(w.x,w.y-18,62,C.lamp,a*.5);
+  if(w.on)for(let i=0;i<5;i++)for(let j=0;j<3;j++){const q=(t-w.on)*3.2+i*.7+j*2.09,c=Math.cos(q);if(Math.sin(q)>-.15)R.char(ch(j?'|':'!'),w.x-35+i*17.6+c*5,w.y-18,17,0,C.white,.75*Math.max(.15,Math.sin(q)),1)}}
+ /* your box, on the ground or on somebody's shoulder */
+ if(S.box){const b=S.box;R.light(b.x,b.y,80,C.lamp,.42);R.halo(b.x,b.y-14,40,C.lamp,.30+.14*Math.sin(t*9));R.figure('pcbox',b.x,b.y,{z:b.by?30:Math.max(0,16-b.t*40),scale:1.15,sort:b.by?6:inFront(b.x,b.y),hit:Math.floor(t*5)%3===0?.4:0});if(b.by)R.text(String(Math.ceil(b.left)),b.x,b.y-76,24,C.blood)}
+
+ /* tools */
+ for(const f of S.fires){
+  const n=Math.ceil(f.r/8),m=Math.ceil(f.r/9),k=Math.floor(t*10),a=Math.min(1,f.l*2);
+  R.light(f.x,f.y,f.r*2.1,C.lamp,(.20+.06*Math.sin(t*17+f.s))*a);R.halo(f.x,f.y-6,f.r*1.1,C.lamp,.09*a);
+  for(let y=-m;y<=m;y++)for(let x=-n;x<=n;x++){const d=Math.hypot(x*8,y*9)/f.r;if(d>1)continue;const h=hash(x,y,f.s+k);if(h<.52+d*.34)continue;const rise=(t*2.2+hash(x,y,f.s))%1;R.char(ch(h>.86?'S':h>.72?'~':h>.6?'o':"'"),f.x+x*8,f.y+y*9-rise*15,12+h*4,(h-.5)*.8,rise>.6?C.stone:h>.76?C.lamp:C.fire,a*(1-rise)*.8,1)}
+ }
+ if(S.w.crows&&(S.w.crows.on||S.w.crows.lv===6)&&S.phase==='play'&&!S.warm){const s=stats('crows');for(let i=0;i<s.n;i++){const [x,y]=crowAt(i,s.n,s,S.w.crows),dir=s.lv===6&&i%2?-1:1,a=Math.atan2(y-p.y,x-p.x)+Math.PI/2*dir;R.figure('crow',x,y+8,{yaw:Math.cos(a)<0?Math.PI:0,t:t*2.4+i*.21,scale:1.05,z:4,sort:20})}}
+ for(const m of S.pr){
+  if(m.k==='shove'){R.light(m.x,m.y,46,C.lamp,.34);thrown(m.ch,m.x,m.y-12,20,t*16);const a=Math.atan2(m.vy,m.vx);for(let i=1;i<6;i++)R.char(ch('='),m.x-m.vx*.013*i,m.y-12-m.vy*.013*i,15,a,C.lamp,.75-i*.13,1);continue}
+  if(m.k==='wreath'){R.figure('wreath',m.x,m.y+10,{t:t*2.6,scale:m.z,z:4});R.light(m.x,m.y,50*m.z,[C.soul3,C.soul,C.soul2][Math.floor(t*5+m.x*.01)%3>=0?Math.floor(t*5)%3:0],.20);continue}
+  const a=Math.atan2(m.vy,m.vx);R.halo(m.x,m.y-12,12,C.ice,.5);R.char(ch('O'),m.x,m.y-12,15,t*9,C.white,1,2);for(let i=1;i<4;i++)R.char(ch('-'),m.x-m.vx*.016*i,m.y-12-m.vy*.016*i,13,a,C.ice,.6-i*.15,1);
+ }
+ for(const s of S.sw){
+  const q=s.t/.24,lead=s.a+(q*2-1)*s.half*s.d,cy=p.y-12;R.light(p.x+Math.cos(lead)*s.r*.7,cy+Math.sin(lead)*s.r*.7,70,C.steel,.34*(1-q));
+  for(let j=0;j<15;j++){const a=lead-j*.075*s.d*(s.half>2?1.7:1);if(Math.abs(a-s.a)>s.half+.1)continue;const f=(1-j/15)*(1-q*.35);
+   for(let r=s.r*.40;r<=s.r;r+=7.5){const e=(r/s.r-.4)/.6;R.char(ch(j<2&&e>.8?'#':'-'),p.x+Math.cos(a)*r,cy+Math.sin(a)*r,12+e*5,a+Math.PI/2,j<3?C.white:C.ice,f*(.25+.75*e),1)}}
+ }
+ for(const r of S.rings){const n=Math.round(r.r*6.283/8.5),a=Math.max(0,1-r.r/r.max),c=r.evo?C.blood:C.lamp;R.light(r.x,r.y,r.r*1.35,c,.32*a);
+  for(let i=0;i<n;i++){const g=i/n*6.283,x=Math.cos(g),y=Math.sin(g);R.char(ch(')'),r.x+x*r.r,r.y-8+y*r.r*.94,20,g,c,.35+.65*a,1);if(r.r>24)R.char(ch(')'),r.x+x*(r.r-13),r.y-8+y*(r.r-13)*.94,14,g,c,.5*a,1);if(r.r>44&&i%2)R.char(ch('.'),r.x+x*(r.r-25),r.y-8+y*(r.r-25)*.94,12,0,c,.45*a,1)}}
+ for(const b of S.bolts){
+  const a=1-b.t/.22;let x=b.x,y=b.y;R.light(b.x,b.y,95,C.ice,.62*a);R.halo(b.x,b.y-4,34,C.ice,.5*a);
+  for(let i=0;y>vy-vh/2-30&&i<60;i++){const nx=x+(hash(i,b.s,5)-.5)*26,ny=y-15,g=Math.atan2(ny-y,nx-x);R.char(ch('|'),(x+nx)/2,(y+ny)/2,16,g+Math.PI/2,i%3?C.ice:C.soul2,a*.9,1);R.char(ch('|'),(x+nx)/2,(y+ny)/2,13,g+Math.PI/2,C.ice,a*.6,1);if(i%3===0)R.halo(nx,ny,20,C.ice,.16*a);
+   if(hash(i,b.s,8)<.22){let bx=nx,by=ny,s=hash(i,b.s,9)<.5?-1:1;for(let k=0;k<4;k++){const ex=bx+s*(5+hash(k,b.s,i)*9),ey=by+9,w=Math.atan2(ey-by,ex-bx);R.char(ch('|'),(bx+ex)/2,(by+ey)/2,15,w+Math.PI/2,C.ice,a*(.8-k*.18),1);bx=ex;by=ey}}x=nx;y=ny}
+  for(let i=0;i<10;i++){const g=i/10*6.283;R.char(ch(i%2?'*':"'"),b.x+Math.cos(g)*b.r*b.t*6,b.y+Math.sin(g)*b.r*b.t*5,13,g,C.white,a,1)}
+ }
+ for(const s of S.shots){if(s.ch==='i'||s.ch==='b'){R.light(s.x,s.y,34,C.blood,.22);R.halo(s.x,s.y-10,17,C.blood,.6);thrown(s.ch,s.x,s.y-10,19,t*9);continue}R.light(s.x,s.y,40,C.blood,.30);R.halo(s.x,s.y-10,19,C.blood,.8);R.char(ch(s.ch==='o'?'@':'*'),s.x,s.y-10,17,t*6,C.lamp,1,2)}
+ if(p.guard>0&&S.phase==='play'){const k=p.guard/PARRY.open,r=40-k*14;for(let i=0;i<16;i++){const a=i/16*6.283;R.char(ch(i%2?'[':']'),p.x+Math.cos(a)*r,p.y-10+Math.sin(a)*r*.94,17,0,C.lamp,.35+.6*k,1)}R.light(p.x,p.y,60,C.lamp,.3*k)}
+ for(const c of S.clash){const k=c.t/.32,rr=(c.clean?100:70)*Math.sqrt(k)+12,n=Math.round(rr*6.283/(c.clean?11:15));R.light(c.x,c.y,rr*1.6,c.clean?C.white:C.lamp,(c.clean?.75:.3)*(1-k));if(c.clean)R.halo(c.x,c.y-10,60,C.lamp,.8*(1-k));
+  for(let i=0;i<n;i++){const a=i/n*6.283;R.char(ch(c.clean?i%2?'#':'*':')'),c.x+Math.cos(a)*rr,c.y-10+Math.sin(a)*rr*.94,c.clean?18:15,a,c.clean?C.lamp:C.bone,1-k,1)}}
+ superb(p,t,vh);
+ fireworks(dt,vx,vy,R.vw,R.vh,!S.eve?0:S.phase==='dawn'?8:.7+1.1*gone()/KM+(S.early?1:0));
+ if(S.eve&&S.early&&S.phase==='play'&&S.due-t<10){const n=S.due-t,u=1-n%1;R.text(String(Math.ceil(n)),p.x,p.y-118,calm?74:92-22*Math.min(1,u*4),C.gold,Math.min(1,(1-u)*3))}
+ for(const f of fx)R.char(ch(f.ch),f.x,f.y,f.z||11,(f.r||0)+f.l*3,f.col,Math.min(1,f.l/f.m*1.6),2);
+ for(const n of nums)R.text(n.s,n.x,n.y-16,n.pts?23:n.big?18:13.5,n.pts?C.gold:n.big?C.lamp:C.bone,Math.min(1,n.l*3));
+ if(S.phase==='play'){
+  const n=8,v=Math.ceil(p.hp/B.maxhp*n);R.text('['+'#'.repeat(v)+' '.repeat(n-v)+']',p.x,p.y+13,13,C.blood);if(v<n)R.text(' '.repeat(v+1)+'-'.repeat(n-v)+' ',p.x,p.y+13,13,C.off);
+  if(armed()&&p.wait>0&&p.guard<=0){const c=Math.floor(charge(p)*n);R.text('['+'='.repeat(c)+' '.repeat(n-c)+']',p.x,p.y+28,16,C.gold);if(c<n)R.text(' '.repeat(c+1)+'-'.repeat(n-c)+' ',p.x,p.y+28,16,C.off)}
+  else if(armed()&&p.pop>0){const k=p.pop/.5;R.text('[#]',p.x,p.y+30-(calm?0:(1-k)*6),18+(calm?0:12*k*k),C.gold,Math.min(1,k*2.5));R.light(p.x,p.y,70,C.gold,.35*k)}
+  for(const i of S.items)if(i.k==='chest')pointer(i,'#',C.lamp);else if(i.sup)pointer(i,'*',C.gold);
+  for(const e of S.en)if(E[e.k].boss)pointer(e,'!',C.blood);
+  if(aim){const a=Math.atan2(aim.y-p.y,aim.x-p.x);aimA+=Math.atan2(Math.sin(a-aimA),Math.cos(a-aimA))*(1-Math.exp(-9*dt));if(!(aim.home&&atArch(p)))R.char(ch('^'),p.x+Math.cos(aimA)*72,p.y-14+Math.sin(aimA)*72,32,aimA+Math.PI/2,C.ice,.9,2)}
+  if(stall&&!S.box)pointer(stall,'T',C.lamp);
+  if(p.hp<B.maxhp*.6&&!S.box&&!S.warm){let d=null,m=1100;for(const o of S.doors){const q=o.used?1e9:off(o,p.x,p.y);if(q<m){m=q;d=o}}if(d)pointer(d,'+',C.lamp)}
+  for(const w of S.wheels)if(!w.on&&Math.hypot(w.x-p.x,w.y-p.y)<1400)pointer(w,'O',C.lamp);
+  if(S.box)pointer(S.box,'#',C.blood);
+  for(const f of S.pals)if(f.down)pointer(f,f.n==='pal1'?'M':'K',f.n==='pal1'?C.soul2:C.gold);
+ }
+ if(stick&&mode==='play'){const u=R.vw/innerWidth,sx=vx+(stick.x-innerWidth/2)*u,sy=vy+(stick.y-innerHeight/2)*u,r=46*u;for(let i=0;i<24;i++){const a=i/24*6.283;R.char(ch(')'),sx+Math.cos(a)*r,sy+Math.sin(a)*r,15*u,a,C.bone,.5)}R.char(ch('@'),sx+stick.dx*r,sy+stick.dy*r,28*u,0,C.lamp,.85,2)}
+ R.end(env(vx,vy,{dawn,rain,lx:p.x,ly:p.y,lr:lr*fl,glow:S.phase==='dead'?Math.max(0,1-S.endT):1,smoke:Math.max(murk,Math.min(1,(t-335)/30,(452-t)/50))}));
+}
+/* everything the super items draw: light over the ones lying around, then whatever is running */
+const SPARK=[C.gold,rgb('#ff6b8a'),rgb('#79c8ff'),rgb('#8ff0b0')],BLUE=rgb('#58a8ff');
+function taxi(p,yaw,t){
+ const R=Render,a=Math.cos(yaw)<0?-1:1;R.figure('ride',p.x,p.y+6,{yaw,seed:.3,sort:3,tint:[1,.78,.15,.34]});R.light(p.x,p.y+4,110,C.gold,.34);
+ R.light(p.x+Math.cos(yaw)*70,p.y+Math.sin(yaw)*50,80,C.lamp,.5);R.halo(p.x+a*30,p.y-8,16,C.lamp,.6);
+ for(let i=0;i<4;i++)R.char(ch('='),p.x-Math.cos(yaw)*(44+i*13),p.y-6-Math.sin(yaw)*(34+i*11)+(i%2?5:-5),17,yaw,C.gold,.7-i*.15,1);
+}
+function superb(p,t,h){
+ const R=Render,s=S.sup;
+ for(const i of S.items)if(i.sup){R.light(i.x,i.y,120,C.gold,.42+.12*Math.sin(t*4));for(let j=0;j<13;j++){const u=((t*.7+j*.077)%1),w=(1-u)*13;R.char(ch(j%3?'|':'*'),i.x+Math.sin(j*2.4+t*2)*w,i.y-20-u*120,15,0,j%3?C.lamp:C.gold,(1-u)*.85,1)}}
+ if(S.phase!=='play')return;
+ if(S.silk)for(let i=0;i<12;i++){const q=i/12*6.283+t*1.1;R.char(ch('~'),p.x+Math.cos(q)*17,p.y-20+Math.sin(q)*8+Math.sin(t*3+i)*1.5,15,Math.sin(q+t)*.5,BLUE,.55+.35*Math.sin(q),Math.sin(q)>0?2:0)}
+ if(s.mum>0)for(let j=0;j<3;j++){const u=(t*.55+j/3)%1,r=24+u*h*.55,n=Math.round(r/5);for(let i=0;i<n;i++){const q=i/n*6.283;R.char(ch(')'),p.x+Math.cos(q)*r,p.y-10+Math.sin(q)*r*.94,22,q,SPARK[2],(1-u)*.9,3)}}
+ if(s.card>0){for(let i=0;i<18;i++){const q=i/18*6.283-t*7,c=SPARK[Math.floor(i/4.5)];R.char(ch(i%2?'#':'='),p.x+Math.cos(q)*34,p.y-10+Math.sin(q)*31,16,q+1.57,c,.85,1)}R.light(p.x,p.y,120,SPARK[Math.floor(t*6)%4],.34)}
+ for(const b of S.bangs){
+  const u=b.t/.5,r=b.r*Math.sqrt(u)*1.15,c=b.c>3?BLUE:SPARK[b.c],n=b.c>3?46:13;R.light(b.x,b.y,b.r*2,c,.6*(1-u));R.halo(b.x,b.y-10,b.r*.7,c,.7*(1-u));
+  for(let i=0;i<n;i++){const q=i/n*6.283+b.x;for(let j=0;j<2;j++)R.char(ch(b.c>3?'~':j?'.':'*'),b.x+Math.cos(q)*(r-j*11),b.y-10+Math.sin(q)*(r-j*11)*.94+u*u*14,(j?13:18)-u*4,q,c,1-u,1)}
+  if(u<.3&&b.c<4)for(let j=0;j<7;j++)R.char(ch('|'),b.x+j*2,b.y-22-j*17,14,-.12,C.lamp,(.3-u)*3,1);
+ }
+}
+/* Fireworks that open over the street. Each one climbs, bursts into characters and colours the snow under it.
+   rate: how many a second go up by themselves. k: 0 a ball, 1 a willow that hangs, 2 two rings, 3 a crackle */
+const sky=[],BLOOM=['#ffd23f','#ff4d6d','#4dffa0','#4fb4ff','#c77dff','#ff8a3c'].map(rgb);let skyT=0;
+const rocket=(x,y,r,wait=.4,big=0)=>{if(sky.length<26){const c=Math.floor(rnd(6));sky.push({x,y,r,t:-wait,up:wait,big,k:Math.floor(rnd(4)),c:BLOOM[c],d:BLOOM[(c+1+Math.floor(rnd(5)))%6],s:Math.floor(rnd(999))})}};
+/* the one you pick up: a ring of them all round you */
+const salvo=p=>{for(let i=0;i<9;i++){const a=i/9*6.283+rnd(.4);rocket(p.x+Math.cos(a)*rnd(vw*.38,170),p.y-30+Math.sin(a)*rnd(vh*.38,130),rnd(140,100),.08+i*.07,1)}};
+function fireworks(dt,cx,cy,w,h,rate){
+ /* the ones that go off by themselves stay near the top and the sides, so they do not hide what is coming at you */
+ if(rate){skyT-=dt;while(skyT<=0){skyT+=(.6+Math.random()*.8)/(calm?rate*.4:rate);const top=rate>4||Math.random()<.65;rocket(cx+(top?rnd(w*.5,-w*.5):(Math.random()<.5?-1:1)*rnd(w*.48,w*.33)),top?cy-h*rnd(.46,rate>4?-.1:.3):cy+rnd(h*.2,-h*.3),rnd(rate>4?150:120,75),rnd(.6,.38));if(Math.random()<.5)play('thunder',cx+rnd(w*.5,-w*.5))}}
+ for(let i=sky.length-1;i>=0;i--){
+  const b=sky[i],life=b.k===1?2.3:1.7;b.t+=dt;if(b.t>life){sky.splice(i,1);continue}
+  if(b.t<0){const q=-b.t/b.up,y=b.y+q*q*150;for(let j=0;j<6;j++)Render.char(ch(j?"'":'|'),b.x+Math.sin(b.s+j)*1.5,y+j*11,j?15:20,0,j?b.c:C.white,1-j*.16,j?1:2);Render.halo(b.x,y,16,b.c,.7);continue}
+  const u=b.t/life,a=Math.min(1,(1-u)*2)*(b.big?1:.92),grow=v=>1-(1-Math.max(0,v))**3.6,sag=v=>Math.max(0,v)**2*(b.k===1?110:30),lamp=Math.min(1,b.t*12)*(1-u)**1.5*(calm?.35:1),n=Math.round(b.r*(b.k===1?.3:.42)),steps=b.k===1?9:b.k===2?3:7,gap=b.k===1?.034:.022;
+  Render.light(b.x,b.y+(b.big?0:h*.2),b.r*3.4,b.c,1.6*lamp);Render.light(b.x,b.y,b.r*1.35,[0,0,0],0,.85*a);
+  Render.halo(b.x,b.y,b.r*(.5+grow(u)*.8),b.c,.3*lamp);if(b.t<.22)Render.halo(b.x,b.y,b.r*.6,C.white,(.22-b.t)*(calm?1:4));
+  for(let m=0;m<n;m++){
+   const q=hash(m,b.s),g=(m+.6*q)/n*6.283+b.s,ring=b.k===2?(m%3?1:.5):[1,.72,.94,.5,.84,.3][m%6]*(.94+.12*q),c=b.k===2?(m%3?b.c:b.d):ring<.6?b.d:b.c,cg=Math.cos(g),sg=Math.sin(g);
+   for(let j=0;j<steps;j++){                  // the star in front, then the streak it leaves behind
+    const v=u-j*gap;if(v<=0)break;const R=grow(v)*b.r*ring,x=b.x+cg*R,y=b.y+sg*R+sag(v),f=1-j/steps;
+    if(b.k===3){if(hash(m*7+j,Math.floor(b.t*16),b.s)<.55)Render.char(ch(j%2?'+':'*'),x+(hash(m,j,b.s)-.5)*26,y+(hash(j,m,b.s)-.5)*26,j%2?10:14,g,j%3?c:C.white,a,1);continue}
+    if(!j){Render.char(ch(b.k===2?'o':'*'),x,y,b.k===2?14:13,g,u<.2?C.white:c,a,2);Render.halo(x,y,8,c,.5*a);continue}
+    const w=u-(j+1)*gap,R2=grow(w)*b.r*ring,turn=Math.atan2(sg*(R-R2)+sag(v)-sag(w),cg*(R-R2))+1.571;      // each piece lies along the way it flew
+    Render.char(ch(j<steps*.7?'|':"'"),x,y,14,turn,j<2?C.white:c,a*f,1);if(b.r>90)Render.char(ch('|'),(x+b.x+cg*R2)/2,(y+b.y+sg*R2+sag(w))/2,13,turn,c,a*f*.9,1)}
+  }
+ }
+}
+const GREEN=rgb('#7fe08a'),thrown=(k,x,y,size,rot)=>k==='b'?Render.char(ch('b'),x,y,size,rot,GREEN,1,2):k==='i'?(Render.char(ch('#'),x,y,size,rot,C.ice,1,2),Render.char(ch('%'),x,y,size*.7,-rot,C.white,.9,1)):Render.char(ch(k==='o'?'@':'*'),x,y,size,rot,C.lamp,1,2);
+function pointer(o,c,col){                   // arrow at the screen edge for things out of view
+ const dx=o.x-S.p.x,dy=o.y-S.p.y,a=vw/2-26,b=vh/2-36;if(Math.abs(dx)<a&&Math.abs(dy)<b)return;
+ const f=Math.min(a/Math.abs(dx||1),b/Math.abs(dy||1)),x=S.p.x+dx*f,top=S.p.y-10-vh/2+(Math.abs(dx*f)<(S.job?130:80)*ui?(S.job?92:72)*ui/base+22:0),low=S.p.y-10+vh/2-(Math.abs(dx*f)<150*ui?(S.en.some(e=>E[e.k].boss)?100:50)*ui/base+22:0),y=Math.min(low,x-S.p.x>vw/2-chart.w?S.p.y-10+vh/2-chart.h:1e9,Math.max(top,S.p.y-10+dy*f)),g=Math.atan2(dy,dx);   // top: not behind the clock
+ Render.char(ch(c),x,y,26,0,col,1,2);Render.char(ch('>'),x+Math.cos(g)*15,y+Math.sin(g)*15,20,g,col,1,2);
+}
+
+/* Title: the same street up close, with the three of you already on the way between the sign and the list. */
+let gapAt=.6;                                    // how far down the screen the empty part of the title is
+const mid=()=>{const r=$('gap').getBoundingClientRect();if(r.height>0)gapAt=(r.top+r.height/2)/Math.max(200,innerHeight)};
+/* the story, typed out one sentence at a time */
+const tale={t:0,i:0,s:[]};
+function tell(dt){
+ if(!tale.s.length)return;tale.t+=dt;const s=tale.s[tale.i%tale.s.length],n=calm?s.length:Math.floor(Math.max(0,tale.t-1.4)*34);
+ if(n>s.length+34*3.4||(calm&&tale.t>6)){tale.i++;tale.t=1.2;return}
+ const v=s.slice(0,n)+(n<s.length&&n>0?'_':'');if($('tale').textContent!==v)$('tale').textContent=v;
+}
+const demo={x:-300,y:0};
+const TAIL=[['zombie',-250,-20,.8],['rat',-205,30,1.7],['skeleton',-300,26,1.2],['ghost',-345,-34,.8],['ghoul',-400,22,1.3],['pumpkin',-455,-14,1]];
+function title(dt){
+ const R=Render;zt+=dt;zoomStep(dt);demo.x+=dt*(calm?0:36);if(demo.x>4000)demo.x=-2600;demo.y=UB.avenue(demo.x)-46+Math.sin(demo.x*.008)*14;
+ const x=demo.x,y=demo.y,cx=x-44,cy=y-26-(gapAt-.5)*R.vh;cam.x=cx;cam.y=cy;
+ R.begin();scenery(cx,cy,R.vw,R.vh);follow(demo,pals);friends(pals);
+ R.figure('man',x,y,{yaw:Math.atan(Math.cos(x*.008)*.11)+.1,t:zt*.66,seed:.42,sort:3});
+ TAIL.forEach(([k,a,b,s],i)=>{const ex=x+a*.8+Math.sin(zt*.3+i)*10,ey=y+b-a*.1;R.figure(k,ex,ey,{yaw:.1,t:zt*s*.7+i*.3,scale:1.1,kind:k==='ghost'?2:0,seed:i*.17});R.light(ex,ey,18,[0,0,0],0,.42)});
+ fireworks(dt,cx,cy,R.vw,R.vh,$('eve').classList.contains('on')?1.5:0);
+ R.end(env(cx,cy,{lx:x,ly:y,lr:150}));Logo.draw(dt,calm);tell(dt);
+}
+
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const km=d=>T('{} km',Math.max(0,d).toFixed(1)),gone=()=>Math.max(0,KM-S.near),farthest=b=>b.km??KM*Math.min(1,b.t/SHIFT),mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+const seen={};const set=(id,html)=>{if(seen[id]!==html){seen[id]=html;$(id).innerHTML=html}};
+let chw=8.4;
+/* The small map: the whole walk, north up. The streets are drawn once; you, the stops and the way are drawn over them. */
+const chart={x:-12750,y:-9000,W:13900,H:11120,w:0,h:0,at:0,bg:null,ways:null};   // the part of the city it shows; w and h: the corner it covers, in street units
+function smallMap(){
+ const now=performance.now();if(now-chart.at<110)return;chart.at=now;const cv=$('chart'),r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1),w=Math.round(r.width*d),h=Math.round(r.height*d);if(w<8)return;
+ chart.w=(innerWidth-r.left)/base+18;chart.h=(innerHeight-r.top)/base+34;
+ const cell=Math.ceil(S.phone/20);set('cell',S.dead?'[     ]':'['+'#'.repeat(cell)+'-'.repeat(5-cell)+']');$('map').className=S.dead?'off':S.phone<40?'low':'';$('chill').textContent='-22\u00b0';
+ if(S.dead){const s=T('Warm it up at a kiosk.');if($('place').textContent!==s)$('place').textContent=s;chart.bg&&(chart.off=1);return}
+ const k=w/chart.W,X=x=>(x-chart.x)*k,Y=y=>(y-chart.y)*k,u=w/170,line=(g,p)=>{g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y)));g.stroke()};
+ if(!chart.bg||cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;const b=chart.bg=document.createElement('canvas');b.width=w;b.height=h;const g=b.getContext('2d');g.lineJoin='round';
+  g.fillStyle='#27304a';g.beginPath();for(const o of UB.solid)[[1,1],[-1,1],[-1,-1],[1,-1]].forEach(([a,e],i)=>{const m=a*o.w,n=e*o.h;g[i?'lineTo':'moveTo'](X(o.x+m*o.c-n*o.s),Y(o.y+m*o.s+n*o.c))});g.fill();
+  for(let c=5;c>=0;c--){g.strokeStyle=['#8593bd','#7683ad','#5f6b93','#46517a','#343e60','#2b3452'][c];g.lineWidth=[2,1.8,1.4,1,.7,.6][c]*u;for(const o of UB.roads)if(o.c===c)line(g,o.p)}
+  chart.ways??=UB.stops.map((_,i)=>UB.way(i))}
+ const g=cv.getContext('2d'),dot=(x,y,q,col)=>{g.fillStyle='#080b16';g.beginPath();g.arc(x,y,q+1.4*u,0,6.3);g.fill();g.fillStyle=col;g.beginPath();g.arc(x,y,q,0,6.3);g.fill()};
+ g.clearRect(0,0,w,h);g.drawImage(chart.bg,0,0);g.lineCap='round';g.lineWidth=1.7*u;g.setLineDash([.1,3.6*u]);
+ chart.ways.forEach((p,i)=>{g.strokeStyle=i<S.stop?'#59627a':'#ffd9a0';line(g,p)});g.setLineDash([]);
+ UB.stops.forEach((o,i)=>{const x=X(o.x),y=Y(o.y),on=i===S.stop;if(i===LAST){g.strokeStyle='#080b16';for(const q of[6,3]){g.lineWidth=q*u;g.beginPath();g.moveTo(x-4.5*u,y+5*u);g.lineTo(x-4.5*u,y);g.arc(x,y,4.5*u,Math.PI,0);g.lineTo(x+4.5*u,y+5*u);g.stroke();g.strokeStyle='#ff4a55'}}
+  else dot(x,y,(i<S.stop?2:3)*u,i<S.stop?'#59627a':'#ffcf5a');
+  if(on){const q=calm?.5:now/1100%1;g.globalAlpha=1-q*.8;g.strokeStyle='#ffcf5a';g.lineWidth=1.4*u;g.beginPath();g.arc(x,y,(5+7*q)*u,0,6.3);g.stroke();g.globalAlpha=1}});
+ const at=(o,q,col)=>dot(Math.max(5*u,Math.min(w-5*u,X(o.x))),Math.max(5*u,Math.min(h-5*u,Y(o.y))),q*u,col);for(const f of S.pals)if(f.down)at(f,2.4,f.n==='pal1'?'#86adff':'#ffcf5a');if(S.box)at(S.box,3,'#ff4a55');at(S.p,3.4,'#79f0dc');
+ const o=UB.stops[S.stop],s=$('place'),name=lang==='mn'?o.mn:o.n;if(s.textContent!==name)s.textContent=name;
+}
+/* On New Year's Eve the clock runs with the way: ten past eleven at Computer Land, one minute to twelve at the arch. */
+const nightClock=()=>{const m=S.phase==='dawn'||(S.early&&S.t>=S.due)?60:S.early?59:Math.min(59,EVE.from+Math.floor((59-EVE.from)*Math.min(1,gone()/(KM-.06)))),s=S.early&&m===59?':'+String(Math.min(59,Math.max(0,Math.floor(60-(S.due-S.t))))).padStart(2,'0'):'';return(m>59?'00:00':'23:'+String(m).padStart(2,'0'))+s};
+function hud(){
+ smallMap();
+ const n=Math.max(12,Math.floor((innerWidth/ui-26)/chw)-9),v=Math.min(n-1,Math.floor(S.xp/need(S.lv)*n));
+ set('xp',esc('['+'='.repeat(v)+'>'+' '.repeat(n-1-v)+'] Lv '+S.lv));
+ const line=(o,D,lv)=>Object.keys(o).map(k=>`<b>${esc(D[k].icon)}</b> ${lv(k)}`);
+ const a=line(S.w,W,k=>S.w[k].lv===6?'*':S.w[k].lv),b=line(S.g,P,k=>S.g[k]);
+ if(S.blessed)b.push('<b>(*)</b>');if(S.silk)b.push('<b class="silk">~~~</b>');
+ set('super',Object.keys(S.sup).map(k=>{const n=Math.min(10,Math.ceil(S.sup[k]/SUPER[k].secs*10));return`<span>${esc(T(SUPER[k].name))} [<i>${'='.repeat(n)}</i>${'-'.repeat(10-n)}]</span>`}).join(''));
+ set('slots',Array.from({length:Math.max(a.length,b.length)},(_,i)=>(a[i]||'     ')+'  '+(b[i]||'')).join('\n'));
+ const q=charge(S.p),c=armed()?Math.floor(q*8):0;set('push',`<span class="${!armed()?'none':q>=1?'on':'wait'}"><kbd>Space</kbd>${T('Block')}<b>[<i>${'='.repeat(c)}</i>${'-'.repeat(8-c)}]</b></span>`+(S.duo?mateBar():''));
+ set('score',num(score()));
+ set('clock',(S.eve?`<small class="eve">${nightClock()}</small>`:'')+km(S.km)+(S.job?`<small style="color:var(--lamp)">${esc(TASKS[S.stop].line(S.job))}</small>`:S.early&&S.t<S.due?`<small>${T(S.eve?'Midnight in {}':'The lamp comes on in {}',mmss(S.due-S.t))}</small>`:'')+`<small>${T('{} left behind',S.kills)}</small><small class="cash">${tug(S.cash)}</small>`);
+ const e=S.en.find(e=>E[e.k].boss),w=Math.min(40,Math.floor((innerWidth/ui-40)/9.4));
+ const bx=S.box?(S.box.by?T('Somebody has your box: {}',Math.ceil(S.box.left)):T('Your box is on the ground'))+'\n':'';
+ set('boss',!e?bx.trim():bx+`${T(E[e.k].boss)}\n[${'#'.repeat(Math.ceil(e.hp/e.max*w))}${'-'.repeat(w-Math.ceil(e.hp/e.max*w))}]`);
+}
+
+const mateBar=()=>{const f=S.pals[0],q=f.wait>0?Math.max(0,1-f.wait/f.full):1,n=f.down?0:Math.floor(q*8);return`<span class="two ${f.down?'none':q>=1?'on':'wait'}"><kbd>Enter</kbd>${T('Monitor')}<b>[<i>${'='.repeat(n)}</i>${'-'.repeat(8-n)}]</b></span>`};
+
+/* ------------------------------------------------------------------
+   5. CHOICES AND PANELS
+   ------------------------------------------------------------------ */
+/* a sculpture drawn with real characters, for the panels. data-m: which one, data-off: only its outline */
+const portrait=c=>Ascii.paint(c,Ascii.cells(c.dataset.m,17,11),17,11,5,8,!!c.dataset.off);
+const tile=(m,name,txt,more='',off=0)=>`<div class="keep${off?' off':''}"><canvas data-m="${m}"${off?' data-off="1"':''} aria-hidden="true"></canvas><div><b>${esc(name)}</b><span>${esc(txt)}</span>${more?`<em>${esc(more)}</em>`:''}</div></div>`;
+const superList=()=>`<h3>${T('Super items')}</h3><div class="keeps">${Object.entries(SUPER).map(([k,o])=>tile('s_'+k,T(o.name),T(o.txt))).join('')}</div>`;
+let from='notes';
+function openShelf(){
+ const a=Object.keys(KEEP),n=a.filter(k=>shelf[k]).length;from='shelf';
+ show(`<h2>${T('Keepsakes')} <small>${T('{} of {} found',n,a.length)}</small></h2><p class="note">${T('Enemies drop these, and you keep them even if you lose. The first, third and eighth of each kind make you hit that enemy 10% harder.')} ${T(n<a.length?'Find all of them, and every walk starts with a blue khadag.':'Your shelf is full. Every walk now starts with a blue khadag.')}</p>
+ <div class="keeps">${a.map(k=>{const o=KEEP[k],c=shelf[k];return c?tile('k_'+k,T(o.name)+(c>1?' x'+c:''),T(o.txt),T(o.foe)+': +'+known(k)*10+'%'):tile('k_'+k,'???',T('Belongs to: {}',T(o.foe)),'',1)}).join('')}</div><div class="row"><button class="go" data-do="close">${T('Close')}</button></div>`,'notes');
+ $('box').classList.add('wide');
+}
+/* The enemy library. The figures walk while you read. */
+let lib=null;
+const LX=24,LY=15,bars=(n,v)=>`<i>${T(n)} <b>${'#'.repeat(v)}</b>${'-'.repeat(5-v)}</i>`,five=v=>Math.max(1,Math.min(5,Math.round(v)));
+function openFoes(){
+ tally();const a=Object.keys(KEEP),knows=k=>met[k]!==undefined||shelf[k],n=a.filter(knows).length;from='foes';
+ const one=k=>{const d=E[k],on=knows(k);return`<div class="keep foe${on?'':' off'}"><canvas data-f="${k}" aria-hidden="true"></canvas><div><b>${on?esc(T(KEEP[k].foe)):'???'}</b>${on?`<span>${esc(T(ABOUT[k][0]))}</span><span class="tip">${esc(T(ABOUT[k][1]))}</span><p class="bars">${bars('Health',five(Math.log2(d.hp/4)*.85))}${bars('Speed',five((d.spd-20)/14))}${bars('Hits',five(d.dmg/4.4))}</p><em>${T('Beaten: {}',num(met[k]||0))}</em>`:`<span>${T('You have not met this one yet.')}</span>`}</div></div>`};
+ show(`<h2>${T('Enemy library')} <small>${T('{} of {} met',n,a.length)}</small></h2><p class="note">${T('Everyone who would like to help you carry it.')}</p><div class="keeps foes">${a.filter(k=>!E[k].boss).map(one).join('')}</div><h3>${T('Bosses')}</h3><div class="keeps foes">${a.filter(k=>E[k].boss).map(one).join('')}</div><div class="row"><button class="go" data-do="close">${T('Close')}</button></div>`,'notes');
+ $('box').classList.add('wide');
+ lib={at:0,list:[...$('box').querySelectorAll('canvas[data-f]')].map(c=>({c,k:c.dataset.f,f:0,off:!knows(c.dataset.f),pic:[]}))};strut(0);
+}
+function strut(now){
+ if(!lib||now<lib.at)return;const first=!lib.at;lib.at=now+130;
+ for(const o of lib.list){const r=o.c.getBoundingClientRect();if(!first&&(o.off||calm||r.bottom<0||r.top>innerHeight))continue;
+  const i=o.f++%Models.sheet[o.k].n;Ascii.paint(o.c,o.pic[i]??=Ascii.cells(o.k,LX,LY,{frame:i,all:1}),LX,LY,5,8,o.off)}
+}
+/* the two sliders: one for the street, one for everything else */
+/* mine: the walk you just finished */
+const tops=(l,n,mine)=>l.length?`<ol class="tops">${l.map((e,i)=>[e,i]).filter(([,i])=>i<n||i===mine).map(([e,i])=>`<li${i===mine?' class="mine"':''}><i>${i+1}</i><b>${esc(e.n)}</b><span>${num(e.s)}</span><small>${[km(e.k),e.w?T('home'):'',e.e?T("New Year's Eve"):'',e.d?T('Two players'):''].filter(Boolean).join(', ')}</small></li>`).join('')}</ol>`:`<p class="note">${T('Nobody yet. Finish a walk and you are first.')}</p>`;
+/* everybody's best walk, once it arrives */
+function shared(n){
+ const el=$('all');if(!el)return;el.innerHTML=`<p class="note">${T('Loading')}...</p>`;
+ post().then(()=>Online.top()).then(l=>{el.innerHTML=tops(l,n,l.findIndex(e=>e.n===me))}).catch(()=>{el.innerHTML=`<p class="note">${T('No connection right now. Your score is saved and will be sent later.')}</p>`});
+}
+/* Reviews: one to five stars and a few words. back: the panel to return to, if it was not the menu */
+let stars=0,back=null;
+function openReview(){
+ from='review';stars=0;
+ show(`<h2>${T('Feedback')}</h2><p class="note">${T('How was the walk? Only the one who made the game reads this.')}</p><div class="stars" role="group" aria-label="${T('Stars')}">${[1,2,3,4,5].map(i=>`<button data-s="${i}" aria-pressed="false" aria-label="${T('{} of 5',i)}">*</button>`).join('')}</div><label class="words"><span>${T('What did you like? What should change?')}</span><textarea id="words" rows="4" maxlength="1000"></textarea></label><p class="note" id="sent" aria-live="polite"></p><div class="row"><button class="go" data-do="send" disabled>${T('Send')}</button><button data-do="close">${T('Close')}</button></div>`,'notes')}
+const rate=n=>{stars=n;$('box').querySelectorAll('[data-s]').forEach(b=>{b.classList.toggle('on',+b.dataset.s<=n);b.setAttribute('aria-pressed',String(+b.dataset.s===n))});$('box').querySelector('[data-do=send]').disabled=!n};
+function sendReview(){
+ const b=$('box').querySelector('[data-do=send]');if(!stars||b.disabled)return;b.disabled=true;const e={n:me,stars,text:$('words').value.trim().slice(0,1000),lang};
+ $('sent').textContent=T('Sending')+'...';mail(e).then(()=>{const el=$('sent');if(!el)return;const waits=(store('unsent')||[]).some(q=>q.stars);el.textContent=T(waits?'Thank you! It is saved here and will be sent when there is a connection.':'Thank you! It is sent.');el.classList.add('ok');$('words').disabled=true;$('box').querySelectorAll('[data-s]').forEach(b=>b.disabled=true);$('box').querySelector('[data-do=close]').focus()})}
+function openBoard(){
+ from='tops';show(`<h2>${T('Leaderboard')}</h2><p class="note">${me?T('You are {}.',`<b class="ini">${esc(me)}</b>`):T('Your initials are asked for after your first walk, or set them now.')}</p>${Online.on?`<h3>${T('Everyone')}</h3><div id="all"></div><h3>${T('On this computer')}</h3>`:''}${tops(board(),10,-1)}<div class="row"><button class="go" data-do="close">${T('Close')}</button><button data-do="rename">${T(me?'Change initials':'Set initials')}</button></div>`,'notes');
+ if(Online.on)shared(10)}
+/* three letters: type them, or turn each one with the arrows */
+let slots=[],slot=0,named=null;
+function askName(then){
+ named=then;slot=0;slots=me?[...me]:Array(3).fill(LETTERS[lang][0]);
+ show(`<h2>${T('Your initials')}</h2><p class="note">${T('Three letters for the leaderboard. You are asked only once, and can change them in the menu.')}</p><div class="abc">${[0,1,2].map(i=>`<div class="slot"><button data-l="${i}" data-d="-1" aria-label="${T('Letter {}, up',i+1)}">^</button><b></b><button data-l="${i}" data-d="1" aria-label="${T('Letter {}, down',i+1)}">v</button></div>`).join('')}</div><div class="row"><button class="go" data-do="name">${T("That's me")}</button></div>`,'name');
+ $('box').querySelector('.go').focus({preventScroll:true});spell()}
+const spell=()=>$('box').querySelectorAll('.slot').forEach((e,i)=>{e.children[1].textContent=slots[i];e.classList.toggle('on',i===slot)});
+function turn(i,d){slot=i;const a=LETTERS.en.includes(slots[i])?LETTERS.en:LETTERS.mn;slots[i]=a[(a.indexOf(slots[i])+d+a.length)%a.length];spell()}
+function sign(){
+ if(!me){const b=store('best');if(b&&b.score&&!board().length)store('board',[{n:slots.join(''),s:Math.round(b.score),k:Math.round(farthest(b)*10)/10,w:b.wins?1:0,e:0,d:0,t:0}])}      // the high score you already had
+ me=slots.join('');store('name',me);const f=named;named=null;f()}
+function spellKey(e){
+ const c=e.code,k=(e.key||'').toUpperCase();if(c==='Tab')return;
+ if((c==='Enter'||c==='Space')&&!e.repeat&&ready()&&$('box').contains(document.activeElement)&&document.activeElement.tagName==='BUTTON')return;      // the button does it
+ e.preventDefault();if(!ready())return;
+ if(c==='ArrowUp'||c==='ArrowDown')turn(slot,c==='ArrowUp'?-1:1);
+ else if(c==='ArrowLeft'||c==='ArrowRight'){slot=Math.max(0,Math.min(2,slot+(c==='ArrowLeft'?-1:1)));spell()}
+ else if(e.repeat)return;
+ else if(c==='Backspace'){slot=Math.max(0,slot-1);spell()}
+ else if(c==='Enter')sign();
+ else if(c==='Escape'&&me){const f=named;named=null;f()}
+ else if(k.length===1&&(LETTERS.en.includes(k)||LETTERS.mn.includes(k))){slots[slot]=k;slot=Math.min(2,slot+1);spell();play('click')}
+}
+const sliders=()=>`<div class="vols">${[['street','Street noise'],['fx','Effects']].map(([k,n])=>{const v=Math.round(vol[k]*100);return`<label><span>${T(n)}</span><input type="range" min="0" max="100" step="5" value="${v}" data-v="${k}"><output>${v}%</output></label>`}).join('')}<button data-do="mute">${T(mute?'Turn the sound on':'Turn the sound off')}</button></div>`;
+function openSound(){from='sound';show(`<h2>${T('Sound')}</h2>${sliders()}<div class="row"><button class="go" data-do="close">${T('Close')}</button></div>`,'notes')}
+const found=()=>{const a=Object.keys(S.kept);return a.length?`<h3>${T('Keepsakes from this walk')}</h3><div class="keeps few">${a.map(k=>tile('k_'+k,T(KEEP[k].name)+(S.kept[k].n>1?' x'+S.kept[k].n:''),T(KEEP[k].txt),S.kept[k].fresh?T('New'):'')).join('')}</div>`:''};
+const evos=()=>Object.keys(S.w).filter(k=>S.w[k].lv===5&&S.g[W[k].pair]);
+function pool(){
+ const o=[],nw=Object.keys(S.w).length,ng=Object.keys(S.g).length;
+ for(const k in W){const l=S.w[k]?.lv||0;if(l?l<5:nw<SLOTS)o.push([k,l?1.5:1])}
+ for(const k in P){const l=S.g[k]||0;if(l?l<P[k].max:ng<SLOTS)o.push([k,l?1.1:.9])}
+ return o.map(([k,w])=>[k,Math.random()**(1/w)]).sort((a,b)=>b[1]-a[1]).map(a=>a[0]);
+}
+const offer=n=>{const o=[...evos(),...pool()].slice(0,n);while(o.length<Math.min(n,1)||!o.length)o.push('soup');return o};
+function take(k){
+ if(k==='soup')S.p.hp=Math.min(B.maxhp,S.p.hp+40);
+ else if(W[k])S.w[k]?S.w[k].lv++:S.w[k]={lv:1,t:.2};
+ else{S.g[k]=(S.g[k]||0)+1;if(k==='coat')S.p.hp+=15}
+ recalc();
+}
+function card(k,i,tag='button',taken=false){
+ if(k==='soup')return`<${tag} class="card" data-k="soup"><pre aria-hidden="true">(D)</pre><b>${T('Hot khuushuur')}</b><i>${tag==='button'?i+1:''}</i><span>${T('Heal 40 health')}</span></${tag}>`;
+ const w=W[k],d=w||P[k],lv=(w?S.w[k]?.lv||0:S.g[k]||0)+(taken?0:1),evo=w&&lv===6;
+ const pair=w?P[w.pair].name:Object.values(W).find(x=>x.pair===k).name,own=w?S.g[w.pair]:S.w[Object.keys(W).find(x=>W[x].pair===k)];
+ const hint=evo?'':own?` <em>${esc(T('Pairs with your {}.',T(pair)))}</em>`:'';
+ return`<${tag} class="card${evo?' evo':''}" data-k="${k}"><pre aria-hidden="true">${esc(d.icon)}</pre><b>${esc(T(evo?w.evo:d.name))}</b><i>${evo?T('Evolved'):lv===1?T('New'):T('Level {}',lv)}${tag==='button'?` [${i+1}]`:''}</i><span>${esc(T(w?w.txt[lv-1]:d.txt))}.${hint}</span></${tag}>`;
+}
+let openAt=0,opts=[];
+function show(html,m){mode=m;lib=null;$('box').classList.remove('wide');$('box').innerHTML=html;$('veil').hidden=false;openAt=performance.now();const b=$('box').querySelector('h2');b.id='ttl';$('box').setAttribute('aria-labelledby','ttl');for(const c of $('box').querySelectorAll('canvas[data-m]'))portrait(c);const f=$('box').querySelector('button:enabled');if(f)f.focus({preventScroll:true});$('veil').scrollTop=0}
+function hide(){$('veil').hidden=true;mode='play';last=performance.now()}
+function openLevel(keep){
+ if(!evos().length&&!pool().length){S.pend=0;hide();return}
+ if(!keep){play('level');opts=offer(3)}
+ show(`<h2>${T('Level {}',S.lv-S.pend+1)}</h2>${opts.map((k,i)=>card(k,i)).join('')}<div class="row"><button id="reroll"${S.rr?'':' disabled hidden'}>${T('Reroll [R], {} left',S.rr)}</button></div>`,'level');
+}
+function choose(i){if(!opts[i])return;play('click');take(opts[i]);S.pend--;S.pend>0?openLevel():hide()}
+function reroll(){if(S.rr<1)return;play('click');S.rr--;opts=offer(3);openLevel(true)}
+function openChest(){
+ play('chest');const n=Math.min(3,S.chest+(Math.random()<.25?1:0)),got=[];S.chest=0;
+ for(let i=0;i<n;i++){const own=pool().filter(k=>S.w[k]||S.g[k]),k=evos()[0]||own[0]||pool()[0]||'soup';take(k);got.push(card(k,i,'div',true))}
+ show(`<h2>${T('The box was not empty')}</h2>${got.join('')}<div class="row"><button class="go" data-do="resume">${T(n>1?'Take them':'Take it')}</button></div>`,'chest');
+}
+/* the kiosk window: each thing once, then it closes */
+let sold={};
+function openShop(keep){
+ if(!keep){sold={};play('soul')}
+ show(`<h2>ТҮЦ</h2><p class="note">${T('You have {}.',tug(S.cash))}</p>${SHOP.map((o,i)=>o.eve&&!S.eve?'':`<button class="card" data-b="${i}"${sold[o.k]||price(o)>S.cash?' disabled':''}><pre aria-hidden="true">${esc(o.icon)}</pre><b>${T(o.name)}</b><i>${sold[o.k]?T('Sold'):tug(price(o))+` [${i+1}]`}</i><span>${T(o.txt)}</span></button>`).join('')}<div class="row"><button class="go" data-do="resume">${T(keep?'Keep walking':'Keep your money')}</button></div>`,'shop');
+}
+function buy(i){
+ const o=SHOP[i];if(!o||(o.eve&&!S.eve)||sold[o.k]||price(o)>S.cash)return;S.cash-=price(o);sold[o.k]=1;S.shut[S.at[2]]=1;stallT=0;
+ if(o.k==='food'){S.p.hp=Math.min(B.maxhp,S.p.hp+50);play('soup')}if(o.k==='tea'){S.tea=30;play('soup')}if(o.k==='ticket'){S.rr++;play('chest')}
+ if(o.k==='fizz'){S.fizz=25;play('block');cam.sh=6;puff(S.p.x,S.p.y-20,['*','o','.','\''],C.gold,30,190,.9);near(S.p.x,S.p.y,150,e=>hurt(e,50+S.t*.4,'fizz',420))}
+ SHOP.some(o=>!(o.eve&&!S.eve)&&!sold[o.k]&&price(o)<=S.cash)?openShop(true):hide();
+}
+const pairs=()=>`<div class="pairs"><div><span>${T('Thing at level 5')}</span><span>${T('with any level of')}</span><span>${T('becomes')}</span></div>${Object.values(W).map(w=>`<div><span>${esc(T(w.name))}</span><span>${esc(T(P[w.pair].name))}</span><b>${esc(T(w.evo))}</b></div>`).join('')}</div>`;
+function pause(){if(mode!=='play'||S.phase!=='play')return;show(`<h2>${T('You were told not to put it down')}</h2><p class="note">${T('{} to go.',km(S.km))}</p>${sliders()}${pairs()}<div class="row"><button class="go" data-do="resume">${T('Pick it up')}</button><button data-do="restart">${T('Restart')}</button><button data-do="menu">${T('Quit to title')}</button></div>`,'pause')}
+const WHY={zombie:'You told him who your father is.',skeleton:"One of them didn't step.",hand:"One of them didn't step.",ghost:'It was looking for you.',widow:'It was looking for you.',pumpkin:"You still don't know what time it is.",knight:'You got in.',hound:'It never did say how much.',vampire:'There are still three of you.',count:'He is carrying it very carefully.'};
+const waiting=()=>{const d=S.pals.filter(f=>f.down);return d.length?' '+(d.length>1?T('Now go back for both of your friends.'):T('Now go back for {}.',T(d[0].name))):''};
+/* Home. The three of you put it together first, then come the numbers. */
+const nextYear=()=>{const d=new Date();return d.getFullYear()+(d.getMonth()||d.getDate()>15?1:0)};
+function homeward(){
+ $('shout').textContent='';$('hud').hidden=true;keys.clear();stick=null;mode='home';
+ Ending.play({out:S.pals.map(f=>f.down>0),dents:S.dents,eve:S.eve,year:nextYear(),kills:S.kills,four:!!S.kept.vampire,T,play,done:()=>{$('hud').hidden=false;finish(true)}});
+}
+function finish(won){
+ if(!me){askName(()=>finish(won));return}
+ tally();if(won){S.pts.home=POINTS.home+S.pals.filter(f=>!f.down).length*POINTS.friend+(S.dents?0:POINTS.whole)}const place=enter(won);
+ $('shout').textContent='';
+ const b=store('best')||{t:0,kills:0,wins:0},all=score(),top=all>(b.score||0),q=S.pts;
+ store('best',{score:Math.max(b.score||0,all),km:Math.max(farthest(b),gone()),t:Math.max(b.t,S.t),kills:Math.max(b.kills,S.kills),wins:b.wins+(won?1:0)});
+ const d=Object.entries(S.dealt).filter(a=>a[1]>=1).sort((a,b)=>b[1]-a[1]),m=d.length?d[0][1]:1;
+ show(`<h2>${T(won?'You got it home':'You put the box down')}</h2><p class="note">${won&&S.eve?T('Happy New Year!')+' ':''}${T(won?'It started first time. You saved eight thousand t\u00f6gr\u00f6g.':WHY[S.by]||'Somebody else is carrying it now.')}${!won&&farthest(b)&&gone()>farthest(b)?' '+T('Your longest walk so far.'):''}${won?waiting():''}</p>
+ <div class="total">${num(all)} <small>${T('points')}</small>${top?` <em>${T('New high score!')}</em>`:''}</div>
+ ${Online.on?'<div id="all"></div>':tops(board(),5,place-1)}
+ <div class="how">${[['Distance',q.walk],['Enemies',q.foes],['Clean blocks',q.blocks],['Bosses',q.bosses],['Home',q.home]].filter(a=>a[0]!=='Home'||a[1]).map(([k,v])=>`<span>${T(k)} <b>${num(v)}</b></span>`).join('')}</div>
+ <div class="nums"><div><b>${km(gone())}</b>${T('walked')}</div><div><b>${S.kills}</b>${T('left behind')}</div><div><b>${S.lv}</b>${T('level')}</div><div><b>${tug(S.cash)}</b>${T('in your pocket')}</div></div>
+ <div class="dealt">${d.map(([k,v])=>`<span>${esc(T(W[k]?(S.w[k]?.lv===6?W[k].evo:W[k].name):k==='shove'?'The box':k==='pals'?'Your friends':k==='super'?'Super items':k==='fizz'?'Champagne':'Fireworks'))}</span><span>${'#'.repeat(Math.max(1,Math.round(v/m*28)))}</span><span>${Math.round(v).toLocaleString('en-US')}</span>`).join('')}</div>${found()}
+ <div class="row"><button class="go" data-do="restart">${T('Walk it again')}</button><button data-do="menu">${T('Quit to title')}</button><button data-do="review">${T('Feedback')}</button></div>`,'over');
+ if(Online.on)shared(5);
+}
+/* the sign and the list slide off while the walk is already starting */
+let leaving=0;
+function leave(){const m=$('menu');m.inert=true;m.classList.add('leave');clearTimeout(leaving);leaving=setTimeout(()=>{m.hidden=true},calm?0:430)}
+/* two players need two halves of a keyboard */
+const thumbs=()=>matchMedia('(hover: none) and (pointer: coarse)').matches;
+function begin(run,eve=0){
+ Sound.wake();tally();sky.length=0;S=run||newRun(eve?1:0,duo&&!thumbs()?1:0);recalc();fx=[];nums=[];cam.sh=0;acc=0;$('shout').textContent='';for(const k in seen)delete seen[k];
+ line(S.p.x,S.p.y);aim=null;aimT=0;if(!$('menu').hidden)leave();$('hud').hidden=false;zoomTo=ZOOM.play;hide();if(!run&&full())S.silk=1;
+}
+/* everything written on the title screen, in the language you picked */
+function words(){
+ document.documentElement.lang=lang;document.title=T('Cheaper to walk');Logo(lang);
+ for(const e of document.querySelectorAll('[data-t]')){e.dataset.t=e.dataset.t||e.textContent;e.textContent=T(e.dataset.t)}
+ for(const[k,s]of[['mute','Toggle sound'],['pause','Pause'],['view','A winter street in Ulaanbaatar']])$(k).setAttribute('aria-label',T(s));
+ $('two').textContent=(duo?'[x] ':'[ ] ')+T('Two players');$('two').setAttribute('aria-pressed',String(duo));$('menu').classList.toggle('duo',duo);
+ $('lang').textContent=lang==='mn'?'English':'\u041c\u043e\u043d\u0433\u043e\u043b';$('lang').lang=lang==='mn'?'en':'mn';
+ const b=store('best');$('high').hidden=!(b&&b.score);if(b&&b.score)$('high').textContent=(me?me+'  ':'')+T('High score {}',num(b.score));
+ tale.s=$('story').textContent.split(/(?<=\.)\s+/);tale.i=0;tale.t=0;$('tale').textContent='';
+ $('best').hidden=!b;if(b)$('best').textContent=(b.wins?T(b.wins===1?'Got it home once.':'Got it home {} times.',b.wins):T('Longest walk: {}.',km(farthest(b))))+' '+T('Most left behind: {}.',b.kills);
+}
+/* on the night itself, that walk is the first choice */
+const tonight=()=>{const d=new Date(),n=d.getMonth()*100+d.getDate();return n===1131||n===1};
+function toMenu(){
+ back=null; tally();S=null;line(demo.x,demo.y);zoomTo=ZOOM.menu;keys.clear();stick=null;mode='menu';$('veil').hidden=true;$('hud').hidden=true;clearTimeout(leaving);$('menu').classList.remove('leave');$('menu').inert=false;$('menu').hidden=false;
+ words();Logo.enter();mid();
+ $(tonight()?'eve':'start').focus({preventScroll:true});
+}
+
+/* ------------------------------------------------------------------
+   6. INPUT AND MAIN LOOP
+   ------------------------------------------------------------------ */
+const cv=$('view'),keys=new Set();let stick=null,last=0,acc=0;
+const DIR={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]};
+let bot=null,bot2=null;
+/* half: 0 every key, 1 only WASD, 2 only the arrows */
+const held=half=>{let x=0,y=0;for(const k of keys){if(half&&(k[0]==='A')!==(half===2))continue;x+=DIR[k][0];y+=DIR[k][1]}return[Math.sign(x),Math.sign(y)]};
+const steer=()=>bot?bot(S):stick?[stick.dx,stick.dy]:held(S&&S.duo?1:0),steer2=()=>bot2?bot2(S):held(2);
+const ready=()=>performance.now()-openAt>300;     // ignore presses meant for the fight
+const setMute=()=>{$('mute').style.textDecoration=mute?'line-through':'none';$('mute').setAttribute('aria-pressed',String(mute));const b=$('box').querySelector('[data-do=mute]');if(b)b.textContent=T(mute?'Turn the sound on':'Turn the sound off')};
+const toggleMute=()=>{mute=!mute;store('mute',mute);Sound.mute(mute);setMute()};
+addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ const c=e.code;
+ if(e.target.tagName==='TEXTAREA'){if(c==='Escape')$('box').querySelector('[data-do=close]').click();return}      // you are writing
+ if(mode==='name'){spellKey(e);return}
+ if(c==='KeyM'&&!e.repeat)toggleMute();
+ if(mode==='home'){if(['Enter','Space','Escape'].includes(c)){e.preventDefault();if(!e.repeat)Ending.skip()}return}
+ if(DIR[c]&&S)keys.add(c);                        // tracked in panels too, so a held key keeps you walking
+ if(mode==='menu'){                               // the list: arrows move the box, Enter opens
+  const b=[...$('pick').querySelectorAll('button')].filter(x=>x.offsetParent),i=b.findIndex(x=>x.classList.contains('on')),d=DIR[c]&&DIR[c][0]+DIR[c][1];
+  if(d){e.preventDefault();b[(i+d+b.length)%b.length].focus({preventScroll:true});play('click')}
+  else if((c==='Enter'||c==='Space')&&!e.repeat&&!$('pick').contains(document.activeElement)){e.preventDefault();b[i].click()}
+  return}
+ if(mode==='play'){if(DIR[c]||c==='Space')e.preventDefault();if(c==='Space'&&!e.repeat)brace();if((c==='Enter'||c==='NumpadEnter')&&S.duo){e.preventDefault();if(!e.repeat)shove()}if((c==='KeyP'||c==='Escape')&&!e.repeat)pause();return}
+ if(DIR[c]&&!$('veil').hidden){                   // arrows move between buttons in panels, and left and right move a slider
+  const a=document.activeElement;if(a&&a.type==='range'&&DIR[c][0]){if(c[0]==='K'){a.value=+a.value+DIR[c][0]*5;a.dispatchEvent(new Event('input',{bubbles:true}))}return}
+  e.preventDefault();if(e.repeat)return;const b=[...$('box').querySelectorAll('button:enabled:not([hidden]),input')],i=b.indexOf(document.activeElement),d=DIR[c][0]+DIR[c][1];if(b.length)b[(i+d+b.length)%b.length].focus();return}
+ if(e.repeat){if(c==='Enter'||c==='Space')e.preventDefault();return}
+ if(mode==='level'&&ready()){const n=/^(?:Digit|Numpad)([1-3])$/.exec(c);if(n)choose(n[1]-1);if(c==='KeyR')reroll()}
+ if(mode==='shop'&&ready()){const n=/^(?:Digit|Numpad)([1-4])$/.exec(c);if(n)buy(n[1]-1);else if(c==='Escape')hide()}
+ if(mode==='pause'&&(c==='KeyP'||c==='Escape'))hide();
+ if(mode==='notes'&&c==='Escape')$('box').querySelector('[data-do=close]').click();
+});
+addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Space'&&mode==='play')e.preventDefault()});
+cv.addEventListener('pointerdown',e=>{if(mode!=='play')return;if(stick){brace();return}stick={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};try{cv.setPointerCapture(e.pointerId)}catch{}});
+cv.addEventListener('pointermove',e=>{if(!stick||e.pointerId!==stick.id)return;let x=(e.clientX-stick.x)/46,y=(e.clientY-stick.y)/46;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}stick.dx=x;stick.dy=y});
+for(const n of['pointerup','pointercancel'])cv.addEventListener(n,e=>{if(stick&&e.pointerId===stick.id)stick=null});
+$('start').onclick=()=>begin();
+$('pick').addEventListener('focusin',e=>{for(const b of $('pick').querySelectorAll('button'))b.classList.toggle('on',b===e.target)});
+$('pick').addEventListener('pointerover',e=>{const b=e.target.closest('button');if(b&&e.pointerType==='mouse')b.focus({preventScroll:true})});
+$('notes').onclick=()=>show(`<h2>${T('What goes together')}</h2><p class="note">${T('You carry 4 things that fight and 4 that help. Raise one to level 5 while holding its partner, and the next level-up or box can evolve it.')}</p>${pairs()}${superList()}<div class="row"><button class="go" data-do="close">${T('Close')}</button></div>`,'notes');
+$('shelf').onclick=()=>openShelf();
+$('eve').onclick=()=>begin(0,1);$('foes').onclick=()=>openFoes();$('sound').onclick=()=>openSound();$('tops').onclick=()=>openBoard();$('review').onclick=()=>openReview();
+$('two').onclick=()=>{duo=!duo;store('duo',duo);words()};
+$('skip').onclick=()=>Ending.end();
+$('box').addEventListener('input',e=>{const k=e.target.dataset.v,v=+e.target.value;if(!k)return;vol[k]=v/100;store('vol',vol);e.target.nextElementSibling.textContent=v+'%';if(mute)toggleMute();Sound.level(k,vol[k]);if(k==='fx')play('block')});
+$('lang').onclick=()=>{lang=lang==='mn'?'en':'mn';store('lang',lang);words()};
+$('pause').onclick=()=>pause();$('mute').onclick=toggleMute;
+/* browsers keep a page silent until you touch it, so the first click or key anywhere switches the sound on */
+for(const n of['pointerup','click','keydown','touchend'])addEventListener(n,()=>Sound.wake(),{capture:true,passive:true});
+addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button'))play('click')},true);
+$('box').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset.do;
+ if(mode==='level'){if(!ready())return;if(b.id==='reroll')reroll();else choose([...$('box').querySelectorAll('.card')].indexOf(b));return}
+ if(mode==='shop'&&!ready())return;if(b.dataset.b){buy(+b.dataset.b);return}
+ if(d==='resume'){if(mode==='chest'&&!ready())return;hide()}
+ if(mode==='name'){if(!ready())return;if(b.dataset.l)turn(+b.dataset.l,+b.dataset.d);else sign();return}
+ if(b.dataset.s){rate(+b.dataset.s);return}if(d==='send'){sendReview();return}
+ if(d==='review'){const h=$('box').innerHTML;openReview();back=()=>show(h,'over');return}
+ if(d==='close'&&back){const f=back;back=null;f();return}
+ if(d==='rename'){askName(openBoard);return}
+ if(d==='mute')toggleMute();if(d==='restart')begin(0,S.eve);if(d==='menu')toMenu();if(d==='close'){$('veil').hidden=true;lib=null;mode='menu';$(from).focus();from='notes'}
+});
+addEventListener('pagehide',tally);
+addEventListener('blur',()=>{keys.clear();stick=null;pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(resize,80)});
+
+const DT=1/60;
+function frame(now){
+ requestAnimationFrame(frame);
+ const dt=Math.min(.1,(now-last)/1000);last=now;
+ if(hold>0)hold-=dt;else if(mode==='play'){acc+=dt;let n=0;while(acc>=DT&&mode==='play'){acc-=DT;step(DT);if(++n>5){acc=0;break}}}
+ if(mode==='home'){Ending.step(dt);return}
+ if(lib)strut(now);
+ const live=mode==='play'||mode==='menu'||mode==='notes'||(mode==='name'&&!S);
+ if(live)weather(dt);
+ if(live||dirty){dirty=false;if(S){render(dt);hud()}else title(dt)}
+}
+function start(d){
+ const fit=()=>{const c=document.createElement('canvas').getContext('2d');c.font=`500 14px ${Render.FONT}`;chw=c.measureText('=').width||8.4;Render.letters();Logo.size();mid();dirty=true};
+ fit();resize();Sound.mute(mute);for(const k in vol)Sound.level(k,vol[k]);setMute();toMenu();post();Render.zoom(zoomNow=zoomTo);
+ requestAnimationFrame(frame);
+ if(document.fonts)Promise.all([document.fonts.load(`700 16px ${Render.FONT}`),document.fonts.load(`500 16px ${Render.FONT}`),document.fonts.load('600 30px Handjet','Aя')]).then(fit).catch(()=>{});
+}
+if(Render)start();
+
+/* For tinkering from the browser console. */
+window.walk={get S(){return S},SUPER,SHINE,KEEP,KNOWN,shelf,shine,grab,keepIt,openShelf,finish,PAL,knock,buy,SHOP,price,DROP,lost,T,get stall(){return stall},get mode(){return mode},get opts(){return opts},step,render,hud,brace,PARRY,choose,hide,begin,take,evos,strike,W,P,E,set bot(f){bot=f},set bot2(f){bot2=f},shove,newRun,homeward,openFoes,tally,met,vol,POINTS,score,askName,sign,openBoard,openReview,board,enter,post,get me(){return me},set me(v){me=v},phone,rocket,sky,COLD,DOOR,EVE,TWO,ABOUT,get reach(){return UB.reach}};
+}
