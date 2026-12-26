@@ -5,11 +5,11 @@
    The credit "(c) OpenStreetMap contributors" has to be visible in the game.
 
    x grows east, y grows south, 8 units = 1 metre. Computer Land is at 0,0.
-   Load after landmarks.js and before js/models.js.
+   Load after landmarks.js and street.js, and before js/models.js.
 
    UB.pieces(M,tools)        adds the building pieces to the model list
    UB.around(x0,x1,y0,y1,fn) everything standing in a rectangle:
-        {n name, x, y, s seed, k kind, q scale, z lift, a yaw, t tint, L light radius}
+        {n name, x, y, s seed, k kind, q scale, z lift, a yaw, t tint, L light radius, door 1: has an entrance}
    UB.push(p,r)              moves p out of walls; returns the way round, or null
    UB.front(x,y)             how far forward to sort somebody who is inside a wall
    UB.road(x,y)              distance to the edge of the nearest street, below 0 on it
@@ -65,15 +65,28 @@ const front=(x,y)=>{const b=inside(x,y,5);return b?Math.max(0,b.y+b.h/b.c+(x-b.x
 const S=1.57,LIFT=Math.cos(.66)*S,PW=44*S,GWD=64*S,DEEP=90*Math.sin(.66)*S;   // sizes of a piece on the map
 const TYPE=[{f:['p9a','p9b'],g:'p9g',h:110},{f:['p5a','p5a','p5b'],g:'p5g',h:62},{f:['b5a','b5a','b5b'],g:'b5g',h:62},{f:['hia','hia'],g:'hia',h:170},{f:['lowa','lowa','lowb'],g:'lowa',h:38},{f:['shop1'],g:'shop1',h:17}];
 const TINT={1:[null,null,[.95,.86,.70,.22],[.72,.84,.95,.20]],2:[null,[.95,.78,.45,.34],[.93,.90,.80,.40],[.90,.62,.50,.26]],3:[null,[.95,.85,.65,.25],[.55,.72,.95,.22]],4:[null,[.96,.82,.40,.30],[.55,.75,.95,.26],[.95,.60,.55,.24],[.70,.90,.75,.24]],5:[null,[.45,.75,.98,.40],[.98,.80,.35,.34],[.95,.55,.50,.30]]};
-function building(k,x,y,w,h,deg,lv){
- const T=TYPE[k],a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a),yaw=Math.max(-.2,Math.min(0,Math.atan2(s/.613,c))),tl=TINT[k],t=tl?tl[Math.floor(hash(x,y,5)*tl.length)]:null;
- const at=(u,v)=>[x+u*c-v*s,y+u*s+v*c],side=k<3&&w<76&&h>70&&h>w*1.25,n=side?(w>62?2:1):Math.max(1,Math.ceil((2*w-5)/PW)),pw=side?GWD:PW,step=n>1?(2*w-pw)/(n-1):0,rows=Math.max(1,Math.ceil((2*h-8)/DEEP)),deep=rows>1?(2*h-DEEP)/(rows-1):0,lift=T.h*LIFT;
+const face=(T,i,n,yaw)=>{const f=T.mid&&i===n>>1?T.mid:T.f[i%T.f.length];Street.turn(f,yaw);return f};
+/* the picture of piece i in the general style; some of them have an entrance, and what a building looks like does not change where those are */
+const stock=(k,x,y,i)=>TYPE[k].f[(i+Math.floor(hash(x,y,8)*2))%TYPE[k].f.length],entrance=(k,x,y,i)=>/^(p9b|p5b|b5b|lowb)$/.test(stock(k,x,y,i))?1:0;
+/* R: how the real one looks, for the buildings beside the walk (street.js) */
+function building(k,x,y,w,h,deg,lv,R){
+ const T=R?Street.LOOK[R[0]]:TYPE[k],a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a),yaw=Math.max(-.2,Math.min(0,Math.atan2(s/.613,c))),tl=TINT[k],t=R?R[1]||null:tl?tl[Math.floor(hash(x,y,5)*tl.length)]:null;
+ const at=(u,v)=>[x+u*c-v*s,y+u*s+v*c],thin=w<76&&h>70&&h>w*1.25,side=thin&&(R?!!T.g:k<3),many=Math.max(1,Math.ceil((2*w-5)/PW)),r=2*w/PW;
+ /* the real ones: pieces made a little wider or narrower, so they stand side by side and none hides a neighbour's shop sign */
+ const n=side?(w>62?2:1):R?Math.max(1,Math.ceil(r-.35)):many,f=R&&!side?Math.max(.82,Math.min(1.25,r/n)):1,q=S*f,pw=(side?GWD:PW)*f,row=DEEP*f,step=n>1?(2*w-pw)/(n-1):0,rows=Math.max(1,Math.ceil((2*h-8)/row)),deep=rows>1?(2*h-row)/(rows-1):0,lift=T.h*LIFT*f;
  for(let j=0;j<rows;j++)for(let i=0;i<n;i++){const[X,Y]=at(n>1?-w+pw/2+i*step:0,h-j*deep);
-  if(j)add(side?'roofg':'roof',X,Y,{k:3,q:S,z:lift,a:yaw,t:null});else add(side?T.g:T.f[(i+Math.floor(hash(x,y,8)*2))%T.f.length],X,Y,{k:3,q:S,a:yaw,t,L:side||(i%2)?0:k>3?95:62})}
- wall(x,y,w,h,deg);
+  if(j)add(side?'roofg':'roof',X,Y,{k:3,q,z:lift,a:yaw,t:null});else add(side?T.g:R?face(T,i,n,yaw):stock(k,x,y,i),X,Y,{k:3,q,a:yaw,t,door:side||R?0:entrance(k,x,y,i),L:side||(i%2)?0:k>3?95:62});if(R&&!j&&side)Street.turn(T.g,yaw);
+  if(!i&&!j&&R&&R[0]==='bilig'){const[X,Y]=at(0,h),o=w*Math.abs(s)+2;add('biligsign',X,Y+o,{k:3,q,z:lift+o,a:0})}   // in front of the whole edge of the roof
+  if(R&&!j&&t)add(side?'roofg':'roof',X,Y+.01,{k:3,q,z:lift,a:yaw,t:null})}   // clean snow over the coloured front strip
+ if(R&&k<6&&!(thin&&k<3))for(let i=0;i<many;i++)if(entrance(k,x,y,i))add('door',...at(many>1?-w+PW/2+i*(2*w-PW)/(many-1):0,h),{k:3,door:1});   // no picture of its own: game.js draws the ones that are open
+ if(k<6)wall(x,y,w,h,deg);   // a house has its own wall, below
 }
-{const b=nums(DATA.b);for(let i=0;i<b.length;i+=7){const[k,x,y,w,h,d10,lv]=b.subarray(i,i+7),deg=d10/10;
- if(k<6)building(k,x,y,w,h,deg,lv);
+{const b=nums(DATA.b);for(let i=0;i<b.length;i+=7){const[k,x,y,w,h,d10,lv]=b.subarray(i,i+7),deg=d10/10,R=Street.real[i/7],one=R&&Street.ONE[R[0]];
+ /* one model for the whole building; its walls stay what they were */
+ if(one){Street.turn(R[0],0);let door=0;if(k<6)for(let i=Math.ceil((2*w-5)/PW);i--;)door|=entrance(k,x,y,i);add(R[0],x,y+h,{k:3,q:Math.min(2.4,w/one),a:0,t:R[1]||null,L:60,door});wall(x,y,k===6?Math.max(w,34):w,k===6?Math.max(24,Math.min(h,60)):h,deg)}
+ else if(R&&k!==6)building(k,x,y,w,h,deg,lv,R);
+ else if(k<6)building(k,x,y,w,h,deg,lv);
+ else if(R){building(k,x,y,w,h,deg,lv,R);wall(x,y,Math.max(w,34),Math.max(24,Math.min(h,60)),deg)}
  else if(k===6){const n=Math.max(1,Math.round(w/52)),q=Math.min(1.5,Math.max(.95,w/n/36));for(let j=0;j<n;j++)add('house',x+(j-(n-1)/2)*w*2/n,y+h,{k:3,q,a:deg/60,t:[null,[.55,.75,.95,.3],[.95,.75,.45,.3],[.7,.9,.7,.25]][Math.floor(hash(x,y,5)*4)],L:hash(x,y,6)<.6?50:0});wall(x,y,Math.max(w,34),Math.max(24,Math.min(h,60)),deg)}
  else if(k===7){const q=Math.min(1.7,Math.max(1.2,w/24));add('ger',x,y+h*.6,{k:3,q,L:hash(x,y,6)<.7?46:0});wall(x,y,w,h*.8)}
  else if(k===8){const n=Math.max(1,Math.round(w/34));for(let j=0;j<n;j++)add('garage',x+(j-(n-1)/2)*w*2/n,y+h,{k:3,q:1.4,a:deg/60});wall(x,y,Math.max(w,30),Math.max(20,h),deg)}
@@ -182,6 +195,7 @@ function guide(p,o){
  return track(p,0,1,lead[o.via])}
 /* ---------- the building pieces, made of the same clay as everything else ---------- */
 function pieces(M,{Clay,still,hex}){
+ Street.pieces(M,{Clay,still,hex});
  const C={};for(const[k,v]of Object.entries({snow:'#dfe6f2',panel:'#dfe0dc',mint:'#93b48a',white:'#e4e6e6',brick:'#8c4a3a',brick2:'#7a3e32',cream:'#dccdb0',ochre:'#cf9a45',balcony:'#a06a43',grey:'#8d93a0',dark:'#2c2f3c',glass:'#25304a',warm:'#ffd894',cool:'#b9e4ff',iron:'#6d7588',wood:'#6b4e3a',wood2:'#7e5f47',roof:'#7f93b8',door:'#d8622c',red:'#c2414a',sky:'#3f74b8',sky2:'#6fa6dc',green:'#4f8f6c',felt:'#e6e2d6',paint:'#c9ccd6',ember:'#ffb13d',pink:'#d9a0a6'}))C[k]=hex(v);
  const Y=[0,-.2],D=90,win=(s,x,y,q,o={})=>{const on=q<(o.lit??.42);s.box(x,y,.3,(o.w||4.4),(o.h||4),.4,o.f||C.white).box(x,y,.8,(o.w||4.4)-.9,(o.h||4)-.8,.5,on?(q<.27?C.warm:C.cool):C.glass,{em:on?.62:0})};
  const top=(s,hx,y,d=D)=>{s.box(0,y+1.2,-d/2,hx+.05,1.4,d/2+.6,C.snow);for(let i=0;i<4;i++)s.e((hash(i,hx,2)-.5)*hx*1.5,y+2.4,-d*hash(i,hx,3),7,1.6,5,C.snow)};

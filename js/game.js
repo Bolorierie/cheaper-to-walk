@@ -440,7 +440,7 @@ function phone(dt){
 let porches=null;
 function doors(){
  porches??=UB.stops.map((_,i)=>{const out=[],seen=new Set();for(const[x,y]of UB.way(i))around(x-330,x+330,y-330,y+330,o=>{
-  if(!/^(p9b|p5b|b5b|lowb)$/.test(o.n)||seen.has(o)||Math.abs(o.x-x)>420)return;seen.add(o);const X=o.x,Y=o.y+2;if(UB.inside(X,Y+14,7)||off(ARCH,X,Y)<420||!UB.reach(X,Y+26))return;
+  if(!o.door||seen.has(o)||Math.abs(o.x-x)>420)return;seen.add(o);const X=o.x,Y=o.y+2;if(UB.inside(X,Y+14,7)||off(ARCH,X,Y)<420||!UB.reach(X,Y+26))return;
   let ok=true;around(X-36,X+36,Y-4,Y+46,q=>{if(SOLID[q.n]&&Math.abs(q.x-X)<36)ok=false});if(ok)out.push({x:X,y:Y})});return out});
  const a=[];porches.forEach((l,i)=>{for(let n=0,t=0;n<DOOR.per[i]&&t<40&&l.length;t++){const q=pick(l);if(a.some(d=>off(d,q.x,q.y)<DOOR.apart))continue;a.push({x:q.x,y:q.y,used:0});n++}});return a}
 /* Walk up into an open one and all of you are inside. True while you are. */

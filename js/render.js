@@ -161,8 +161,8 @@ void main(){
  vec3 ML=normalize(mix(mix(vec3(-.62,.55,.42),vec3(-.85,.35,.40),uDawn),mix(vec3(-.52,.55,.65),vec3(-.80,.24,.55),uDawn),uDay));
  vec3 P=vec3(vFoot.x+(l.x-vFoot.z)*(vMisc.y>.5?-sc:sc),up,vFoot.y),D=vec3(uLamp.x+9.,26.,uLamp.y+7.)-P;float ld=lampAt(P.xz);vec3 DL=normalize(D);
  #define SHADE(N) (ambient()*(1.9+.5*N.y)+moon()*(1.45*max(dot(N,ML),0.)+(leaf?.0:.9)*pow(1.-clamp(N.y*.61+N.z*.79,0.,1.),2.5))*mix(.55,1.,sh)+LAMP*1.5*ld*(.28+.9*max(dot(N,DL),0.))+ex*(.65+.3*N.z)+FL*uFlash*(.45+1.5*max(dot(N,ML),0.)))
- vec3 S=SHADE(n)*(1.-.22*uDay),C=SHADE(nc)*(1.-.22*uDay);float em=nn.a*(1.-uDay*(big?.95:.6));
- vec3 alb=A.rgb/max(A.a,.01);if(big)alb=mix(alb,vec3(.13,.18,.26),nn.a*uDay*.85);   /* by day a lit window is dark glass */
+ vec3 S=SHADE(n)*(1.-.22*uDay),C=SHADE(nc)*(1.-.22*uDay);float em=nn.a*(1.-uDay*(big?.95:.6)),sign=big?uDay*(1.-smoothstep(.42,.66,length(nn.xyz*2.-1.))):0.;   /* sign: letters and boards, see Clay.box in models.js */
+ vec3 alb=A.rgb/max(A.a,.01);if(big)alb=mix(alb,vec3(.13,.18,.26),nn.a*uDay*.85*(1.-sign));   /* by day a lit window is dark glass */
  float lum=dot(M.rgb/max(M.a,.01)*C,vec3(.34,.45,.21))+nm.a*.7*(1.-uDay*.8);
  float ao=mix(.62,1.,smoothstep(0.,14.,up));float px=cs.y*sc*uK;vec3 col;float al=vLook.y;
  if(leaf&&M.g>M.r*1.12){
@@ -174,7 +174,7 @@ void main(){
  }else{
   float lv=clamp(lum*1.25+(h.x-.5)*.16,0.,.999);int code=leaf?BARK[int(lv*9.99)]:mist?MIST[int(fract(h.x+floor(uT*3.+h.y*4.)*.13)*7.99)]:RAMP[int(lv*17.99)];
   float g=glyph(code,f,px).r;vec3 base=alb*S*ao;
-  float body=mist?.62:leaf?.16:.50;col=base*(body+g*(leaf?1.25:1.05))+alb*em*(.95+.5*g);
+  float body=mist?.62:leaf?.16:mix(.50,mix(.62,.98,smoothstep(.25,.6,nn.a)),sign);col=base*(body+g*(leaf?1.25:mix(1.05,.18,sign)))+alb*em*(.95+.5*g);
   if(leaf)col+=vec3(.02,.02,.04);
   if(mist)al*=mix(.30,.88,smoothstep(0.,16.,up));
  }

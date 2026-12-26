@@ -20,7 +20,8 @@ class Clay{
  constructor(){this.p=[]}
  /* ellipsoid: centre, radii, colour, {rz: tilt forward/back, rx: tilt sideways, ry: turn, em: glow} */
  e(x,y,z,rx,ry,rz,c,o={}){this.p.push({box:0,c:[x,y,z],r:[rx,ry,rz],m:rot(o),k:c,em:o.em||0});return this}
- box(x,y,z,hx,hy,hz,c,o={}){this.p.push({box:1,c:[x,y,z],r:[hx,hy,hz],m:rot(o),k:c,em:o.em||0});return this}
+ /* paint: a sign. Its surface direction is kept short on the sheet, which tells render.js to leave its colours alone by day */
+ box(x,y,z,hx,hy,hz,c,o={}){this.p.push({box:1,c:[x,y,z],r:[hx,hy,hz],m:rot(o),k:c,em:o.em||0,paint:o.paint});return this}
  /* limb from a to b */
  cap(a,b,ra,rb,c,o={}){const d=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),n=Math.max(1,Math.ceil(d/(Math.min(ra,rb)*.7)));
   for(let i=0;i<=n;i++){const t=i/n,r=ra+(rb-ra)*t;this.e(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,r,r,r,c,o)}return this}
@@ -63,7 +64,7 @@ function bake(clay,yaw,scale=1){
    }
    const i=ty*w+tx;if(t>=depth[i])continue;depth[i]=t;
    const j=((Y0+ty)*SIZE+X0+tx)*4,g=.84+.32*hash(tx,ty,7);
-   for(let k=0;k<3;k++){A[j+k]=Math.min(255,p.k[k]*255*(p.em?1:g));N[j+k]=n[k]*127+128}
+   for(let k=0;k<3;k++){A[j+k]=Math.min(255,p.k[k]*255*(p.em?1:g));N[j+k]=n[k]*(p.paint?40:127)+128}
    A[j+3]=255;N[j+3]=p.em*255;
   }
  }
