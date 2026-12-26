@@ -29,30 +29,33 @@ const rot=o=>o.rz||o.rx||o.ry?mul(RY(o.ry||0),mul(RZ(o.rz||0),RX(o.rx||0))):ID;
 
 /* ---------- the picture atlas ---------- */
 const SIZE=3072,A=new Uint8Array(SIZE*SIZE*4),N=new Uint8Array(SIZE*SIZE*4);
-let ax=2,ay=2,rowH=0;
+/* where the next picture goes: the highest free place on the sheet it fits in. sky: how far down each 4-pixel column is taken */
+const sky=new Uint16Array(SIZE>>2);
+function place(w,h){
+ const n=Math.ceil((w+3)/4);let b=1e9,at=0;for(let x=0;x+n<=sky.length;x++){let m=0;for(let i=0;i<n&&m<b;i++)if(sky[x+i]>m)m=sky[x+i];if(m<b){b=m;at=x}}
+ if(b+h+3>SIZE)throw Error('atlas full');sky.fill(b+h+3,at,at+n);return[at*4+2,b+2];
+}
 function bake(clay,yaw,scale=1){
  const Y=mul(RY(yaw),[scale,0,0,0,scale,0,0,0,scale]),ry=RY(yaw);
  const P=clay.p.map(p=>{const c=app(Y,p.c),m=mul(ry,p.m),r=p.r.map(v=>v*scale);
   const R=p.box?Math.hypot(...r):Math.max(...r);return{...p,c,m,r,R,sx:c[0],sy:c[1]*CP-c[2]*SP}});
  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
- for(const p of P){const q=i=>p.box?Math.abs(p.m[i])*p.r[0]+Math.abs(p.m[i+1])*p.r[1]+Math.abs(p.m[i+2])*p.r[2]:p.R,X=q(0),Y=p.box?q(3)*CP+q(6)*SP:p.R;x0=Math.min(x0,p.sx-X);x1=Math.max(x1,p.sx+X);y0=Math.min(y0,p.sy-Y);y1=Math.max(y1,p.sy+Y)}
+ for(const p of P){const q=i=>p.box?Math.abs(p.m[i])*p.r[0]+Math.abs(p.m[i+1])*p.r[1]+Math.abs(p.m[i+2])*p.r[2]:p.R,X=q(0),Y=p.box?q(3)*CP+q(6)*SP:p.R;p.X=p.box?X:Math.hypot(p.m[0]*p.r[0],p.m[1]*p.r[1],p.m[2]*p.r[2])+.01;p.Y=p.box?Y:Math.hypot(...[0,1,2].map(i=>(p.m[3+i]*CP-p.m[6+i]*SP)*p.r[i]))+.01;x0=Math.min(x0,p.sx-X);x1=Math.max(x1,p.sx+X);y0=Math.min(y0,p.sy-Y);y1=Math.max(y1,p.sy+Y)}
  x0-=1;y0-=1;x1+=1;y1+=1;
  const w=Math.ceil((x1-x0)*TPU),h=Math.ceil((y1-y0)*TPU);
- if(ax+w+3>SIZE){ax=2;ay+=rowH+3;rowH=0}
- if(ay+h+3>SIZE)throw Error('atlas full');
- const depth=new Float32Array(w*h).fill(1e9),X0=ax,Y0=ay;
+ const depth=new Float32Array(w*h).fill(1e9),[X0,Y0]=place(w,h);
  for(const p of P){
   const m=p.m,r=p.r,loc=v=>[(m[0]*v[0]+m[3]*v[1]+m[6]*v[2])/r[0],(m[1]*v[0]+m[4]*v[1]+m[7]*v[2])/r[1],(m[2]*v[0]+m[5]*v[1]+m[8]*v[2])/r[2]];
-  const d=loc([0,-SP,-CP]),dd=d[0]*d[0]+d[1]*d[1]+d[2]*d[2];
-  const tx0=Math.max(0,Math.floor((p.sx-p.R-x0)*TPU)),tx1=Math.min(w-1,Math.ceil((p.sx+p.R-x0)*TPU)),ty0=Math.max(0,Math.floor((y1-p.sy-p.R)*TPU)),ty1=Math.min(h-1,Math.ceil((y1-p.sy+p.R)*TPU));
+  const o=[0,0,0],d=loc([0,-SP,-CP]),dd=d[0]*d[0]+d[1]*d[1]+d[2]*d[2];
+  const tx0=Math.max(0,Math.floor((p.sx-p.X-x0)*TPU)),tx1=Math.min(w-1,Math.ceil((p.sx+p.X-x0)*TPU)),ty0=Math.max(0,Math.floor((y1-p.sy-p.Y)*TPU)),ty1=Math.min(h-1,Math.ceil((y1-p.sy+p.Y)*TPU));
   for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){
    const u=x0+(tx+.5)/TPU,v=y1-(ty+.5)/TPU;               // point on the picture plane
-   const o=loc([u-p.c[0],v*CP+400*SP-p.c[1],-v*SP+400*CP-p.c[2]]);
+   const vx=u-p.c[0],vy=v*CP+400*SP-p.c[1],vz=-v*SP+400*CP-p.c[2];o[0]=(m[0]*vx+m[3]*vy+m[6]*vz)/r[0];o[1]=(m[1]*vx+m[4]*vy+m[7]*vz)/r[1];o[2]=(m[2]*vx+m[5]*vy+m[8]*vz)/r[2];
    let t,n;
    if(p.box){
     let a=-1e9,b=1e9,ax2=0,ok=true;
     for(let i=0;i<3;i++){if(Math.abs(d[i])<1e-9){if(Math.abs(o[i])>1){ok=false;break}continue}
-     let q=(-1-o[i])/d[i],s=(1-o[i])/d[i];if(q>s)[q,s]=[s,q];if(q>a){a=q;ax2=i}if(s<b)b=s}
+     let q=(-1-o[i])/d[i],s=(1-o[i])/d[i];if(q>s){const e=q;q=s;s=e}if(q>a){a=q;ax2=i}if(s<b)b=s}
     if(!ok||a>b)continue;t=a;const s=d[ax2]>0?-1:1;n=[m[ax2]*s,m[3+ax2]*s,m[6+ax2]*s];
    }else{
     const b=o[0]*d[0]+o[1]*d[1]+o[2]*d[2],c=o[0]*o[0]+o[1]*o[1]+o[2]*o[2]-1,q=b*b-dd*c;if(q<0)continue;
@@ -64,7 +67,6 @@ function bake(clay,yaw,scale=1){
    A[j+3]=255;N[j+3]=p.em*255;
   }
  }
- ax+=w+3;rowH=Math.max(rowH,h);
  return{x:X0,y:Y0,w:w/TPU,h:h/TPU,ax:-x0,ay:y1};           // sizes in world units; (ax, ay) = where the feet are
 }
 
@@ -97,20 +99,35 @@ const M={};
 const carton=(s,x,y,hx,hy,hz,c)=>{s.box(x,y,0,hx,hy,hz,c).box(x,y+hy+.1,0,hx,.25,hz*.13,hex('#e4c796'));for(let i=0;i<4;i++)s.box(x+hx+.1,y+hy*.58,-hz*.72+i*hz*.36,.25,hy*.30,hz*.09,K.black,{rx:.55});
  for(let i=0;i<3;i++)s.box(x+hx+.1,y-hy*(.05+i*.24),hz*.12,.25,hy*.05,hz*.62,hex('#6b4a28'));return s};
 const puffer=(s,c,c2)=>{for(let i=0;i<4;i++)s.e(s.cx-.4,s.cy-6+i*4.2,0,5.9,2.6,7.3,i%2?c:c2);return s};
-/* You: cream hood, green jacket, and the case in a box as wide as a door */
-const you=held=>({yaws:[TAU/4,.62,0,-.62,-TAU/4],n:8,scale:1.12,make(t){const J=hex('#337a60'),J2=hex('#28614d'),H=hex('#efe8d8');
- const s=puffer(body({leg:hex('#3a4056'),boot:hex('#6a5340'),body:J,skin:K.skin,stride:.5},t),J,J2);
- s.e(s.hx-1.2,s.hy+.6,0,5.7,6.3,5.7,H).e(s.hx+3.1,s.hy-.4,0,2.3,3.4,3.1,K.skin).e(s.hx+2.2,s.hy+3.1,0,3.6,2.1,3.7,hex('#8d8a88')).e(s.cx-6.6,s.cy+1,0,3.5,7,5.2,hex('#6d7486'));
- for(const k of[-1,1])arm(s,k,held?[s.cx+11,s.cy-4,k*11]:[s.cx+3+sin(t*TAU)*k*7,s.cy-8,k*10],J,K.skin,2.3);
+/* Jackets. Whoever you play carries the case; the friends wear what is left. head: what is on it */
+const WEAR={
+ hood:{j:hex('#337a60'),j2:hex('#28614d'),leg:hex('#3a4056'),boot:hex('#6a5340'),pack:hex('#6d7486'),skin:K.skin,
+  head:s=>s.e(s.hx-1.2,s.hy+.6,0,5.7,6.3,5.7,hex('#efe8d8')).e(s.hx+3.1,s.hy-.4,0,2.3,3.4,3.1,K.skin).e(s.hx+2.2,s.hy+3.1,0,3.6,2.1,3.7,hex('#8d8a88'))},
+ hat:{j:hex('#4568ae'),j2:hex('#38558f'),leg:hex('#33384a'),boot:K.black,pack:hex('#8a93a8'),skin:K.skin,
+  head:s=>s.e(s.hx-.4,s.hy+3,0,4.9,3.4,4.8,K.red).e(s.hx-.4,s.hy+7,0,1.6,1.6,1.6,K.bone)},
+ coat:{j:hex('#c9932f'),j2:hex('#a87a26'),leg:hex('#3c3a44'),boot:hex('#5a4636'),pack:hex('#4a5370'),skin:K.skin,
+  head:s=>s.e(s.hx-.5,s.hy+2.6,0,5,3.6,4.9,hex('#3a4258'))},
+ four:{j:hex('#4b5578'),j2:hex('#3b4463'),leg:hex('#2a3044'),boot:hex('#6a5340'),pack:hex('#59627a'),skin:K.pale,
+  head:s=>s.e(s.hx-1.2,s.hy+.6,0,5.7,6.3,5.7,hex('#6a769c')).e(s.hx+3.3,s.hy,0,2.4,4.2,3.5,K.pale,{em:.6}).e(s.cx+1.4,s.cy+8.4,0,5.4,2,6.2,K.amber,{em:.35}).e(s.cx+5.6,s.cy+3.6,3.4,1.2,4.6,1.7,K.amber,{em:.35})},
+};
+const ROUND=[TAU/4,.62,0,-.62,-TAU/4];
+/* You, with the case in a box as wide as a door, or with empty hands */
+const you=(w,held)=>({yaws:ROUND,n:held?8:6,scale:1.12,make(t){
+ const s=puffer(body({leg:w.leg,boot:w.boot,body:w.j,skin:w.skin,stride:.5},t),w.j,w.j2);w.head(s);s.e(s.cx-6.6,s.cy+1,0,3.5,7,5.2,w.pack);
+ for(const k of[-1,1])arm(s,k,held?[s.cx+11,s.cy-4,k*11]:[s.cx+3+sin(t*TAU)*k*7,s.cy-8,k*10],w.j,w.skin,2.3);
  return held?carton(s,s.cx+12,s.cy-3.4,3.7,10.6,11.6,hex('#cfa066')).e(s.cx+15.8,s.cy+8.4,8,1.6,1.6,1.6,K.lamp,{em:1}):s}});
-M.man=you(1);M.manfree=you(0);                       // with the box, and after it was knocked out of your hands
+/* a small dog, with the same box tied to its back */
+const pup=held=>({yaws:ROUND,n:held?8:6,scale:1.62,make(t){const s=dog(t,5.4,8,4,hex('#d8a86c'),hex('#7d5c3c'),K.lamp);s.e(5.6,12.6,0,1.6,3.2,3.6,K.red);
+ return held?carton(s,-1.6,20.6,4.6,6.6,7.6,hex('#cfa066')).box(-1.6,13.6,0,.8,5.4,4.7,K.red).box(-1.6,20.6,0,.8,6.9,7.9,K.red).e(3.4,26.4,5,1.1,1.1,1.1,K.lamp,{em:1}):s}});
+/* with the box, and after it was knocked out of your hands */
+M.man=you(WEAR.hood,1);M.manfree=you(WEAR.hood,0);for(const k of['hat','coat','four']){M['man_'+k]=you(WEAR[k],1);M['manfree_'+k]=you(WEAR[k],0)}M.man_dog=pup(1);M.manfree_dog=pup(0);
 /* Monitor and Keyboard, who walk behind you */
-M.pal1={yaws:[1.1,0,-1.1],n:6,scale:1.08,make(t){const J=hex('#4568ae'),s=puffer(body({leg:hex('#33384a'),boot:K.black,body:J,skin:K.skin,stride:.5},t),J,hex('#38558f'));
- s.e(s.hx-.4,s.hy+3,0,4.9,3.4,4.8,K.red).e(s.hx-.4,s.hy+7,0,1.6,1.6,1.6,K.bone);for(const k of[-1,1])arm(s,k,[s.cx+9,s.cy-3,k*11],J,K.skin,2.2);
- return s.box(s.cx+10.4,s.cy-2,0,2.3,8,13.4,hex('#dfe3ec')).box(s.cx+12.9,s.cy-1.4,0,.3,5.6,10.4,hex('#3b4d7c'),{em:.12})}};
-M.pal2={yaws:[1.1,0,-1.1],n:6,scale:1.06,make(t){const J=hex('#c9932f'),s=puffer(body({leg:hex('#3c3a44'),boot:hex('#5a4636'),body:J,skin:K.skin,stride:.5},t),J,hex('#a87a26'));
- s.e(s.hx-.5,s.hy+2.6,0,5,3.6,4.9,hex('#3a4258'));for(const k of[-1,1]){const h=[s.cx+2+sin(s.a)*k*2,s.cy-8,k*9.4];arm(s,k,h,J,K.skin,2.1);s.e(h[0],h[1]-7,h[2],4.6,6.2,3,k>0?hex('#e6e9f0'):hex('#c6d4ea')).box(h[0],h[1]-6,h[2]+k*3,2.4,1.6,.3,K.red)}
- return s.box(s.cx-6.6,s.cy+3,0,1.3,3.4,10.5,hex('#4a5370'),{rx:.35})}};
+const screen=w=>({yaws:[1.1,0,-1.1],n:6,scale:1.08,make(t){const s=puffer(body({leg:w.leg,boot:w.boot,body:w.j,skin:K.skin,stride:.5},t),w.j,w.j2);w.head(s);for(const k of[-1,1])arm(s,k,[s.cx+9,s.cy-3,k*11],w.j,K.skin,2.2);
+ return s.box(s.cx+10.4,s.cy-2,0,2.3,8,13.4,hex('#dfe3ec')).box(s.cx+12.9,s.cy-1.4,0,.3,5.6,10.4,hex('#3b4d7c'),{em:.12})}});
+const bags=w=>({yaws:[1.1,0,-1.1],n:6,scale:1.06,make(t){const s=puffer(body({leg:w.leg,boot:w.boot,body:w.j,skin:K.skin,stride:.5},t),w.j,w.j2);w.head(s);
+ for(const k of[-1,1]){const h=[s.cx+2+sin(s.a)*k*2,s.cy-8,k*9.4];arm(s,k,h,w.j,K.skin,2.1);s.e(h[0],h[1]-7,h[2],4.6,6.2,3,k>0?hex('#e6e9f0'):hex('#c6d4ea')).box(h[0],h[1]-6,h[2]+k*3,2.4,1.6,.3,K.red)}
+ return s.box(s.cx-6.6,s.cy+3,0,1.3,3.4,10.5,hex('#4a5370'),{rx:.35})}});
+M.pal1=screen(WEAR.hat);M.pal2=bags(WEAR.coat);M.pal1_hood=screen(WEAR.hood);M.pal2_hood=bags(WEAR.hood);
 
 /* the drunk guys: long men who lean further than anybody can */
 M.zombie={yaws:[.5,-.5],n:8,scale:1.2,make(t){const c=hex('#8a6a50'),q=sin(t*TAU);
@@ -187,7 +204,7 @@ const SNOW=hex('#eef3fc'),SNOW2=hex('#c9d4ea');
 M.urn=still(()=>{const s=new Clay();for(let i=0;i<22;i++){const q=hash(i,3)*TAU,d=hash(i,4);s.e(cos(q)*d*11,(1-d)*10+1,sin(q)*d*8,5.2-d*2,4-d*1.6,4.6-d*1.8,i%3?SNOW:SNOW2)}return s.cap([4,8,2],[11,24,3],.8,.7,K.wood).e(12,26,3,3,1,3.4,hex('#5a86c9'))},1);
 /* a friend who got knocked over: the same figure, flat on its back in the snow */
 const lay=s=>{const R=RZ(TAU/4*.96);for(const p of s.p){p.c=app(R,p.c);p.c[0]+=22;p.c[1]+=6.5;p.m=mul(R,p.m)}return s.e(0,.6,0,30,1.6,13,SNOW2)};
-for(const k of['pal1','pal2'])M[k+'down']=still(()=>lay(M[k].make(0)),1.08,[.32]);
+for(const k of['pal1','pal2','pal1_hood','pal2_hood'])M[k+'down']=still(()=>lay(M[k].make(0)),1.08,[.32]);
 M.pcbox=still(()=>carton(new Clay(),0,10.8,3.9,10.6,11.6,hex('#cfa066')),1.12,[.75]);
 M.chest=still(()=>{const s=new Clay().box(0,6.5,0,11,6.5,8,hex('#cfa066')).box(0,12.4,0,9.6,.6,6.6,K.lamp,{em:1});for(const k of[-1,1])s.box(0,15,k*10,11,.5,3.4,hex('#e0b880'),{rx:-k*.7}).box(k*13.4,15,0,3.4,.5,8,hex('#e0b880'),{rz:k*.7});return s.box(0,6.5,8.1,1.6,6.4,.2,hex('#ecd5a8')).box(-6,8,8.1,2.6,1.4,.2,K.black)},1.25,[.35]);
 M.soup=still(()=>{const s=new Clay().e(0,2.4,0,11.5,2,9.5,hex('#dfe6f2'));for(const[x,z,r]of[[-4,1,.3],[4.4,-1.6,-.4]]){s.e(x,6,z,6.8,2.7,4.3,hex('#dd9a3c'),{ry:r,em:.14});for(let i=0;i<6;i++){const q=-1.2+i*.48;s.e(x+sin(q)*6.6,5.4,z+cos(q)*4.2,1.3,1.3,1.1,hex('#f0bd62'),{em:.18})}}return s},1.05);
@@ -242,6 +259,22 @@ M.k_hound=find(s=>{s.box(0,11.6,0,8,11.2,.7,hex('#f1e7c8'),{rz:-.16});for(let i=
 M.k_widow=find(s=>{s.box(0,6,0,12.5,6,6.6,hex('#b2543f'));for(let i=0;i<3;i++)s.e(-7.4+i*7.4,6,6.5,2.3,2.6,.7,hex('#ffb13d'),{em:.95});for(let i=0;i<7;i++)s.e(-9+i*3,12.2+(i%2),-1+(i%3),2.4,1.1,2.4,i%3?hex('#3b3230'):hex('#ff8a3c'),i%3?{}:{em:.8});return s.e(-9,17,0,1,1.8,1,hex('#b9ada0')).e(4,18.4,0,1,2,1,hex('#b9ada0'))});
 M.k_count=find(s=>{const c=hex('#7a4a33'),d=hex('#96603f');s.box(0,3,0,5.6,3,3.4,hex('#5c4638')).e(0,10,0,6.2,6,3.2,c);for(let i=0;i<4;i++){const x=-4.4+i*2.95,h=20.6-Math.abs(i-1.4)*1.5;s.cap([x,12,0],[x*1.3,h,.4],1.7,1.4,i%2?c:d)}return s.cap([5,8,.6],[10.6,13.4,1.4],1.8,1.5,d).e(0,9.4,3,2.2,2.2,.5,d)});
 
+/* ---------- what you can hold: a_ for the choice screen, then what flies ---------- */
+const HUE=['#ff4d6d','#ffb13d','#e8f04a','#58e08c','#5ab8ff','#b07cff'].map(hex),SILVER=hex('#d5deee');
+M.a_shovel=find(s=>{s.box(0,3,0,20,2.2,9,hex('#4a5476'));for(let r=0;r<4;r++)for(let i=0;i<12;i++)if(r<3||i<2||i>9)s.box(-17+i*3.1,6.1,-6+r*3.9,1.25,1,1.5,hash(i,r,3)<.16?HUE[(i+r)%6]:hex('#dfe5f2'),hash(i,r,3)<.16?{em:.8}:{});return s.box(-1.4,6.1,5.7,9.6,1,1.5,hex('#dfe5f2')).cap([0,4,-9],[4,7,-16],.9,.9,hex('#8a93ad'))});
+M.a_whip=find(s=>{for(let i=0;i<34;i++){const f=i/33;s.e(-17+f*20+sin(f*9)*3.4,2+f*17*sin(f*3.1),-6+cos(f*9)*6,1.15,1.15,1.15,hex('#9aa6c4'))}return s.e(9,6,3,9.4,5.4,6.4,hex('#e4e9f4')).e(12.4,9.6,3,4.6,2.4,.5,hex('#6d7694')).e(14.6,9.7,3,1.7,1.7,1,K.red,{em:.9}).e(3,6.5,3,4,3.6,5.4,hex('#c4cde0'))});
+/* an ankle bone of a sheep: a waist, two shoulders, and a hollow on one side */
+const shagai=(s,x,y,z,c,o={})=>{const q=o.rz||0,R=RZ(q),at=(a,b,d,...r)=>{const v=app(R,[a,b,d]);s.e(x+v[0],y+v[1],z+v[2],...r)};at(0,0,0,5.6,3.5,3.4,c,o);for(const k of[-1,1]){at(k*4.6,1.7,1.7,2.5,2.3,2,c,o);at(k*4.6,1.7,-1.7,2.5,2.3,2,c,o);at(k*4.8,-1.7,0,2.3,2,2.9,c,o)}at(0,2.6,2.3,2.5,1.3,1.1,hex('#a88f6c'),o);return s};
+const IVORY=hex('#f3e7cc');
+M.a_bones=find(s=>{shagai(s,-8,4.6,3,IVORY);shagai(s,8,4.8,4,hex('#d8433f'),{rz:.25});shagai(s,1,14,-1,IVORY,{rz:-.35});return s});
+M.a_candle=find(s=>{for(let i=0;i<9;i++)s.e(-13+i*2,1+i*1.9,0,3.1,3.1,3.1,i%3?K.red:K.gold);s.e(4.6,18.4,0,2.7,2.7,2.7,K.black).e(6.4,20,0,1.9,1.9,1.9,K.lamp,{em:1});[[11,23,3.3],[17,25.4,2.7],[20,31,2.2]].forEach(([x,y,r],i)=>{s.e(x,y,0,r,r,r,HUE[[0,3,4][i]],{em:1});for(let k=0;k<4;k++)s.e(x-2.2-k*1.4,y-2-k*1.1,0,.7,.7,.7,K.lamp,{em:1})});return s});
+M.a_laser=find(s=>s.cap([-17,3,2],[-5,9.6,1],2.9,2.9,hex('#5a6488')).e(-9.6,9.8,2.2,1.6,1,1.4,K.red,{em:.7}).cap([-5,9.6,1],[-3.2,10.6,1],3,2.2,SILVER).cap([-2,11.2,1],[18,22.4,0],.85,.85,hex('#7dff5e'),{em:1}).e(18.6,22.8,0,3,3,3,hex('#c9ffb8'),{em:1}));
+const cd=(s,y,tilt,t=0,r=12)=>{for(let j=0;j<4;j++){const q=3.6+j*(r-3.6)/3.4;for(let i=0;i<34;i++){const a=i/34*TAU,g=Math.floor(((a/TAU*2+t+j*.04)%1)*12),c=g<6?HUE[g]:SILVER;s.e(cos(a)*q,y+sin(a)*q*sin(tilt),sin(a)*q*cos(tilt),1.8,.8+sin(tilt),1.8,c,{em:g<6?.5:.12})}}return s};
+M.a_disc=find(s=>cd(cd(s,4,.1,.3),16,1.15,0,11.4));
+M.bones={yaws:[0],n:6,scale:1.3,make:t=>shagai(new Clay(),0,6,0,IVORY,{rz:t*TAU,em:.18})};
+M.disc={yaws:[0],n:6,scale:1,make:t=>cd(new Clay(),5,.16,t)};
+M.mouse=still(()=>new Clay().e(0,5,0,8,4.4,5.4,hex('#eef2fa'),{em:.2}).e(3.4,8.4,0,3,1.6,.5,hex('#6d7694')).e(5,8.2,0,1.5,1.5,.9,K.red,{em:1}),1,[TAU/4,.62,0,-.62,-TAU/4,TAU/2]);
+
 /* ---------- New Year's Eve, open doors, and home ---------- */
 /* the drunk guys, dressed for the night: a paper hat and a sparkler */
 M.party={...M.zombie,make(t){const s=M.zombie.make(t),c=['#ff4d6d','#ffcf5a','#58c8ff'].map(hex),q=sin(t*TAU),x=s.cx+15,y=s.cy+3-q*3;
@@ -259,12 +292,29 @@ const sat=(c,c2,head)=>still(()=>{const s=new Clay();for(let i=0;i<5;i++)s.e(1.4
 M.sit0=sat(hex('#337a60'),hex('#28614d'),s=>s.e(1.4,46.4,0,6,6.6,6,hex('#efe8d8')));
 M.sit1=sat(hex('#4568ae'),hex('#38558f'),s=>s.e(2.4,49,0,5.1,3.6,5,K.red).e(2.4,53,0,1.7,1.7,1.7,K.bone));
 M.sit2=sat(hex('#c9932f'),hex('#a87a26'),s=>s.e(2.2,48.8,0,5.3,3.9,5.2,hex('#3a4258')));
+M.sit_four=sat(hex('#4b5578'),hex('#3b4463'),s=>s.e(1.4,46.4,0,6,6.6,6,hex('#6a769c')).e(1.6,38.6,0,5.6,2.2,6.4,K.amber,{em:.3}));
+M.sit_dog=still(()=>{const s=new Clay(),c=hex('#d8a86c'),d=hex('#7d5c3c');s.e(1,24,0,6,9,6.4,c).e(2,32.4,0,4.4,2,4.8,K.red).e(2.6,38,0,5,5,5.2,c);for(const k of[-1,1])s.e(2.4,43.4,k*3.4,1.5,3.4,1.5,d).e(3,18,k*4,5,2.4,2.4,c);return chair(s.cap([-5,19,2],[-9,28,5],1.5,1.1,d))},1.15,[-TAU/4]);
 M.chair=still(()=>chair(new Clay()),1.15,[-TAU/4]);
 
 UB.pieces(M,{Clay,still,hex});
 
+/* The decoy and its evolved form, and what else lies in the snow piles */
+M.snowman=still(()=>{const s=new Clay();s.e(0,9,0,11,9.6,10.4,SNOW).e(0,23,0,8,7.4,7.6,SNOW2).e(0,34.6,0,6.2,6,6,SNOW);
+ for(const k of[-1,1])s.e(4.6,36.2,k*2.4,1.2,1.4,1.2,K.black).cap([0,25,k*7],[3,31,k*15],.8,.6,K.wood).cap([2.2,29.6,k*13],[6,31.6,k*15],.6,.5,K.wood);
+ for(let i=0;i<3;i++)s.e(7.6,20+i*3.6,0,1,1,1,K.black);
+ return s.cap([5.6,34.4,0],[11.6,33.8,0],1.4,.4,hex('#ff8a3c'),{em:.3}).e(0,29.4,0,6.8,1.9,6.8,K.red).cap([4,28.6,3],[6.4,20.6,4.4],1.7,1.5,K.red).box(0,41.6,0,4.6,3.2,4.6,hex('#5a86c9')).box(0,44.9,0,5.2,.6,5.2,hex('#9cc0f0'))},1.15,[.62]);
+M.winterman=still(()=>{const s=new Clay(),c=hex('#2f62c4'),w=hex('#f2f6ff');s.cap([0,4,0],[0,30,0],12.4,7.4,c,{em:.12}).e(0,2.6,0,13.2,2.6,12.6,w).e(0,17,0,10.6,1.7,10.2,K.gold,{em:.3});
+ for(let i=0;i<6;i++)s.e(10.4-i*.75,5.4+i*4,0,1.7,2.3,1.9,w);
+ for(const k of[-1,1])s.cap([0,29,k*7],[7,21,k*12],3.4,2.9,c,{em:.12}).e(7.6,20.2,k*12.4,3.1,2.6,3.1,w);
+ s.e(0,39,0,6.2,6.2,6,K.skin).e(4.2,31.6,0,4.6,8.4,5.2,w).e(5.6,37.4,0,1.8,1.6,3.8,w);for(const k of[-1,1])s.e(5.4,40.8,k*2.3,.9,1,.9,K.black);
+ return s.e(0,44,0,7.2,2.1,7,w).e(-.6,48,0,5.8,4.4,5.6,c,{em:.12}).e(-1,52.4,0,2.1,2.1,2.1,w).cap([9,0,13],[9,50,13],1,1,hex('#c9dcff')).e(9,52.6,13,3.4,3.4,3.4,hex('#8fe3ff'),{em:1})},1.2,[.62]);
+M.wallet=still(()=>{const s=new Clay().box(0,6.4,0,10.4,6.4,2.2,hex('#7a4a2c')).box(0,6.4,2.3,9.2,5.2,.3,hex('#94603a')).box(7.4,6.6,2.8,3,1.9,.5,hex('#5c3720')).e(6.6,6.6,3.5,.9,.9,.5,K.gold,{em:.5});['#7fd39a','#8db6ff','#ff9fb0'].map(hex).forEach((c,i)=>s.box(-3+i*3,13.6+i*1.5,-.8+i*.6,7,3,.3,c,{em:.3,rz:.1-i*.12}));return s},1.15);
+M.cone=still(()=>{const s=new Clay().cap([0,0,0],[0,13,0],.9,5.4,hex('#d9a050'));for(let i=0;i<9;i++){const q=i*2.4,y=3+i*1.2;s.e(cos(q)*(y*.36+1),y,sin(q)*(y*.36+1),.8,.8,.8,hex('#a8742f'))}
+ for(let i=0;i<26;i++){const f=i/25,q=f*TAU*2.6,r=5.2*(1-f*.86);s.e(cos(q)*r,14.6+f*10.6,sin(q)*r,2.9-f*1.2,2.1,2.9-f*1.2,i%7===3?hex('#ff9fb8'):hex('#fff4e2'),{em:.22})}return s},1.15);
+M.bucket=still(()=>{const s=new Clay(),c=hex('#c9d3e2');for(let j=0;j<6;j++)for(let i=0;i<20;i++){const q=i/20*TAU,r=6+j*.62;s.e(cos(q)*r,1.4+j*2.3,sin(q)*r,1.5,1.6,1.5,j===4?hex('#4f8fe0'):c)}s.e(0,13,0,8.2,1.3,8.2,hex('#9fe0ff'),{em:.6});
+ for(let i=0;i<9;i++){const q=i*2.1;s.e(cos(q)*(3+i*.5),16+i*1.5,sin(q)*(3+i*.3),1.7-i*.1,1.9-i*.1,1.7-i*.1,i%2?hex('#e8f7ff'):hex('#a9dcff'),{em:.6})}return s},1.1);
 /* Bake everything. Returns name -> {n, yaws, frames:[yaw][frame]} */
 const out={};
 for(const k in M){const m=M[k];out[k]={n:m.n,yaws:m.yaws,scale:m.scale,frames:m.yaws.map(y=>Array.from({length:m.n},(_,i)=>bake(m.make(i/m.n),y,m.scale)))}}
-return{SIZE,A,N,TPU,sheet:out,hash,used:()=>ay+rowH};
+return{SIZE,A,N,TPU,sheet:out,hash,used:()=>Math.max(...sky)};
 })();

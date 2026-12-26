@@ -84,7 +84,7 @@ function draw(){
  /* the case, then the chairs in front of everything */
  const pcY=wide?17:Math.min(17,Q-base-seatY-4),pcX=Math.round(pcY*1.1);if(pcY>10)tower(wide?mx+sw+2:(C-pcX)>>1,wide?base-1-pcY:base,pcX,pcY);
  for(let i=0;i<C;i++)put(i,floor,(i*7+3)%5?'_':' ','#3a4363',.8);
- const gap=Math.min(30,Math.floor((C-2)/3));[['sit1',o.out[0]],['sit0',0],['sit2',o.out[1]]].forEach(([n,out],i)=>{const x=C/2+(i-1)*gap-seatX/2,y=floor-seatY+1;if(!out)sprite(n,x,y,seatX,seatY,0,lit,blue);else{const k=Math.round(seatY*.62);sprite('chair',C/2+(i-1)*gap-Math.round(k*1.3)/2,floor-k+1,Math.round(k*1.3),k,0,lit*.8,blue)}});
+ const gap=Math.min(30,Math.floor((C-2)/3));[[o.seats[0],o.out[0]],[o.seats[1],0],[o.seats[2],o.out[1]]].forEach(([n,out],i)=>{const x=C/2+(i-1)*gap-seatX/2,y=floor-seatY+1;if(!out)sprite(n,x,y,seatX,seatY,0,lit,blue);else{const k=Math.round(seatY*.62);sprite('chair',C/2+(i-1)*gap-Math.round(k*1.3)/2,floor-k+1,Math.round(k*1.3),k,0,lit*.8,blue)}});
  /* the caption, on two lines when it has to be */
  const words=st.cap.split(' '),rows=[''];for(const w of words)if((rows[rows.length-1]+' '+w).trim().length>C-4)rows.push(w);else rows[rows.length-1]=(rows[rows.length-1]+' '+w).trim();rows.forEach((s,i)=>mid(C/2,Q-3+i+(rows.length<2?.5:0),s,'#e8ebf5'));
  g.globalAlpha=1;g.fillStyle='#070a14';g.fillRect(-cw,-ch,W+cw*2,H+ch*2);
@@ -93,7 +93,7 @@ function draw(){
  const fade=Math.max(1-t/.6,0);if(fade){g.globalAlpha=fade;g.fillStyle='#070a14';g.fillRect(-cw,-ch,W+cw*2,H+ch*2)}g.globalAlpha=1}
 let shown=0;
 return{
- /* w: {out:[Monitor, Keyboard] left outside, dents, eve, year, kills, four, T, play, done} */
+ /* w: {seats: the three figures, from the left: Monitor, you, Keyboard, out:[Monitor, Keyboard] left outside, dents, eve, year, kills, four, T, play, done} */
  play(w){o=w;t=0;shown=-1;st={cap:'',screen:0,keys:0,power:0,fans:0,bios:0,lines:[],load:0,hello:0,four:0};cv=$('room');g=cv.getContext('2d');W=0;todo=plan();$('home').hidden=false;$('skip').textContent=o.T('Skip');fit()},
  step(dt){if(!o)return;t+=dt;while(todo.length&&todo[0].at<=t){const e=todo.shift();if(e.cap!==undefined&&e.cap!==st.cap){st.cap=e.cap;$('told').textContent=e.cap}if(e.fx)e.fx()}if(t>due){this.end();return}if(t-shown>.045){shown=t;fit();draw()}},
  /* presses meant for the walk do not count */

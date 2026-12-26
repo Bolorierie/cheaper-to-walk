@@ -9,6 +9,9 @@
    Shapes and colours checked against photos and Street View: Computer
    Land, the striped building beside it, Peace Mall, State Department
    Store, Gandan, Bichil arch, the blue shop, the panel blocks and the towers.
+   From photos of the real places: the Government Palace, Sukhbaatar, the Opera,
+   Central Tower, Blue Sky, Choijin Lama, the Post Office, the Stock Exchange,
+   Gandan's gate, Enebish, the Beatles. The maternity centre is really there; how it looks is invented.
    From the player's own photo: blockwhite, blockbrick, pavilion.
    Invented: slide, kiosk, bus stop, traffic light.
    ------------------------------------------------------------------ */
@@ -21,7 +24,8 @@ const C=H({snow:'#e9eff9',white:'#d9dce4',pale:'#b9bfcc',grey:'#8b93a5',dark:'#2
 /* 5x5 letters for signs, one string of 25 dots each */
 const F={S:'0111110000011100000111110','1':'0010001100001000010001110','2':'1111000001011101000011111','9':'0111010001011110000101110','0':'0111010001100011000101110','4':'1001010010111110001000010','Н':'1000110001111111000110001','С':'0111110000100001000001111',A:'0111010001111111000110001',C:'0111110000100001000001111',D:'1111010001100011000111110',E:'1111110000111101000011111',L:'1000010000100001000011111',M:'1000111011101011000110001',N:'1000111001101011001110001',O:'0111010001100011000101110',
  P:'1111010001111101000010000',R:'1111010001111101001010001',T:'1111100100001000010000100',U:'1000110001100011000101110',
- 'И':'1000110011101011100110001','Х':'1000101010001000101010001','Д':'0111001010010101111110001','Э':'1111000001011110000111110','Л':'0111101001010010100111001','Г':'1111110000100001000010000','Ү':'1000101010001000010000100','Р':'1111010001111101000010000','Т':'1111100100001000010000100','Ц':'1001010010100101111100001'};
+ 'И':'1000110011101011100110001','Х':'1000101010001000101010001','Д':'0111001010010101111110001','Э':'1111000001011110000111110','Л':'0111101001010010100111001','Г':'1111110000100001000010000','Ү':'1000101010001000010000100','Р':'1111010001111101000010000','Т':'1111100100001000010000100','Ц':'1001010010100101111100001',
+ W:'1000110001101011101110001','М':'1000111011101011000110001','О':'0111010001100011000101110','А':'0111010001111111000110001','Ө':'0111010001111111000101110','Ш':'1010110101101011010111111','У':'1000101010001000100010000','Й':'0010010011101011100110001','Б':'1111110000111101000111110','Ж':'1010101110001000111010101',B:'1111010001111101000111110'};
 const sign=(s,word,x,y,z,px,c,em=.9)=>{const py=px*1.25,X=x-(word.length*6-1)*px/2+px/2;
  [...word].forEach((l,n)=>{const b=F[l];if(!b)return;for(let r=0;r<5;r++)for(let i=0;i<5;i++){if(b[r*5+i]!=='1')continue;let e=i;while(e<4&&b[r*5+e+1]==='1')e++;
   s.box(X+(n*6+(i+e)/2)*px,y+(2-r)*py,z,px*(e-i+1)/2,py/2,.8,c,{em});i=e}})};
@@ -136,6 +140,124 @@ M.arch=still(()=>{const s=new Clay(),d=32,R=27,top=28;
  return s.box(0,top-1,-5,9,.7,2.4,C.warm,{em:1})},1.12,[0]);
 /* the white barrier down the middle of the road; it runs towards the viewer, so put one behind another */
 M.barrier=still(()=>{const s=new Clay();for(let i=0;i<4;i++){const z=-14+i*9;post(s,0,0,13,z,.6,C.white);for(let a=0;a<=6;a++){const q=Math.PI*a/6;s.e(0,12+sin(q)*3.4,z+4.5-cos(q)*4.5,.8,.8,.9,C.white)}}s.box(0,4,1,.5,.5,18,C.white).box(0,1,-15,5,1,2,C.dark).box(0,8,-15,1.4,3.4,.8,C.amber,{em:.4});return s},1.05,[0]);
+
+/* ---------- the square on New Year's Eve, and what stands around it ---------- */
+const Q=H({stone:'#d8d2c2',stone2:'#bdb6a6',step:'#a7a9b2',slate:'#434a5c',slate2:'#566078',curtain:'#2f5f9e',curtain2:'#4d8ccc',bronze:'#5f6a5c',bronze2:'#77836f',brown:'#7d6448',brown2:'#98795a',rock:'#b99f86',rock2:'#a58a72',rock3:'#cdb59b',
+ coral:'#c95f43',coral2:'#b5523a',post:'#e0c27e',post2:'#cfae69',rose:'#b8505a',tower:'#39435a',band:'#aeb7c8',sail:'#2f78c2',sail2:'#57a6e6',brickgrey:'#8d919c',jade:'#4f9a72',jade2:'#3b7f5e',fir:'#1f6a4a',fir2:'#2c8058',apple:'#b5433a',apple2:'#a03a33',hosp:'#e9e4d6'});
+/* a column with a foot and a head */
+const column=(s,x,y0,y1,z,r,c,o)=>s.box(x,(y0+y1)/2,z,r,(y1-y0)/2,r,c,o).box(x,y0+1.2,z,r+1,1.2,r+1,c,o).box(x,y1-1.2,z,r+1.1,1.2,r+1.1,c,o);
+/* a low dark roof in steps, with snow lying on it */
+const cap3=(s,x,y,z,hx,hz,n,c=Q.slate,c2=Q.slate2)=>{for(let i=0;i<n;i++){const k=1-i/n*.62;s.box(x,y+i*3.1,z,hx*k,1.7,hz*k,i%2?c2:c)}for(let i=0;i<5;i++)s.e(x+(hash(i,hx,41)-.5)*hx*1.3,y+2+hash(i,hx,42)*n*1.6,z+hz*(.75-hash(i,hx,42)*.5),6,1.3,3,C.snow)};
+/* the Government Palace, in three pieces: the middle with Chinggis under the great porch, and two wings */
+M.palacemid=still(()=>{const s=new Clay(),L={em:.10};
+ for(let i=0;i<4;i++)s.box(-60+i*40,5,-20,20.1,5,20,Q.stone2);for(let i=0;i<6;i++)s.box(0,8.6-i*1.7,3+i*4,30+i*1.6,.9,2.4,i%2?Q.step:C.pale);                      // the great steps
+ for(let i=0;i<4;i++)s.box(-60+i*40,38,-30,20.1,30,8,i===0||i===3?Q.curtain:C.dark);for(let i=0;i<9;i++)for(let j=0;j<5;j++){const x=-74+i*18.5;if(Math.abs(x)>32)s.box(x,17+j*10.6,-21.6,8,4.4,.5,hash(i,j,91)<.4?C.warm:Q.curtain2,{em:hash(i,j,91)<.4?.6:.22})}
+ for(let i=0;i<4;i++)s.box(-60+i*40,71,-18,20.1,5,20,Q.stone,L);s.box(0,79,-14,46,5,22,Q.stone,L).box(0,85,-14,49,1.4,24,Q.stone2,L);
+ for(const x of[-76,-63,-50,-37,37,50,63,76])column(s,x,10,67,-1,2.5,Q.stone,{em:.16});for(const x of[-31,31])column(s,x,10,76,4,3.2,Q.stone,{em:.2});
+ cap3(s,0,87.6,-14,44,20,6);s.box(0,108,-14,12,3,8,Q.slate2).cap([0,111,-14],[0,130,-14],.7,.5,C.iron);for(const[k,c]of[[0,C.red],[1,C.blue],[2,C.red]])s.box(3.4+k*4.4,126,-14,2.3,3,.5,c,{em:.3});
+ snow(s,-56,76,-18,22,17,31);snow(s,56,76,-18,22,17,33);
+ /* Chinggis Khaan, sitting */
+ const b={em:.2};s.box(0,15,-5,20,5,11,Q.stone2).box(0,31,-15,16,14,2,C.maroon,{em:.08}).box(0,46,-15,17.4,1.5,2.6,C.gold,{em:.3});for(const k of[-1,1])s.box(k*14.6,25,-4,2.4,6.4,9,C.maroon,{em:.08}).box(k*14.6,32,-4,3,1.1,9.6,C.gold,{em:.25});
+ s.e(0,23.6,-1,11,6,9,Q.brown2,b);for(const k of[-1,1])s.cap([k*4.6,24.6,4],[k*6,20.6,10],4.2,3.8,Q.brown2,b).cap([k*6,20,10],[k*6.2,12.4,12],3.4,3,Q.brown,b).e(k*6.4,11.6,14,3.6,1.8,4.4,Q.brown,b).cap([k*9,37,-5],[k*13,33,2],3.4,2.9,Q.brown2,b);
+ return s.e(0,33,-4,9.6,9.4,6.6,Q.brown2,b).box(0,27.4,2.4,8.4,1.3,1.2,C.gold,{em:.35}).e(0,45,-3,4.9,5.4,5,hex('#c9a985'),b).e(0,41,1.4,2.4,3.4,1.4,Q.brown,b).e(0,49.4,-3.4,6.4,2.2,6.4,Q.brown,b).e(0,52,-3.4,3.8,2.8,3.8,Q.brown2,b).box(0,71,3,24,.9,.8,C.warm,{em:.95})},1);
+const palaceWing=k=>still(()=>{const s=new Clay(),X=x=>k*x,L={em:.10};                       // k: which side; the glass is next to the middle
+ for(const x of[-62,-22,22,62])s.box(X(x),5,-20,x===-22||x===22?20:20.1,5,20,Q.stone2);
+ for(const x of[0,17,35,53,70])s.box(X(x),36,-16,9.4,26,8,Q.curtain);for(let i=-3;i<8;i++)for(let j=0;j<5;j++){const q=hash(i+3,j,93+k);s.box(X(20+i*8.2),15+j*10.4,-7.6,3.5,4.6,.5,q<.3?C.warm:q<.7?Q.curtain2:Q.curtain,{em:q<.3?.55:.26})}
+ for(const x of[14,48,68])s.box(X(x),65,-17,17.2,4,18,Q.stone,L);snow(s,X(44),69,-18,37,16,35);
+ for(const x of[-62,-28])s.box(X(x),38,-24,17.1,29,8,C.dark);for(let i=0;i<5;i++)for(let j=0;j<4;j++)s.box(X(-72+i*13.6),18+j*13,-15.6,4.4,4.8,.5,hash(i,j,95+k)<.5?C.warm:Q.curtain2,{em:hash(i,j,95+k)<.5?.6:.2});
+ for(let i=0;i<6;i++)column(s,X(-79+i*13.4),10,67,2,2.6,Q.stone,{em:.17});s.box(X(-62),71,-16,18.6,5,21,Q.stone,L).box(X(-27),71,-16,18,5,21,Q.stone,L).box(X(-45),77,-16,38,1.4,23,Q.stone2,L);
+ cap3(s,X(-45),79.6,-16,34,19,5);return s},1);
+M.palacewest=palaceWing(1);M.palaceeast=palaceWing(-1);
+/* Damdin Sukhbaatar on his horse, on the big rock */
+M.sukhbaatar=still(()=>{const s=new Clay(),b={em:.07};for(const[y,h,w]of[[2,2,50],[6,2,42],[10,2,35]])s.box(-w/2,y,0,w/2+.1,h,w*.62,y===6?Q.stone2:Q.step).box(w/2,y,0,w/2+.1,h,w*.62,y===6?Q.stone2:Q.step);
+ [[0,20,0,27,9,17,Q.rock],[-7,30,-1,19,8,14,Q.rock2],[9,31,0,17,8.6,14,Q.rock],[0,41,-1,21,7,13,Q.rock3],[-10,45,-1,11,5,10,Q.rock],[11,46,-1,11,5,10,Q.rock3]].forEach(([x,y,z,a,h,c,k])=>s.box(x,y,z,a,h,c,k));
+ for(let i=0;i<7;i++)s.e(-24+i*8,14+hash(i,51)*3,14,6,3.4,5,i%2?Q.rock:Q.rock2);s.box(0,30,14.6,12.4,7,.8,C.dark);for(let i=0;i<4;i++)s.box(0,34-i*2.7,15.6,9.4-(i===3?3:0),.55,.3,C.gold,{em:.3});snow(s,0,49.4,3,17,6,52);
+ /* the horse goes up on its back legs */
+ const h=hex('#56604f'),h2=hex('#6b7762'),m=hex('#a8a488'),m2=hex('#8d8b72'),g={em:.13};
+ s.e(-8,66,0,10.4,9,7,h,g).e(2,71.6,0,11.6,7.8,6.6,h2,{...g,rz:.5}).e(11,78.4,0,8.6,8.4,6.4,h2,{...g,rz:.7});
+ s.cap([14,83,0],[22,98,0],5.6,3.9,h2,g).e(27.4,99.6,0,7.2,3.3,3,h2,{...g,rz:-.5}).e(32.4,96.4,0,2.6,2.2,2.2,h,g).e(20.6,103.4,-1.8,1,2.6,1,h,g).e(20.6,103.4,1.8,1,2.6,1,h,g);for(let i=0;i<7;i++)s.e(9+i*1.9,84.6+i*2.9,0,2.2,3.2,1.5,h,g);
+ for(const k of[-1,1])s.cap([15,76,k*4],[28,80+k*3,k*4.6],3.2,2.4,h,g).cap([28,80+k*3,k*4.6],[29,69+k*3,k*4.6],2.1,1.7,h,g).e(29.6,67+k*3,k*4.6,2.2,1.5,1.9,C.black).cap([-11,62,k*4.6],[-3,56,k*5],4,2.8,h,g).cap([-3,56,k*5],[-9,49.6,k*5],2.5,2,h,g).e(-8,49.6,k*5,2.6,1.5,2,C.black);
+ for(let i=0;i<9;i++)s.e(-17-i*2.1,70-i*2.2-i*i*.12,0,2.7,2.7,2,h,g);
+ s.e(-3,78.6,0,6.4,3,7.6,C.maroon,{em:.06});for(const k of[-1,1])s.cap([-1,80,k*7.4],[5,72,k*8.6],3.2,2.6,m,g).cap([5,72,k*8.6],[2,64,k*8.8],2.5,2.1,m2,g).e(4,62.6,k*8.8,3.4,1.6,1.9,C.black);
+ s.e(-3,87.6,0,5.4,9.4,6.2,m,g).box(-3,82,0,5.6,1.1,6.4,C.gold,{em:.3}).cap([-1,92,6],[8,86,5],2.6,2.2,m,g).cap([-3,93,-5.6],[4,103,-7],2.8,2.4,m,g).cap([4,103,-7],[11,114,-7],2.4,1.9,m,g).e(12,116.4,-7,2.1,2.4,2,hex('#cbb898'),g);
+ s.e(-2,101.4,0,4.4,5,4.4,hex('#cbb898'),g).e(-2.4,105.6,0,6,2.1,6,m2,g).e(-2.4,108.4,0,3.6,3,3.6,m2,g).e(-2.4,112,0,1.4,2.4,1.4,C.red,{em:.3});
+ for(const x of[-46,-26,26,46])s.box(x,7,29,2.6,7,2.6,Q.stone2).e(x,17,29,3.6,4,3.4,Q.rock3).e(x,20.6,30.4,2.4,2.4,2.4,Q.rock3);for(const[a,e]of[[-46,-26],[26,46]])for(let i=1;i<6;i++)s.e(a+(e-a)*i/6,12-Math.sin(i/6*Math.PI)*3,29,1.3,.9,.9,C.iron);return s},1);
+/* the New Year tree; the game makes the lamps on it blink */
+M.newyeartree=still(()=>{const s=new Clay(),col=[C.red,C.gold,C.cool,hex('#ff7ad1'),C.lampgreen];s.cap([0,0,0],[0,12,0],5,4.6,C.wood);s.box(0,3,17,40,3,1,C.white).box(0,6.8,17,40,.8,1.6,C.red,{em:.3});
+ for(let j=0;j<15;j++){const f=j/14,r=37*(1-f*.94),y=13+f*112;for(let i=0;i<4;i++)s.e(sin(i*1.57+j*.7)*r*.3,y+i%2,cos(i*1.57+j*.7)*r*.3,r*.80,5.4,r*.80,(i+j)%2?Q.fir:Q.fir2);
+  const n=Math.max(3,Math.round(r*.62));for(let i=0;i<n;i++){const a=-1.45+2.9*(i+.5*(j%2)+.25)/n;s.e(sin(a)*r*1.06,y-1,cos(a)*r*1.06,1.7,1.7,1.7,col[(i*2+j*3)%5],{em:.95})}
+  if(j%3===1)for(let i=0;i<n*2;i++){const a=-1.5+3*i/(n*2-1);s.e(sin(a)*r*1.05,y+3-Math.cos(a*3)*1.4,cos(a)*r*1.05,2,.8,.8,C.gold,{em:.55})}
+  if(j%2)s.e((hash(j,61)-.5)*r,y+3.6,r*.7,r*.34,1.4,3.4,C.snow)}
+ for(let i=0;i<5;i++){const a=i/5*TAU+Math.PI/2;s.cap([0,133,0],[cos(a)*8.4,133+sin(a)*8.4,0],2.3,.9,C.red,{em:1})}s.e(0,133,1.4,3,3,1.6,C.warm,{em:1});
+ for(let i=0;i<6;i++){const x=-30+i*12;s.box(x,9,22,4.4,3.6,3.6,[C.red,C.blue,C.gold,C.green][i%4]).box(x,9,25.8,.8,3.7,.3,C.white).box(x,13,22,4.5,.5,.9,C.white)}return s},1);
+/* the Opera: coral walls, white columns, a round arch under the gable */
+M.opera=still(()=>{const s=new Clay();for(let i=0;i<4;i++)s.box(-94.5+i*63,2.4-i%2*.01,-4,31.6,2.4,26,Q.step);for(let i=0;i<4;i++)s.box(-90+i*60,38,-34,30.1,33,20,i%2?Q.coral:Q.coral2);
+ for(let i=0;i<9;i++){const x=-96+i*24;if(i>2&&i<6)continue;s.box(x,30,-13.4,6,12,.5,C.white).box(x,30,-12.8,4.6,10.6,.5,hash(i,97)<.6?C.warm:C.glass,{em:hash(i,97)<.6?.6:0}).box(x,55,-13.4,5,5,.5,C.white).box(x,55,-12.8,3.8,3.8,.5,C.warm,{em:.4})}
+ for(const x of[-20,0,20]){s.box(x,16,-13.2,6.4,11.4,.6,C.white).box(x,15.4,-12.6,5,10.4,.6,C.maroon,{em:.1}).box(x,46,-13.2,6.6,14,.6,C.white);for(let j=0;j<3;j++)s.box(x,38+j*8,-12.6,5.2,3.4,.5,C.warm,{em:.62});s.e(x,60,-13,6.4,5,.8,C.white).e(x,59.6,-12.4,5,4,.8,C.warm,{em:.5})}
+ for(const x of[-112,-100,-76,-64,-42,-32,32,42,64,76,100,112])column(s,x,4.8,68,8,3,C.snow,{em:.12});
+ for(let i=0;i<4;i++)s.box(-90+i*60,72,-12,30.1,4,24,C.white,{em:.06});
+ for(let i=0;i<11;i++){const y=77+i*2.9,h=119*(1-(i+1)/12.2);for(const k of[-1,1])if(h>33||i>7)s.box(k*(h/2+(i>7?0:16)),y,-12,(i>7?h/2:h/2-16)+.2,1.5,22,Q.coral);for(const k of[-1,1])s.box(k*(h+4),y,-10,8,1.6,24,C.white,{em:.05})}
+ for(let i=0;i<=16;i++){const a=Math.PI*i/16;s.e(cos(a)*32,72+sin(a)*27,8,3,3,4,C.snow,{em:.1})}for(let i=0;i<6;i++){const y=74+i*4,w=31*Math.sqrt(Math.max(0,1-(i*4/27)**2));s.box(0,y,-8,w,2.1,3,Q.rose,{em:.1})}
+ s.e(0,83,-3,5,4.6,2,C.gold,{em:.45});for(let i=0;i<9;i++)s.e(-104+i*26,80+(1-Math.abs(i-4)/4.4)*32,-4,13,1.8,8,C.snow);return s.e(0,113,6,4,3.4,3,C.white,{em:.1})},1);
+/* Central Tower: dark glass with pale bands, a lower part on its left */
+M.centraltower=still(()=>{const s=new Clay(),bands=(x,hx,y0,n,z,d,seed)=>{for(let j=0;j<n;j++){const y=y0+j*9.4;s.box(x-hx/2,y,z-d/2,hx/2+.1,4.8,d/2,Q.tower).box(x+hx/2,y,z-d/2,hx/2+.1,4.8,d/2,Q.tower).box(x,y+4,z+.3,hx+.5,.9,.6,Q.band);
+   const m=Math.round(hx/4);for(let i=0;i<m;i++){const q=hash(i,j,seed);if(q<.42)s.box(x-hx+hx*2*(i+.5)/m,y-.6,z+.3,hx/m-.5,2.9,.5,q<.22?C.warm:C.cool,{em:.6})}}};
+ bands(14,31,22,18,0,34,101);bands(-34,19,22,11,4,30,103);s.box(-34,11,-12,22,11,18,Q.tower).box(16,11,-14,34,11,18,Q.tower);for(let i=0;i<9;i++)s.box(-48+i*12,10,6.2,5,8,.6,i%3===1?C.warm:C.cool,{em:.6});s.box(0,20.4,8,55,1.6,4,Q.band);
+ s.box(14,188.6,-17,32,1.6,18,Q.band).box(14,193,-18,20,4,12,Q.tower);snow(s,14,196.4,-18,19,11,71);snow(s,-34,124.4,-11,18,14,72);s.cap([24,196,-18],[24,214,-18],.8,.5,C.iron).e(24,215,-18,1.3,1.3,1.3,C.red,{em:1});
+ sign(s,'CENTRAL TOWER',14,178,2,.74,C.snow,1);return s},1);
+/* the Blue Sky Tower: a blue sail, straight on one side and curved on the other */
+M.bluesky=still(()=>{const s=new Clay(),T0=196;for(let i=0;i<3;i++)s.box(-34+i*30,9,-13,15.1,9,17,C.white).box(-34+i*30,8,4.4,13,6.4,.6,i===1?C.warm:C.cool,{em:.6});s.box(-4,19,-13,47,1.5,18.6,C.pale);snow(s,-32,20.4,-10,18,14,75);
+ for(let j=0;j<27;j++){const f=(j+.5)/27,y=20+f*(T0-20),w=74*Math.sqrt(1-Math.pow(f*.985,2.3)),x1=36,x0=x1-w,z=-2-5*f*f,d=26*(1-f*.45);s.box((x0*3+x1)/4,y,z-d/2,w/4+.1,3.4,d/2,j%2?Q.sail:Q.sail2,{em:.10}).box((x0+x1*3)/4,y,z-d/2,w/4+.1,3.4,d/2,j%2?Q.sail:Q.sail2,{em:.10}).box((x0+x1)/2,y+3,z+.2,w/2,.42,.5,C.cool,{em:.12});
+  const n=Math.floor(w/8);for(let i=0;i<n;i++){const q=hash(i,j,107);if(q<.27)s.box(x1-5-i*8,y,z+.4,3.2,2.3,.5,q<.15?C.warm:C.cool,{em:.66})}s.e(x0,y,z,1.5,3.6,2,C.snow,{em:.3})}
+ for(const x of[36.6])for(let i=0;i<9;i++)s.box(x,30+i*20,-7,1,10.2,5,C.snow,{em:.18});s.e(34,T0+3,-8,2,2,2,C.red,{em:1});return s},1);
+/* Choijin Lama Temple: grey brick below, a small upper floor, green roofs that turn up at the corners */
+const pagoda=(s,y,hx,hz,cz,n=6)=>{s.box(0,y-1.8,cz,hx-3,1.5,hz-3,C.red).box(0,y-4.4,cz,hx-6,1.4,hz-6,C.gold,{em:.16});for(let i=0;i<n;i++){const k=1-.56*Math.pow(i/(n-1),.62);s.box(0,y+i*2.3,cz,hx*k,1.35,hz*k,i%2?Q.jade:Q.jade2,{em:.06})}
+ for(const a of[-1,1])for(const b of[-1,1])s.cap([a*hx*.9,y+.4,cz+b*hz*.9],[a*(hx+7),y+8,cz+b*(hz+6)],2,.9,Q.jade,{em:.08}).e(a*(hx+7.4),y+9,cz+b*(hz+6),1.2,1.4,1.2,C.gold,{em:.3});
+ s.box(0,y+n*2.3+.6,cz,hx*.42,1.6,1.8,Q.jade2);for(const a of[-1,1])s.e(a*hx*.42,y+n*2.3+3,cz,2,2.8,1.6,Q.jade2);for(let i=0;i<5;i++)s.e((hash(i,y,3)-.5)*hx*1.5,y+2+hash(i,y,2)*4,cz+hz*(.9-hash(i,y,2)*.3),6,1.2,2.8,C.snow)};
+M.choijin=still(()=>{const s=new Clay(),z=-24;s.box(-22,3,z,24,3,29,Q.step).box(22,3,z,24,3,29,Q.step);for(let j=0;j<7;j++)s.box(-19,9+j*4.6,z,19.1,2.4,21,j%2?Q.brickgrey:C.grey).box(19,9+j*4.6,z,19.1,2.4,21,j%2?Q.brickgrey:C.grey);
+ s.box(0,17,-2,9,13,1.4,C.red).box(0,15,-.4,6.4,11,.8,C.maroon).box(0,15,.6,.6,11,.4,C.gold,{em:.4});for(const k of[-1,1]){s.box(k*24,20,-2.6,6.4,6.4,.8,C.red).box(k*24,20,-1.8,5,5,.6,C.warm,{em:.6}).box(k*24,20,-1.1,.6,5,.3,C.red).box(k*24,20,-1.1,5,.6,.3,C.red);post(s,k*13,6,39,3,1.5,C.red);post(s,k*36,6,39,2,1.5,C.red)}
+ s.box(0,32,3,14,2.2,1.4,C.blue,{em:.12}).box(0,32,4.6,9,1.2,.3,C.gold,{em:.5});pagoda(s,43,50,33,z);
+ s.box(0,62,z,20,8,13,C.ochre,{em:.12});for(const x of[-12,0,12])s.box(x,62,z+13.4,3.4,4.6,.6,C.warm,{em:.6}).box(x,62,z+13.9,.5,4.6,.3,C.red);for(const k of[-1,1])post(s,k*19,54,70,z+14,1.2,C.red);pagoda(s,73,31,23,z,6);
+ s.e(0,92,z,2.6,3.2,2.6,C.gold,{em:.5});for(const k of[-1,1])s.box(k*46,6,8,4,6,4,Q.brickgrey).e(k*46,15,8,4,4.4,4,C.pale).e(k*46,20,9.4,2.8,2.8,2.8,C.pale);return s},1);
+/* the Central Post Office: long and yellow, red letters on the roof, the clock tower on its corner */
+M.postoffice=still(()=>{const s=new Clay();for(let i=0;i<6;i++)s.box(-137+i*46,27,-24,23.1,27,24,i%2?Q.post:Q.post2);for(let i=0;i<6;i++)s.box(-137+i*46,5,-23.4,23.1,5,24,C.grey).box(-137+i*46,55,-23,23.6,1.6,25,C.white);snow(s,-24,56.6,-26,134,18,81);
+ windows(s,{x0:-150,x1:102,nx:19,y0:19,dy:12.6,ny:3,w:4,h:4.4,seed:83,lit:.36,frame:C.white});for(let i=0;i<19;i++)if(i%4!==2)s.box(-150+i*14,6,.9,4.6,4.4,.5,C.cool,{em:.45});else s.box(-150+i*14,6.6,1,5.6,6.2,.6,C.warm,{em:.7});
+ s.box(-24,60,-6,100,.7,.7,C.iron);sign(s,'МОНГОЛ ШУУДАН',-24,66.5,-4,2.5,C.red,.95);
+ s.box(136,45,-19,22,45,20,Q.post).box(136,91,-19,24,1.8,22,C.white).box(136,99,-19,17,7,15,Q.post2).box(136,107,-19,19,1.6,17,C.white);for(let j=0;j<4;j++)s.box(136,18+j*12.6,1.6,4.4,4.4,.5,C.white).box(136,18+j*12.6,2.2,3.4,3.4,.5,hash(j,85)<.6?C.warm:C.glass,{em:hash(j,85)<.6?.6:0});
+ s.e(136,77,1.6,9,9,1.4,C.white).e(136,77,2.6,7.4,7.4,1.2,C.snow,{em:.5}).box(136,80,4,.7,3.6,.3,C.black).box(134.6,78.4,4,2,.7,.3,C.black,{rz:.6});snow(s,136,108.4,-19,17,14,86);
+ for(const[x,z]of[[-7,-6],[7,-6],[-7,6],[7,6]])s.cap([136+x,108,-19+z],[136+x*.2,138,-19+z*.2],.9,.6,C.iron);for(const y of[114,121,128])s.box(136,y,-19,7-(y-108)*.17,.5,6-(y-108)*.14,C.iron);return s.cap([136,136,-19],[136,146,-19],.6,.4,C.iron).e(136,147,-19,1.4,1.4,1.4,C.red,{em:1})},1);
+/* the Stock Exchange: rose walls, a white porch, red letters on top */
+M.exchange=still(()=>{const s=new Clay();for(const k of[-1,1])s.box(k*36,33,-24,36.1,33,22,Q.rose).box(k*36,3,-20,38,3,24,Q.step).box(k*36,69,-22,38,3,25,C.white,{em:.06});
+ for(const x of[-58,58])for(let j=0;j<2;j++)s.box(x,22+j*25,-1.6,7,8.4,.6,C.white).box(x,22+j*25,-1,5.4,7,.6,hash(x|0,j,87)<.7?C.warm:C.glass,{em:hash(x|0,j,87)<.7?.6:0});for(const x of[-71,-44,44,71])s.box(x,36,-.6,3,30,1.6,C.white,{em:.08});
+ s.box(0,34,-1.6,34,29,.8,C.dark);for(const x of[-22,0,22])s.box(x,19,-.6,6.4,12,.6,x?C.warm:C.maroon,{em:x?.55:.1}).box(x,48,-.6,6,9,.6,C.warm,{em:.5});for(const x of[-33,-11,11,33])column(s,x,6,65,4,3.2,C.snow,{em:.12});
+ snow(s,0,72,-24,70,20,88);sign(s,'ХӨРӨНГИЙН БИРЖ',0,80,-2,1.62,C.red,.95);return s},1);
+/* the gate at the bottom of Gandan's street: you walk through the middle */
+M.gandangate=still(()=>{const s=new Clay();for(const x of[-25,25])post(s,x,0,62,0,3,C.red).box(x,3,0,5,3,5,C.pale).cap([x,0,12],[x,40,1],1.8,1.6,C.red);for(const x of[-62,62])post(s,x,0,44,0,2.6,C.red).box(x,3,0,4.4,3,4.4,C.pale).cap([x,0,10],[x,28,1],1.6,1.4,C.red);
+ const deck=(x,y,hx)=>{s.box(x,y,0,hx,4.6,4.4,C.maroon);for(let i=0;i<Math.round(hx/5);i++)s.box(x-hx+5+i*10,y,4.8,3.9,3.2,.5,i%2?C.blue:C.lampgreen,{em:.12}).box(x-hx+5+i*10,y,5.4,1.6,1.4,.4,C.gold,{em:.35});s.box(x,y+5.4,0,hx+1,1,5.4,C.gold,{em:.2}).box(x,y-5.4,0,hx+1,1,5,C.gold,{em:.2})};
+ const tile=(x,y,hx)=>{for(let i=0;i<5;i++){const k=1-.34*i/4;s.box(x,y+i*2.4,0,hx*k,1.4,15*(1-i*.17),i%2?Q.jade:Q.jade2,{em:.08})}for(const a of[-1,1])for(const b of[-1,1])s.cap([x+a*hx*.92,y,b*13],[x+a*(hx+6),y+7,b*16],1.9,.9,Q.jade,{em:.1});for(let i=0;i<4;i++)s.e(x+(hash(i,x,y)-.5)*hx*1.5,y+3+i%2*3,9-i,6,1.3,3,C.snow);s.box(x,y+12.4,0,hx*.5,1.3,1.5,Q.jade2)};
+ for(const x of[-44,44]){deck(x,45,22);tile(x,53,27)}deck(0,64,30);s.box(0,54,1,20,4,1.4,C.gold,{em:.3}).box(0,54,2.6,17,2.6,.3,C.maroon);tile(0,73,39);for(let i=0;i<5;i++)s.e(-20+i*10,87,0,1.8,2.2,1.4,i===2?C.gold:Q.jade2,{em:i===2?.4:0});
+ for(const k of[-1,1])s.box(k*84,14,-1,20,14,3.4,C.white).box(k*84,29.4,-1,21,1.6,5,Q.jade2).e(k*80,31.6,1,11,1.4,3.4,C.snow);return s},1);
+/* Enebish, who stands beside the road between Gandan and the fourth khoroolol */
+M.enebish=still(()=>{const s=new Clay(),b={em:.05};for(let i=0;i<3;i++)s.e(0,1.6+i*2.6,0,34-i*8,1.8,22-i*5,i%2?Q.stone2:Q.step);s.box(0,30,0,10,23,9,hex('#7d6a68')).box(0,53.6,0,11.6,1.6,10.6,Q.stone2);for(let i=0;i<6;i++)s.box(0,43-i*3.4,9.6,1.2-(i%2)*.4,1.1,.3,C.gold,{em:.5});
+ for(let i=0;i<7;i++)s.e(0,60+i*3.6,0,8.6-i*.45,3,6.6-i*.3,i%2?Q.bronze:Q.bronze2,b);s.box(0,74,0,8,1.3,6.4,C.dark).e(0,84,0,8.4,6.4,6,Q.bronze2,b);for(const k of[-1,1])s.cap([k*8,87,0],[k*12.4,79,2],2.9,2.5,Q.bronze2,b).cap([k*12.4,79,2],[k*7,74.4,5.6],2.4,2,Q.bronze,b);
+ s.e(0,95.6,0,4.2,5,4.2,Q.bronze2,b).e(0,99.8,0,7,1.3,7,Q.bronze,b).e(0,101.6,0,4,2.6,4,Q.bronze,b).e(0,103.6,0,3.4,1.2,3.4,C.snow);for(const x of[-30,30])s.box(x,12,8,3,12,3,hex('#a08a80')).box(x,25,8,4,1.4,4,Q.stone2).e(x,29,8,3,2.6,3,C.warm,{em:.9});return s},1);
+/* the maternity centre: the real place, my own drawing of it */
+M.maternity=still(()=>{const s=new Clay();for(const k of[-1,1])s.box(k*36,32,-24,36.1,32,24,Q.hosp).box(k*36,65,-23,37,1.6,25,C.pale);snow(s,0,66.4,-24,70,20,111);windows(s,{x0:-62,x1:62,nx:9,y0:23,dy:14,ny:3,w:4.6,h:4.8,seed:113,lit:.62,frame:hex('#e7a9b8')});
+ s.box(0,7,1,14,7,1.4,C.warm,{em:.75}).box(0,16,7,20,1.5,8,hex('#e7a9b8')).box(-17,8,13,1,8,1,C.white).box(17,8,13,1,8,1,C.white);snow(s,0,17.4,7,18,7,115);for(const x of[-54,-38,38,54])s.box(x,8,.8,5,4.6,.5,C.cool,{em:.4});
+ sign(s,'ТӨРӨХ',12,75,-2,2.5,C.red,.95);s.box(-36,75,-2,7.4,2.3,1,C.red,{em:.95}).box(-36,75,-2,2.3,7.4,1,C.red,{em:.95});return s},1);
+/* the Beatles in front of their brick apple */
+M.beatles=still(()=>{const s=new Clay();for(let i=0;i<3;i++)s.e(0,1.6+i*2.4,2,54-i*6,1.7,20-i*3,i%2?C.pale:Q.step);for(let j=0;j<13;j++){const y=8+j*4.1,f=j/12,w=(38+10*Math.sin(Math.min(1,f*1.5)*1.9))*(f>.72?Math.sqrt(Math.max(.05,1-((f-.72)/.32)**2)):1);
+  if(f>.8)for(const k of[-1,1])s.box(k*(w/2+3),y,-6,w/2-2,2.1,5,j%2?Q.apple:Q.apple2,{em:.05});else for(const k of[-1,1])s.box(k*w/2,y,-6,w/2+.1,2.1,5,j%2?Q.apple:Q.apple2,{em:.05})}
+ s.cap([1,56,-6],[5,66,-6],2.2,1.4,Q.apple2).e(9,64,-6,5,2.4,1.6,Q.apple,{rz:.5});for(const[x,d]of[[-24,0],[-2,.12],[9,-.1],[21,.16]]){const h=x<-20?0:3;for(const k of[-1,1])s.cap([x+k*(1.4+h*.7),8,2],[x+k*1.2,24,2],1.7,1.9,Q.brown);s.e(x+d*8,31,2,4,8,3,Q.brown2,{rz:-d}).e(x+d*14,42,2.4,2.7,3.3,2.8,Q.brown2).e(x+d*14,44,2,3.3,2.4,3.2,C.dark);for(const k of[-1,1])s.cap([x+d*10+k*3.6,36,2],[x+d*4+k*(4.6+h*.6),26,3],1.4,1.2,Q.brown)}
+ sign(s,'BEATLES',-13,54,.4,.95,C.pale,.5);snow(s,0,5.6,14,34,3,117);return s},1);
+/* people on the square: a round of them, arms up, a sparkler or a telephone in one hand */
+const reveller=(c,c2,hat,hold)=>({yaws:[0],n:4,scale:1.12,make(t){const s=new Clay(),q=sin(t*TAU),y=Math.max(0,q)*2.4;for(const k of[-1,1])s.cap([k*2.8,1.8,0],[k*2.6,13+y,0],2.1,2.5,C.dark).e(k*3,1.8,1,2.6,1.8,3.4,C.black);
+ for(let i=0;i<7;i++)s.e(0,12+y+i*3.3,0,7.2-Math.abs(i-1.4)*.5,2.7,5.6-Math.abs(i-2)*.35,i%2?c:c2);s.box(0,20.6+y,0,6.8,1,5.4,C.gold,{em:.1}).e(0,37.4+y,0,4.2,4.8,4.1,hex('#d9b596')).e(-1.4,37.8+y,4,.6,.7,.5,C.black).e(1.4,37.8+y,4,.6,.7,.5,C.black);
+ hat(s,40.6+y);s.cap([-6,31+y,0],[-10,40+y+q*2,1],2.3,2,c).cap([-10,40+y+q*2,1],[-9,49+y+q*3,2],1.9,1.6,c2).e(-9,51+y+q*3,2,1.7,1.7,1.7,hex('#d9b596'));s.cap([6,31+y,0],[10,37+y-q*2,2],2.3,2,c).cap([10,37+y-q*2,2],[9,46+y-q*3,4],1.9,1.6,c2).e(9,47.6+y-q*3,4,1.7,1.7,1.7,hex('#d9b596'));
+ hold(s,9,50+y-q*3,4,t);return s}});
+const fur=c=>(s,y)=>s.e(0,y,0,5.6,2.8,5.4,c).e(0,y+3,0,3.8,2.4,3.8,C.red).e(0,y+5.6,0,1.1,1.3,1.1,C.gold),paper=(a,b)=>(s,y)=>{for(let i=0;i<6;i++)s.e(0,y+i*2.1,0,4.3-i*.66,1.3,4.3-i*.66,i%2?a:b,{em:.25});s.e(0,y+13,0,1.6,1.6,1.6,C.snow,{em:.5})},knit=c=>(s,y)=>s.e(0,y,0,4.7,3.4,4.6,c).e(0,y+3.8,0,1.6,1.6,1.6,C.snow);
+const spark=(s,x,y,z,t)=>{s.cap([x,y,z],[x+1.6,y+8,z],.5,.4,C.iron);for(let i=0;i<9;i++){const a=i/9*TAU+t*2.4,r=2+(i%3)*1.7;s.e(x+1.8+cos(a)*r,y+9+sin(a)*r,z,.9,.9,.9,i%2?C.warm:C.snow,{em:1})}},telephone=(s,x,y,z)=>s.box(x,y+2.4,z,2.3,3.9,.7,C.black).box(x,y+2.4,z+.8,1.9,3.2,.3,C.cool,{em:.9}),nothing=()=>{};
+M.crowd1=reveller(hex('#3b5da8'),hex('#314e8f'),fur(hex('#6d5342')),spark);M.crowd2=reveller(hex('#a8354a'),hex('#8f2c3f'),paper(C.gold,C.blue),telephone);M.crowd3=reveller(hex('#3f7d63'),hex('#346a54'),knit(C.gold),spark);M.crowd4=reveller(hex('#8b7aa8'),hex('#76678f'),paper(C.red,C.snow),nothing);
 
 /* ---------- street things ---------- */
 M.kiosk=still(()=>{const s=new Clay();s.box(0,15,-10,20,15,10,C.blue).box(0,17,.6,15,7,.7,C.warm,{em:.8}).box(0,9,2.4,16,.9,2.6,C.pale);for(let i=0;i<7;i++)s.box(-12+i*4,12.4,1.6,1.4,1.8,.6,[C.red,C.yellow,C.lampgreen][i%3],{em:.2});

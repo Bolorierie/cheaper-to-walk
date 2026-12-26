@@ -7,11 +7,13 @@ const Sound=(()=>{
 'use strict';
 const DATA=window.SOUND_DATA||{};
 /* name: [volume, pitch variation, gap] */
-const MIX={rain:[.10,0,0],thunder:[.30,.10,900],swing:[.20,.12,90],hit:[.16,.18,55],die:[.18,.18,95],hurt:[.55,.06,260],bell:[.24,.03,300],zap:[.20,.12,160],salt:[.13,.15,90],
+const MIX={rain:[.10,0,0],thunder:[.30,.10,900],swing:[.20,.12,90],hit:[.16,.18,55],die:[.18,.18,95],hurt:[.55,.06,260],bell:[.15,.02,2400],zap:[.20,.12,160],salt:[.13,.15,90],
  throw:[.16,.15,120],glass:[.24,.12,160],crows:[.24,.08,900],step:[.11,.10,150],soul:[.16,0,75],soup:[.90,.06,100],magnet:[.40,0,200],flare:[.60,.05,200],urn:[.32,.12,80],chest:[.45,.03,0],level:[.36,.02,0],
  bark:[.34,.10,2600],taxi:[.60,.03,0],four:[.62,.03,0],gandan:[.55,.02,0],
  block:[.50,.10,90],parry:[.62,.05,90],
+ yard:[.17,.02,3800],lash:[.30,.12,90],bones:[.34,.10,60],pop:[.24,.10,120],burst:[.30,.12,90],laser:[.16,.08,200],ting:[.20,.10,110],yelp:[.40,.06,260],
  click:[.55,.08,40],bats:[.40,.12,600],groan:[.52,.07,600],hound:[.70,.03,0],widow:[.72,.03,0],count:[.72,.03,0],boss:[.75,.05,0],over:[.70,0,0],dawn:[.62,0,0]};
+const TURN={bell:0};                            // these play their clips one after another, so the car alarm never sounds the same twice in a row
 const VOL=2.8;                                  // everything together
 let ac=null,out=null,muted=false,street=null,fx=null,rainGain=null,rainLevel=.8;const buf={},last={};let voices=0;
 /* Money: each note picked up soon after the last one plays a step higher, up two octaves and back down again. */
@@ -32,7 +34,7 @@ function play(k,side=0){
  const m=MIX[k],b=(buf[k]||[]).filter(Boolean);if(!ac||muted||!m||!b.length||ac.state!=='running'||voices>28)return;
  const n=performance.now(),since=n-(last[k]||-1e9);if(since<m[2])return;last[k]=n;
  let rate=1+(Math.random()*2-1)*m[1];if(k==='soul'){rung=since<SOON?(rung+1)%LADDER.length:0;rate=2**(LADDER[rung]/12)}
- const s=ac.createBufferSource(),g=ac.createGain(),p=ac.createStereoPanner();s.buffer=b[Math.floor(Math.random()*b.length)];s.playbackRate.value=rate;
+ const s=ac.createBufferSource(),g=ac.createGain(),p=ac.createStereoPanner();s.buffer=b[k in TURN?TURN[k]++%b.length:Math.floor(Math.random()*b.length)];s.playbackRate.value=rate;
  g.gain.value=m[0]*(.85+Math.random()*.3);p.pan.value=Math.max(-.8,Math.min(.8,side*.8));s.connect(g).connect(p).connect(fx);voices++;s.onended=()=>voices--;s.start();
 }
 /* k: street or fx, v: 0 to 1 */
