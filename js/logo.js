@@ -38,6 +38,11 @@ const Logo=(()=>{
     if(l.row===WALKS[lang]&&t>2)y-=Math.max(0,Math.sin(t*4.15-l.i*.9))*.42*u*Math.min(1,t-2)}
    g.drawImage(l.s,Math.round(l.x),Math.round(l.y+y)+lift)});
  };
+ /* the whole title standing still, w pixels wide, for the share picture. One letter unit is a whole number of pixels, so it may come out a little narrower */
+ function poster(l,w){
+  const was=u;u=Math.max(4,Math.floor(w/WIDE));const c=document.createElement('canvas'),x=c.getContext('2d');c.width=Math.ceil(WIDE*u);c.height=Math.ceil(HIGH*u);let n=0;
+  LINES[l==='mn'?'mn':'en'].forEach((s,row)=>{const x0=(41-(s.length*6-1))/2;[...s].forEach((q,i)=>{if(q!==' ')x.drawImage(letter(q,n++),Math.round((x0+i*6)*u),Math.round(row*PITCH*u))})});
+  u=was;return c}
  const make=l=>{lang=l==='mn'?'mn':'en';size()};
- return Object.assign(make,{size,draw,enter(){t=0}});
+ return Object.assign(make,{size,draw,poster,enter(){t=0}});
 })();

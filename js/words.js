@@ -149,6 +149,11 @@ window.WORDS_MN={
 
 /* the end */
 'You got it home':'Гэртээ хүргэлээ',
+'Share picture':'Зураг хуваалцах','Share your walk':'Алхалтаа хуваалцах','Share':'Хуваалцах','Copy picture':'Зураг хуулах','Save picture':'Зураг хадгалах','Copy link':'Холбоос хуулах',
+'You can also hold your finger on the picture to save it.':'Зураг дээр хуруугаа удаан дарж хадгалж ч болно.',
+'Copied. Paste it into a chat.':'Хуулчихлаа. Чатандаа буулгаарай.','Saved with your downloads.':'Татсан файлуудын хавтсанд хадгаллаа.','The address: ':'Хаяг: ',
+'That did not work here. Save the picture instead.':'Энд болсонгүй. Оронд нь зургаа хадгалаарай.',
+'Can you get it home?':'Чи гэртээ хүргэж чадах уу?','Caught by: {}':'Барьсан нь: {}',
 'You put the box down':'Чи хайрцгаа тавьчихлаа',
 'It started first time. You saved eight thousand t\u00f6gr\u00f6g.':'Эхний удаадаа аслаа. Чи найман мянган төгрөг хэмнэв.',
 'Somebody else is carrying it now.':'Одоо өөр хүн барьж явна.',
@@ -348,7 +353,8 @@ window.WORDS_MN={
 /* sound */
 'Street noise':'Гудамжны чимээ','Effects':'Бусад дуу','Menu music':'Цэсний хөгжим',
 'Turn the sound off':'Дууг хаах','Turn the sound on':'Дууг нээх',
-'Settings':'Тохиргоо','Aiming':'Онилох','Auto':'Автомат','Manual':'Гараар',
+'Settings':'Тохиргоо','Gamepad':'Геймпад','On a gamepad, the right stick aims.':'Геймпад дээр баруун жойстикоор онилно.','Turn the buzz off':'Чичиргээг хаах','Turn the buzz on':'Чичиргээг нээх',
+'Aiming':'Онилох','Auto':'Автомат','Manual':'Гараар',
 'Ranged weapons aim by themselves.':'Холоос цохидог зэвсэг өөрөө онилно.',
 'Ranged weapons shoot at the mouse pointer, and a click blocks. Without a mouse they shoot the way you walk.':'Холоос цохидог зэвсэг хулганы заасан зүг рүү бууддаг, товшвол хамгаална. Хулганагүй бол алхаж яваа зүг рүү чинь бууддаг.',
 'Ranged weapons shoot where your right thumb points. Walk with the left one, and tap on the right to block.':'Холоос цохидог зэвсэг баруун эрхий хурууны чинь заасан зүг рүү бууддаг. Зүүн эрхийгээрээ алхаж, баруун талд товшиж хамгаална.',

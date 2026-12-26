@@ -99,5 +99,9 @@ return{
  /* presses meant for the walk do not count */
  skip(){if(o&&t>1.2)this.end()},
  end(){if(!o)return;const f=o.done;o=null;$('home').hidden=true;f()},
+ /* the last moment, standing still, on a canvas of its own: w by h pixels, characters q pixels tall */
+ still(w,W1,H1,q){
+  const keep=[cv,g,W,H,C,R,cw,ch,grid,o,t,st];cv=document.createElement('canvas');cv.width=W=W1;cv.height=H=H1;g=cv.getContext('2d');ch=q;cw=ch*.6;C=Math.floor(W/cw);R=Math.floor(H/ch);g.setTransform(1,0,0,1,(W-C*cw)/2,(H-R*ch)/2);g.font=`700 ${ch*.88}px ${Render.FONT}`;g.textAlign='center';g.textBaseline='middle';
+  o=w;t=60;st={cap:'',screen:1,keys:1,power:1,fans:3,bios:1,lines:[],load:0,hello:1,four:0};draw();const c=cv;[cv,g,W,H,C,R,cw,ch,grid,o,t,st]=keep;return c},
  get on(){return!!o},get t(){return t},get length(){return due},get state(){return st}};
 })();

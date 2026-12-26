@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cheaper to walk</title>
+<meta name="description" content="Чи хоёр найзтайгаа бүтэн компьютер авлаа. Такси найман мянга гэнэ. You and two friends carry a whole computer home on foot, across a winter night in Ulaanbaatar.">
+<!-- what a chat shows when you paste the link. The addresses have to be complete, or no picture appears -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Cheaper to walk">
+<meta property="og:url" content="https://bolorierie.github.io/cheaper-to-walk/">
+<meta property="og:title" content="Алхсан нь хямд / Cheaper to walk">
+<meta property="og:description" content="Компьютераа гэртээ алхаж хүргэ. 3.9 км, -22 хэм, такси найман мянга. A free game, in Mongolian and English.">
+<meta property="og:image" content="https://bolorierie.github.io/cheaper-to-walk/preview.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Three friends carrying a computer through the snow, with strange figures on both sides">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Handjet:wght@600&family=JetBrains+Mono:wght@500;700&display=swap">
 <style>
 :root{color-scheme:dark;--night:#080b16;--panel:#10152a;--bone:#e8ebf5;--dim:#a3adc6;--line:#43507a;--blood:#f0505c;--lamp:#ffd79a}
@@ -145,6 +158,10 @@ div.card{cursor:default}
 .nums div{font-size:14px;color:var(--dim)}.nums b{display:block;font-size:24px;line-height:1.2;color:var(--bone)}
 @media(max-width:520px){.card{grid-template-columns:52px 1fr auto;gap:2px 10px;padding:10px}.card pre{font-size:17px}.nums b{font-size:20px}#clock{font-size:18px;max-width:calc(100vw - 232px)}}
 @media(max-height:560px){#box{gap:8px;padding:12px 16px}#box h2{font-size:20px}.card{padding:6px 12px}}
+/* with a gamepad in your hands, what you are on is always outlined */
+.pad #box button:focus,.pad #box input:focus{outline:3px solid var(--lamp);outline-offset:2px}
+/* the share picture */
+.row .pic{border:1px solid var(--lamp);color:var(--lamp);font-weight:700}#pic{display:block;justify-self:center;width:auto;height:auto;max-width:100%;max-height:max(300px,62vh);border:1px solid var(--line)}#picSay:empty{display:none}
 #gl{display:none;position:fixed;inset:0;place-items:center;padding:24px;text-align:center;background:var(--night)}
 .nogl #gl{display:grid}
 #shout{white-space:pre-line}
@@ -222,7 +239,7 @@ div.card{cursor:default}
     </div>
     <ul id="how">
       <li class="keys one"><kbd>WASD</kbd><kbd>↑↓←→</kbd><span data-t>Walk</span></li><li class="keys one"><kbd>Space</kbd><span data-t>Block</span></li><li class="keys pair"><b>1</b><kbd>WASD</kbd><kbd>Space</kbd><span data-t>You</span></li><li class="keys pair"><b>2</b><kbd>↑↓←→</kbd><kbd>Enter</kbd><span data-t>Monitor</span></li><li class="keys"><kbd>P</kbd><span data-t>Pause</span></li><li class="keys"><kbd>M</kbd><span data-t>Sound</span></li>
-      <li class="touch" data-t>Drag to walk</li><li class="touch" data-t>Tap with a second finger to block</li>
+      <li id="pads" hidden></li><li class="touch" data-t>Drag to walk</li><li class="touch" data-t>Tap with a second finger to block</li>
     </ul>
     <small id="best" hidden></small>
     <small><span data-t>Map data</span> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:inherit">OpenStreetMap contributors</a></small>
@@ -257,6 +274,7 @@ div.card{cursor:default}
 <script src="js/sound.js"></script>
 <script src="js/logo.js"></script>
 <script src="js/ending.js"></script>
+<script src="js/share.js"></script>
 <script src="js/online.js"></script>
 <script src="js/words.js"></script>
 <script src="js/game.js"></script>
