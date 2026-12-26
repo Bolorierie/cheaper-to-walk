@@ -61,16 +61,16 @@ function plan(){
  cap(T('Three screws are left over.'),1.5);cap(T('You press the button.'),1,()=>{st.power=1;o.play('dawn')});
  cap(T('"One."'),.75,()=>st.fans=1);cap(T(o.out[0]?'Nobody says two.':'"Two."'),o.out[0]?1.5:.75,()=>st.fans=2);cap(T(o.out[1]?'Nobody says three.':'"Three."'),o.out[1]?1.5:.9,()=>st.fans=3);
  a.push({at,cap:'',fx:()=>st.bios=1});
- line(T('Distance'),T('3.9 km on foot'));if(o.eve)line(T('Time'),'00:00');line(T('Case'),T(o.dents?'dented':'fine'),o.dents?'bad':'good');line(T('Monitor'),T(o.out[0]?'still outside':'here'),o.out[0]?'bad':'good');line(T('Keyboard'),T(o.out[1]?'still outside':'here'),o.out[1]?'bad':'good');
+ line(T('Distance'),T('3.9 km on foot'));if(o.eve||o.day)line(T('Time'),o.eve?'00:00':'17:00');line(T('Case'),T(o.dents?'dented':'fine'),o.dents?'bad':'good');line(T('Monitor'),T(o.out[0]?'still outside':'here'),o.out[0]?'bad':'good');line(T('Keyboard'),T(o.out[1]?'still outside':'here'),o.out[1]?'bad':'good');
  line(T('Fans'),T('{} of {}',3,3),'good');line(T('Temperature'),T('-22 C, warming up'));line(T('Left behind'),String(o.kills));line(T('Taxi'),T('not needed'),'good');
  at+=.25;const from=at,hi=at+1.5;a.push({at,fx:()=>st.load=from},{at:hi,cap:T('It started first time.'),fx(){st.hello=hi;o.play('level');if(o.eve)o.play('flare')}});at=hi+2.6;
  if(o.four){a.push({at,cap:T('You listen for a moment.')});at+=1.7;a.push({at,cap:T('"Four," very quietly.'),fx:()=>{st.four=1;o.play('groan')}});at+=1.9}
  due=at+.6;return a}
 function draw(){
  grid=new Array(C*R);const T=o.T,lit=st.bios?.95:st.power?.75:.62,blue=st.bios?.6:0,sw=Math.min(C-4,60),wide=C>=sw+44,Q=R-(wide?0:Math.ceil(56/ch)),sh=Math.max(13,Math.min(wide?20:16,Q-26)),mx=(C-sw)>>1,my=1,base=my+sh+3,seatY=Math.min(wide?18:13,Math.max(9,Q-base-3)),seatX=Math.round(seatY*1.3),floor=Q-4;
- /* the window: getting light, or still going off */
+ /* the window: getting light, getting dark after a daytime walk, or still going off */
  if(wide){const w=Math.min(20,mx-4),x=mx-w-2,h=12;for(let j=0;j<h;j++)for(let i=0;i<w;i++){const e=i===0||j===0||i===w-1||j===h-1||i===w>>1,z=j/h,dawn=Math.min(1,t/14);
-   if(e)put(x+i,3+j,j===0||j===h-1?'=':'|',TONE.frame);else{const n=Math.sin(i*12.9+j*78.2)*43758.5%1,c=o.eve?[10,14,34]:[18+110*dawn*z,24+70*dawn*z,56+40*dawn];put(x+i,3+j,Math.abs(n)<.12?'.':' ','#c9d5f2',.6,`rgb(${c.map(Math.round)})`)}}
+   if(e)put(x+i,3+j,j===0||j===h-1?'=':'|',TONE.frame);else{const n=Math.sin(i*12.9+j*78.2)*43758.5%1,c=o.eve?[10,14,34]:o.day?[14+150*(1-dawn)*z,18+70*(1-dawn)*z,44+30*(1-dawn)]:[18+110*dawn*z,24+70*dawn*z,56+40*dawn];put(x+i,3+j,Math.abs(n)<.12?'.':' ','#c9d5f2',.6,`rgb(${c.map(Math.round)})`)}}
   if(o.eve)for(let k=0;k<3;k++){const u=(t*.55+k*.37)%1,n=Math.floor(t*.55+k*.37),X=x+3+Math.abs(Math.sin(n*7.7+k*3))*(w-7),Y=6+Math.abs(Math.sin(n*3.1+k))*4,r=u*4;for(let i=0;i<10;i++){const a=i*.628,px=Math.round(X+Math.cos(a)*r*1.7),py=Math.round(Y+Math.sin(a)*r);if(px>x&&px<x+w-1&&py>3&&py<2+h&&px!==x+(w>>1))put(px,py,'*',['#ffcf5a','#ff6b8a','#79c8ff'][(n+k)%3],1-u,'rgb(10,14,34)')}}}
  /* the screen */
  for(let j=0;j<sh;j++)for(let i=0;i<sw;i++){const e=i===0||j===0||i===sw-1||j===sh-1;put(mx+i,my+j,e?'#':' ',TONE.frame,.9,e?'#2a3350':st.power?'#0b1734':'#05070f')}

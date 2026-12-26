@@ -18,7 +18,7 @@ const LOOK={tufts:.5,ink:.36,road:.45,sparkle:.25,flakes:450},f1=n=>n.toFixed(3)
 /* ---------- shaders ---------- */
 const COMMON=`#version 300 es
 precision highp float;precision highp int;
-uniform vec2 uRes,uView,uCam;uniform float uT,uFlash,uDawn,uK,uRain,uDim,uSmoke;uniform vec3 uLamp;uniform float uGlow;uniform vec2 uMan;
+uniform vec2 uRes,uView,uCam;uniform float uT,uFlash,uDawn,uK,uRain,uDim,uSmoke,uDay;uniform vec3 uLamp;uniform float uGlow;uniform vec2 uMan;
 uniform sampler2D uGlyph,uMap,uNoise,uRand,uPicA,uPicN,uStreet;
 vec4 rnd(vec2 c){return texelFetch(uRand,ivec2(c)&255,0);}
 /* character lookup: f runs 0..1 inside the cell, px is the cell height on screen */
@@ -28,20 +28,21 @@ vec2 glyph(int code,vec2 f,float px){
  return textureLod(uGlyph,(c+vec2(.1,.06)+f*vec2(.8,.88))/vec2(16.,6.),max(0.,log2(56./px)-.35)).rg;}
 vec3 lit(vec2 p,out float sh){                       /* all light arriving at a ground point */
  vec4 m=texture(uMap,(p-uCam)/uView*vec2(1.,-1.)+.5);sh=1.-min(m.a,1.)*.92;
- vec3 e=m.rgb*2.4;return e/(1.+max(max(e.r,e.g),e.b)*.55);}
+ vec3 e=m.rgb*(2.4-1.5*uDay);return e/(1.+max(max(e.r,e.g),e.b)*.55);}
 float lampAt(vec2 p){float d=length((p-uLamp.xy)*vec2(1.,1.22))/uLamp.z;return uGlow/(1.+pow(d*1.55,3.2));}
 const vec3 LAMP=vec3(1.05,.80,.56);
-vec3 ambient(){return mix(vec3(.082,.102,.165),vec3(.62,.44,.42),uDawn);}
-vec3 moon(){return mix(vec3(.68,.83,.93),vec3(1.25,.84,.58),uDawn);}
+/* uDay: 1 is a clear winter afternoon. By day uDawn says how low the sun is */
+vec3 ambient(){return mix(mix(vec3(.082,.102,.165),vec3(.62,.44,.42),uDawn),mix(vec3(.36,.47,.66),vec3(.42,.36,.50),uDawn),uDay);}
+vec3 moon(){return mix(mix(vec3(.68,.83,.93),vec3(1.25,.84,.58),uDawn),mix(vec3(1.04,.95,.79),vec3(1.32,.74,.36),uDawn),uDay);}
 vec3 FL=vec3(.95,.97,1.12);
 /* distance to the nearest north-south street (x) and avenue (y); game.js uses the same spacing */
 float roadAt(vec2 w){return(texture(uStreet,(w-vec2(${UB.X0}.,${UB.Y0}.))/vec2(${UB.W}.,${UB.H}.)).r*255.-128.)*.5;}
 float dirtAt(vec2 w){vec4 a=texture(uNoise,w/1500.),b=texture(uNoise,w/430.+.37);
  float e=(b.r-.5)*14.;float road=1.-smoothstep(-3.5,3.5,roadAt(w)+e);return max(road,smoothstep(.68,.80,a.r*.5+b.g*.5)*.85);}
 float wetAt(vec2 w,float dirt){vec4 b=texture(uNoise,w/210.+.71);return smoothstep(.60,.65,b.a)*smoothstep(.55,.9,dirt);}
-vec3 fin(vec3 c,vec2 fc){vec2 v=fc/uRes-.5;float g=1.-smoothstep(.30,.86,length(v*vec2(1.,.92)))*.72*(1.-uDawn*.7);
+vec3 fin(vec3 c,vec2 fc){vec2 v=fc/uRes-.5;float g=1.-smoothstep(.30,.86,length(v*vec2(1.,.92)))*.72*(1.-uDawn*.7)*(1.-uDay*.8);
  if(uSmoke>0.){vec2 h=(fc-uRes*.5)/uRes.y;float bank=sin(h.x*5.1+uT*.32+1.7*sin(h.y*4.3-uT*.21))*sin(h.y*6.7-uT*.27+1.3*sin(h.x*3.9+uT*.17));
-  c=mix(c,vec3(.150,.118,.096)+vec3(.62,.52,.44)*dot(c,vec3(.3,.5,.2)),uSmoke*clamp(.30+.50*smoothstep(.10,.62,length(h*vec2(.8,1.)))+.17*bank,0.,.84));}c*=g;c=c/(1.+max(max(c.r,c.g),c.b)*.16);return pow(c,vec3(.93))*uDim;}
+  c=mix(c,mix(vec3(.150,.118,.096),vec3(.40,.35,.30),uDay)+vec3(.62,.52,.44)*(1.-.45*uDay)*dot(c,vec3(.3,.5,.2)),uSmoke*clamp(.30+.50*smoothstep(.10,.62,length(h*vec2(.8,1.)))+.17*bank,0.,.84));}c*=g;c=c/(1.+max(max(c.r,c.g),c.b)*.16);return pow(c,vec3(.93))*uDim;}
 `;
 const VQUAD=`#version 300 es
 void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}`;
@@ -60,7 +61,8 @@ void main(){
  vec2 dw=vec2(dot(w,vec2(.94,.34)),dot(w,vec2(-.34,.94)))+(n1.rg-.5)*170.;
  float drift=smoothstep(.22,.80,texture(uNoise,dw*vec2(1./1500.,1./300.)+.19).r*.65+n2.a*.35);
  vec3 bed=mix(vec3(.126,.166,.252),vec3(.266,.318,.418),drift);
- vec3 col=mix(bed*(.26+L*.92),vec3(.036,.038,.054)*(.6+L*.9),dirt);
+ bed=mix(bed,mix(vec3(.43,.50,.61),vec3(.62,.655,.70),drift),uDay);
+ vec3 col=mix(bed*(.26+L*.92),mix(vec3(.036,.038,.054),vec3(.135,.140,.160),uDay)*(.6+L*.9),dirt);
 
  /* tufts: strokes combed by the wind, only here and there */
  float tuft=smoothstep(.50,.74,n2.g*.55+n3.r*.45)*${f1(LOOK.tufts)}+${f1(LOOK.tufts*.07)};
@@ -83,7 +85,7 @@ void main(){
  g=mix(g,vec3(.700,.715,.800),smoothstep(.44,.66,n2.g+(bh.z-.5)*.40)*.88);
  g=mix(g,vec3(.290,.440,.690),smoothstep(.56,.74,n1.g*.6+n3.b*.4+(bh.x-.5)*.30)*.75);
  g=mix(g,vec3(dot(g,vec3(.35,.4,.25)))*vec3(1.35,1.36,1.5),min(1.,uFlash*.85+near*.0));
- col+=g*best*L*${f1(LOOK.ink)};
+ col=mix(col+g*best*L*${f1(LOOK.ink)},col*mix(vec3(1.),vec3(.52,.60,.76),min(1.,best*1.25)),uDay);   /* pale strokes at night, blue ones on bright snow */
 
  /* dirt: rows of 0 Q 8 B */
  vec2 cs=vec2(5.6,8.4),cc=w/cs,id=floor(cc),f=cc-id;vec4 h=rnd(id+vec2(77.,31.));vec2 mid=(id+.5)*cs;
@@ -94,7 +96,7 @@ void main(){
  /* road paint: a dashed middle line, and crossings at the corners */
  /* ice: it mirrors whoever stands on it, and it has cracks */
  if(wet>.02){
-  vec3 sky=vec3(.085,.125,.195)*(.8+moon()*.9*sh)+FL*uFlash*.42+LAMP*lp*.16+ex*.30;col=mix(col,sky,wet*.86);
+  vec3 sky=mix(vec3(.085,.125,.195),vec3(.27,.38,.52),uDay)*(.8+moon()*.9*sh)+FL*uFlash*.42+LAMP*lp*.16+ex*.30;col=mix(col,sky,wet*.86);
   col+=vec3(.50,.72,.88)*wet*(1.-wet)*4.*(.10+L*.26);                /* a pale rim, so you see the ice before you step on it */
   vec4 r=rnd(id+vec2(41.,9.));float vein=smoothstep(.035,.0,abs(texture(uNoise,w/120.+.2).b-.5));
   float a=glyph(CRACK[int(r.x*7.99)],f,px).r*max(step(.93,r.y),vein);col+=vec3(.46,.60,.76)*a*wet*(.30+L*.55);
@@ -124,7 +126,7 @@ out vec2 vLoc,vWorld;flat out vec4 vRect,vMisc,vLook,vTint,vFoot;
 void main(){
  vec2 c=vec2(float(gl_VertexID&1),float(gl_VertexID>>1));vec2 size=aRect.zw/float(${Models.TPU});vec2 l=c*size;
  float sc=aPos.w;vec2 p=l-aFoot.xy;if(aFoot.z>.5)p.x=-p.x;vec2 w;
- if(uMode==1){vec2 dir=mix(vec2(.90,.36),vec2(1.15,.10),uDawn);vec2 side=vec2(.62,-.30);if(aFoot.w>2.5){side=vec2(1.,0.);dir*=vec2(.42,.55);}w=aPos.xy+(side*p.x+dir*(-p.y)*.95)*sc+dir*aPos.z;}
+ if(uMode==1){vec2 dir=mix(mix(vec2(.90,.36),vec2(1.15,.10),uDawn),mix(vec2(1.02,-.42),vec2(1.85,-.36),uDawn),uDay);vec2 side=mix(vec2(.62,-.30),vec2(.60,.32),uDay);if(aFoot.w>2.5){side=vec2(1.,0.);dir*=vec2(.42,.55);}w=aPos.xy+(side*p.x+dir*(-p.y)*.95)*sc+dir*aPos.z;}
  else if(uMode==2)w=aPos.xy+vec2(p.x,-p.y*.80)*sc+vec2(0.,aPos.z);
  else w=aPos.xy+p*sc-vec2(0.,aPos.z);
  if(aFoot.w>.5&&aFoot.w<1.5&&uMode!=1){float hgt=max(0.,-p.y)/170.;w.x+=sin(uT*1.1+aLook.z*9.)*hgt*hgt*5.*(.35+uRain);}
@@ -156,11 +158,12 @@ void main(){
  /* light the surface */
  vec4 nn=nor(l),nm=nor(mid);vec3 n=normalize(nn.xyz*2.-1.),nc=normalize(nm.xyz*2.-1.);if(vMisc.y>.5){n.x=-n.x;nc.x=-nc.x;}
  float up=max(0.,vFoot.w-l.y)*sc;float sh;vec3 ex=lit(big?vec2(vWorld.x,vFoot.y+9.):vFoot.xy+vec2(0.,1.),sh);if(big){sh=mix(sh,1.,.75);ex*=mix(1.,.35,clamp(up/90.,0.,1.));}if(leaf)sh=mix(sh,1.,clamp(up/70.,.25,1.));
- vec3 ML=normalize(mix(vec3(-.62,.55,.42),vec3(-.85,.35,.40),uDawn));
+ vec3 ML=normalize(mix(mix(vec3(-.62,.55,.42),vec3(-.85,.35,.40),uDawn),mix(vec3(-.52,.55,.65),vec3(-.80,.24,.55),uDawn),uDay));
  vec3 P=vec3(vFoot.x+(l.x-vFoot.z)*(vMisc.y>.5?-sc:sc),up,vFoot.y),D=vec3(uLamp.x+9.,26.,uLamp.y+7.)-P;float ld=lampAt(P.xz);vec3 DL=normalize(D);
  #define SHADE(N) (ambient()*(1.9+.5*N.y)+moon()*(1.45*max(dot(N,ML),0.)+(leaf?.0:.9)*pow(1.-clamp(N.y*.61+N.z*.79,0.,1.),2.5))*mix(.55,1.,sh)+LAMP*1.5*ld*(.28+.9*max(dot(N,DL),0.))+ex*(.65+.3*N.z)+FL*uFlash*(.45+1.5*max(dot(N,ML),0.)))
- vec3 S=SHADE(n),C=SHADE(nc);float em=nn.a;
- vec3 alb=A.rgb/max(A.a,.01);float lum=dot(M.rgb/max(M.a,.01)*C,vec3(.34,.45,.21))+nm.a*.7;
+ vec3 S=SHADE(n)*(1.-.22*uDay),C=SHADE(nc)*(1.-.22*uDay);float em=nn.a*(1.-uDay*(big?.95:.6));
+ vec3 alb=A.rgb/max(A.a,.01);if(big)alb=mix(alb,vec3(.13,.18,.26),nn.a*uDay*.85);   /* by day a lit window is dark glass */
+ float lum=dot(M.rgb/max(M.a,.01)*C,vec3(.34,.45,.21))+nm.a*.7*(1.-uDay*.8);
  float ao=mix(.62,1.,smoothstep(0.,14.,up));float px=cs.y*sc*uK;vec3 col;float al=vLook.y;
  if(leaf&&M.g>M.r*1.12){
   float lit1=dot(C,vec3(.33));vec2 q=f-.5;float a=(h.x-.5)*1.1;q=vec2(q.x*cos(a)*1.0-q.y*sin(a)*1.35,q.x*sin(a)*.72+q.y*cos(a))*.80+.5;
@@ -192,9 +195,9 @@ void main(){vec2 c=vec2(float(gl_VertexID&1),float(gl_VertexID>>1));vF=c;vC=aCol
  vec2 p=(c-.5)*vec2(aKind.x<1.?1.:.66*aKind.w,1.)*aPos.z;float s=sin(aPos.w),k=cos(aPos.w);p=vec2(p.x*k-p.y*s,p.x*s+p.y*k);
  vec2 q=(aPos.xy+p-uCam)/uView*2.;gl_Position=vec4(q.x,-q.y,0.,1.);}`;
 const GLY=COMMON+`in vec2 vF;flat in vec4 vC,vK;flat in float vPx;out vec4 o;
-void main(){if(vK.x<1.){float d=length(vF-.5)*2.,a=max(0.,1.-d);a*=a;o=vec4(vC.rgb*vC.a*a,0.);return;}
- vec2 g=glyph(int(vK.x+.5),vF,vPx);float al=max(g.r,g.g*vK.z)*vC.a;if(al<.01)discard;
- vec3 c=mix(vec3(.02,.02,.05),vC.rgb,vK.z>0.?g.r:1.);o=vec4(c*al*uDim,al*(1.-vK.y));}`;
+void main(){if(vK.x<1.){float d=length(vF-.5)*2.,a=max(0.,1.-d);a*=a*vC.a;o=vec4(vC.rgb*a,a*.8*uDay);return;}
+ vec2 g=glyph(int(vK.x+.5),vF,vPx);float z=max(vK.z,uDay*.8),al=max(g.r,g.g*z)*vC.a;if(al<.01)discard;   /* on bright snow every character gets a dark edge */
+ vec3 c=mix(vec3(.02,.02,.05),vC.rgb,z>0.?g.r:1.);o=vec4(c*al*uDim,al*(1.-vK.y*(1.-uDay)));}`;
 
 const VLIT=COMMON+`layout(location=0) in vec4 aPos;layout(location=1) in vec4 aCol;out vec2 vF;flat out vec4 vC;
 void main(){vec2 c=vec2(float(gl_VertexID&1),float(gl_VertexID>>1))*2.-1.;vF=c;vC=aCol;vec2 q=(aPos.xy+c*vec2(aPos.z,aPos.w)-uCam)/uView*2.;gl_Position=vec4(q.x,-q.y,0.,1.);}`;
@@ -277,7 +280,7 @@ const text=(s,x,y,size,col,a=1)=>{for(let i=0;i<s.length;i++)if(s[i]!==' ')char(
 const halo=(x,y,r,col,a=1)=>char(0,x,y,r*2,0,col,a);        // soft glow drawn over everything
 const light=(x,y,r,col,a=1,shade=0)=>{if(lit.n>=lit.max)return;const d=lit.d,i=lit.n++*8;d[i]=x;d[i+1]=y;d[i+2]=r;d[i+3]=r*.8;d[i+4]=col[0]*a;d[i+5]=col[1]*a;d[i+6]=col[2]*a;d[i+7]=shade};
 const begin=()=>{queue.length=0;gly.n=0;lit.n=0};
-function use(pr,e){gl.useProgram(pr.p);const u=pr.u;gl.uniform2f(u.uRes,cv.width,cv.height);gl.uniform2f(u.uView,vw,vh);gl.uniform2f(u.uCam,e.x,e.y);gl.uniform1f(u.uT,e.t);gl.uniform1f(u.uFlash,e.flash);gl.uniform1f(u.uDawn,e.dawn);gl.uniform1f(u.uK,K);gl.uniform1f(u.uRain,e.rain);gl.uniform1f(u.uDim,e.dim??1);gl.uniform1f(u.uSmoke,e.smoke||0);
+function use(pr,e){gl.useProgram(pr.p);const u=pr.u;gl.uniform2f(u.uRes,cv.width,cv.height);gl.uniform2f(u.uView,vw,vh);gl.uniform2f(u.uCam,e.x,e.y);gl.uniform1f(u.uT,e.t);gl.uniform1f(u.uFlash,e.flash);gl.uniform1f(u.uDawn,e.dawn);gl.uniform1f(u.uK,K);gl.uniform1f(u.uRain,e.rain);gl.uniform1f(u.uDim,e.dim??1);gl.uniform1f(u.uSmoke,e.smoke||0);gl.uniform1f(u.uDay,e.day||0);
  gl.uniform3f(u.uLamp,e.lx,e.ly,e.lr);gl.uniform1f(u.uGlow,e.glow);gl.uniform2f(u.uMan,e.lx,e.ly);['uGlyph','uMap','uNoise','uRand','uPicA','uPicN','uStreet'].forEach((n,i)=>{if(u[n])gl.uniform1i(u[n],i)})}
 function end(e){
  queue.sort((a,b)=>a.sort-b.sort);spr.n=Math.min(queue.length,spr.max);const d=spr.d;

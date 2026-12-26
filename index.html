@@ -60,7 +60,12 @@ button.go:hover{background:#ff6b75}
 
 /* In-game readouts */
 #hud{position:fixed;inset:0;pointer-events:none;padding:8px 12px;text-shadow:0 0 4px var(--night),0 0 4px var(--night)}
-#xp{white-space:pre;overflow:hidden;color:#79f0dc;font-size:14px;line-height:18px}
+#xp{display:flex;align-items:center;gap:8px;white-space:pre;overflow:hidden;color:#79f0dc;font-size:14px;line-height:18px}
+/* your level, how far to the next one, and the next one. It jumps when you get there. */
+#lv{padding:0 8px;background:#79f0dc;color:#080b16;font-size:18px;line-height:24px;font-weight:700;text-shadow:none}#lvnext{font-style:normal;color:var(--dim)}#lvbar s{text-decoration:none;opacity:.35}
+#xp.up #lv{background:#ffcf5a;animation:lvup .5s ease-out 2}@keyframes lvup{0%{filter:brightness(1.9)}50%{transform:translateY(-3px)}100%{transform:none;filter:none}}
+/* what has just gone up a level */
+#slots .up b,#slots .up i{color:#79f0dc}#slots .up i{font-weight:700;animation:low .5s steps(2,jump-none) 4}
 #bar{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:start;margin-top:4px}
 #slots{justify-self:start;display:flex;gap:4px 18px;background:#080b16d9;padding:2px 6px;margin-left:-6px;font-size:14px;line-height:1.4;white-space:nowrap;color:var(--dim)}
 #slots span{display:flex;justify-content:space-between;gap:10px}#slots i{font-style:normal}
@@ -93,7 +98,14 @@ button.go:hover{background:#ff6b75}
 #push span:not(.on) kbd{background:#59627a;box-shadow:0 3px 0 #333a50}
 @keyframes ready{0%{transform:scale(1.25);filter:brightness(1.7)}100%{transform:none;filter:none}}
 @media(hover:none) and (pointer:coarse){#push kbd{display:none}}
-@media(prefers-reduced-motion:reduce){#push .on{animation:none}}
+/* the box: its picture is next to the block while you carry it; when you do not, this says where it is */
+#hands{display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:4px 6px;max-width:100%}
+#load{display:flex;align-items:center;gap:9px;padding:0 6px;background:#080b16d9;font-size:16px;line-height:20px;font-weight:700;color:var(--bone)}
+#load canvas{position:static;inset:auto;width:34px;height:34px}#load i{font-style:normal;white-space:nowrap}#load u{flex:none;text-decoration:none;font-size:24px;line-height:24px;width:20px;text-align:center}
+#load.have b,#load.have i,#load.have u{display:none}
+#load.lost,#load.gone{padding:2px 12px 2px 8px;outline:2px solid var(--blood)}#load.lost b,#load.gone b{color:var(--blood)}
+#load.lost canvas,#load.gone canvas{animation:low .7s steps(2,jump-none) infinite}
+@media(prefers-reduced-motion:reduce){#push .on,#load canvas,#xp.up #lv,#slots .up i{animation:none!important}}
 #boss{max-width:100%;background:#080b16d9;text-align:center;color:var(--blood);font-size:15px;white-space:pre-wrap;font-weight:700}
 /* trackers: what is out of view, and which way */
 #marks{--rim:1.5px 0 var(--night),-1.5px 0 var(--night),0 1.5px var(--night),0 -1.5px var(--night),0 0 5px var(--night),0 0 5px var(--night);position:absolute;inset:0;overflow:hidden;z-index:-1}
@@ -127,10 +139,6 @@ button.go:hover{background:#ff6b75}
 .card.evo{border:1px solid var(--blood)}.card.evo pre,.card.evo i{color:var(--blood)}
 div.card{cursor:default}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.pairs{display:grid;gap:0;font-size:14px;max-height:52vh;overflow:auto}
-.pairs div{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:10px;padding:7px 0;border-top:1px dashed var(--line)}
-.pairs div:first-child{border:0;color:var(--dim)}
-.pairs b{color:var(--blood)}
 .dealt{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;font-size:14px;white-space:pre}
 .dealt span:nth-child(3n+2){color:var(--blood);overflow:hidden}
 .nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
@@ -142,13 +150,16 @@ div.card{cursor:default}
 #shout{white-space:pre-line}
 @media(max-height:520px){#shout{max-width:calc(100% - 268px)}}
 /* super items and keepsakes */
+/* on bright snow these need something dark behind them */
+#hud.day #xp{background:#080b16d9;margin:0 -6px;padding:0 6px}#hud.day #map{background:#e6ecf5f0;text-shadow:none}#hud.day #phone{color:#0b6257}#hud.day #chill{color:#2a4f9c}#hud.day #map small{color:#7a3300}#hud.day #map.low #cell{color:#9a4300}#hud.day #map.off #cell{color:#ae1c2c}
+#hud.day .mk.way{background:#080b16b8;padding:1px 7px 3px}
 #slots .silk b{color:#58a8ff}
 #super{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px}#super span{padding:2px 12px 4px;background:#080b16d9;color:#ffcf5a;font-size:18px;font-weight:700;white-space:pre}#super i{font-style:normal;color:#fff1c4}
 #box h3{margin:0;font-size:17px;color:#ffcf5a}#box h2 small{font-size:15px;font-weight:500;color:var(--dim)}
 #box.wide{width:min(980px,100%)}
 .keep .tip{color:var(--lamp);margin-top:3px}.bars{display:flex;flex-wrap:wrap;gap:0 14px;margin:5px 0 1px;font-size:13px;line-height:18px}.bars i{font-style:normal;color:#7f8bb0;white-space:nowrap}.keep .bars b{display:inline;font-size:13px;color:#79f0dc!important}
 .vols{display:grid;gap:4px}.vols label{display:grid;grid-template-columns:150px 1fr 48px;gap:12px;align-items:center;min-height:40px;font-size:15px}.vols output{text-align:right;color:var(--lamp);font-weight:700}
-.vols input{width:100%;height:28px;margin:0;accent-color:#ffcf5a;cursor:pointer}.vols input:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}.vols button{justify-self:start;font-size:14px}
+.vols input{width:100%;height:28px;margin:0;accent-color:#ffcf5a;cursor:pointer}.vols input:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}.vols button{justify-self:start;font-size:14px}.aims{display:grid;grid-template-columns:150px auto auto 1fr;align-items:center;margin-top:10px;font-size:15px}.aims button{min-width:104px}.aims [aria-pressed=true]{background:#ffcf5a;border:1px solid #ffcf5a;color:#1a1408;font-weight:700}@media(max-width:480px){.aims{grid-template-columns:1fr auto auto}.aims button{min-width:88px}}
 .tops{list-style:none;margin:0;padding:0;display:grid;font-size:15px}.tops li{display:grid;grid-template-columns:26px 52px 92px 1fr;gap:10px;align-items:baseline;padding:3px 8px}.tops li:nth-child(odd){background:#080b1680}.tops i{font-style:normal;color:var(--dim);text-align:right}.tops b,.ini{font:600 23px/26px Handjet,"JetBrains Mono",monospace;letter-spacing:.06em;color:#79f0dc}.tops span{text-align:right;font-weight:700}.tops small{font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tops .mine{background:#ffcf5a26!important;outline:1px dashed #ffcf5a}.tops .mine b{color:#ffcf5a}
 .stars{display:flex;gap:8px}.stars button{width:60px;height:60px;padding:14px 0 0;font:600 64px/44px Handjet,"JetBrains Mono",monospace;color:var(--line);overflow:hidden}.stars .on{color:#ffcf5a;border-color:#ffcf5a}.stars button:disabled{opacity:1}
 .words{display:grid;gap:6px;font-size:14px}.words textarea{font:inherit;font-size:16px;width:100%;resize:vertical;min-height:96px;padding:10px 12px;color:var(--bone);background:var(--night);border:1px dashed var(--line)}.words textarea:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}#sent:empty{display:none}#sent.ok{color:#79f0dc}
@@ -163,11 +174,35 @@ div.card{cursor:default}
 .keeps.foes{grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr))}.keep.foe{grid-template-columns:132px 1fr;padding:8px 12px 8px 8px}.keep.foe canvas{width:132px;height:132px}
 @media(max-width:480px){.keep.foe{grid-template-columns:96px 1fr;gap:10px}.keep.foe canvas{width:96px;height:96px}}
 .picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:8px}.picks button{display:grid;justify-items:center;align-content:start;gap:4px;padding:8px 6px 9px;background:var(--night);border:1px solid var(--line);font-size:14px;line-height:1.2;text-align:center}
+.when{grid-template-columns:1fr 1fr!important}.when button{padding:7px 6px 8px!important;gap:0!important}.when b{font-size:17px}.when small{font-size:13px;font-weight:500;color:var(--dim)}
 .picks canvas{position:static;inset:auto;width:125px;height:112px;display:block}.picks button:hover{border-color:var(--bone)}.picks .on{border-color:#ffcf5a;box-shadow:inset 0 0 0 1px #ffcf5a;color:#ffcf5a;font-weight:700}.picks .shut{color:var(--dim)}
 .row.stay{flex-wrap:nowrap;position:sticky;bottom:-16px;z-index:1;margin:0 -8px;padding:10px 8px;background:linear-gradient(#10152a00,var(--panel) 10px)}
 .about{min-height:3.9em;font-size:14px;line-height:1.45;color:var(--bone)}.about b{color:#ffcf5a}.about em{font-style:normal;color:#79f0dc}.about i{font-style:normal;color:var(--dim)}
 @media(max-width:560px){.picks{grid-template-columns:repeat(3,1fr);gap:6px}.picks button{padding:5px 3px 7px;font-size:13px;gap:2px}.picks canvas{width:89px;height:80px}.about{font-size:13px;min-height:4.4em}}
 .keeps.few{grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr));gap:6px}.few .keep{grid-template-columns:46px 1fr;gap:8px;padding:4px 6px 4px 4px}.few canvas{width:46px;height:48px}.few b{font-size:14px}.few span{display:none}
+.can::after{content:" +";color:#79f0dc}
+/* the book: two pages of paper, a spine and bookmarks on top. .leaf is the page (or the cover) that turns */
+#box.open{width:min(1080px,100%);background:none;border:0;padding:0;gap:16px}#box.open::before,#box.open::after{content:none}
+.book{--ink:#2b2117;--soft:#6b5842;--red:#a32432;position:relative;display:grid;grid-template-columns:1fr 1fr;perspective:2200px;color:var(--ink);font-size:14px;line-height:1.4}
+.marks{grid-column:1/-1;display:flex;gap:6px;padding:0 22px;margin-bottom:-2px}.marks button{min-height:44px;padding:8px 16px;border:0;border-radius:6px 6px 0 0;background:#7d2531;color:#f6e9d2;font-weight:700}.marks button:hover{background:#94303d}.marks [aria-pressed=true],.marks [aria-pressed=true]:hover{background:#efe4cb;color:var(--ink)}
+.pg{background:#efe4cb;padding:22px 26px 24px;display:grid;align-content:start;gap:12px;min-height:min(560px,70vh)}
+.left{border-radius:8px 0 0 8px;background:linear-gradient(90deg,#efe4cb 82%,#cdbb97);box-shadow:-5px 5px 0 -1px #d8c9a6,6px 5px 0 -1px #d8c9a6,-6px 6px 0 #5c1a25,8px 6px 0 #5c1a25}.right{border-radius:0 8px 8px 0;background:linear-gradient(270deg,#efe4cb 82%,#cdbb97);box-shadow:5px 5px 0 -1px #d8c9a6,6px 6px 0 #5c1a25}
+.pg p{margin:0;color:var(--soft)}#box .pg h2{font-size:25px;color:var(--ink)}#box .pg h3{color:var(--red)}
+.pg ul{list-style:none;margin:0;padding:0}.pg li{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:7px 0;border-top:1px dashed #b9a57f}
+.pg li b{display:block;font-size:16px;line-height:1.25;color:var(--red)}.pg li span{display:block}.pg li em{display:block;font-style:normal;font-weight:700;color:#1d6a4c}.pg li i{min-width:92px;text-align:center;font-style:normal;font-weight:700;font-size:13px;color:var(--soft)}
+.pg canvas{position:static;inset:auto;width:68px;height:70px;display:block;background:var(--night);border-radius:3px}.pg pre{margin:0;width:44px;padding:9px 0;text-align:center;font:700 14px/18px "JetBrains Mono",monospace;background:var(--night);color:#ffcf5a;border-radius:3px}
+.mix u{text-decoration:none;color:var(--soft)}.mix .got{color:#1d6a4c;font-weight:700}.mix .soon,.mix .done{background:#dff0cf}
+.pg li button{min-width:92px;padding:8px 10px;background:var(--red);border:0;border-radius:4px;color:#fff6e4;font-weight:700}.pg li button:hover{background:#bb2f3e}.pg li button:disabled{background:#d9caa8;color:var(--soft);opacity:1}
+.sum b{font:600 40px/1 Handjet,"JetBrains Mono",monospace;color:var(--red)}
+.leaf{position:absolute;top:44px;bottom:0;left:50%;width:50%;transform-origin:0 50%;background:linear-gradient(90deg,#cdbb97,#efe4cb 18%);border-radius:0 8px 8px 0;pointer-events:none;opacity:0;animation:leaf .5s ease-in-out}.leaf.back{animation-direction:reverse}
+.cover{display:grid;place-items:center;background:#6e1f2b;box-shadow:inset 0 0 0 10px #6e1f2b,inset 0 0 0 12px #d9a441;animation:cover .7s ease-in-out}.cover b{font:600 54px/1 Handjet,"JetBrains Mono",monospace;color:#e8b85a}
+.opening .left,.opening .marks{animation:shown .7s steps(1)}
+@keyframes leaf{0%{opacity:1;transform:rotateY(0)}99%{opacity:1;transform:rotateY(-180deg)}100%{opacity:0;transform:rotateY(-180deg)}}
+@keyframes cover{0%{opacity:1;transform:rotateY(0);color:inherit}50%{opacity:1;background:#6e1f2b}51%{background:#efe4cb;box-shadow:none}99%{opacity:1;transform:rotateY(-180deg);background:#efe4cb;box-shadow:none}100%{opacity:0;transform:rotateY(-180deg)}}
+@keyframes shown{0%{opacity:0}50%{opacity:1}100%{opacity:1}}
+.shutbook{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;text-align:start;padding:10px 14px;background:var(--night)}.shutbook canvas{position:static;inset:auto;width:95px;height:96px;display:block}.shutbook b{display:block;font-size:18px;color:#ffcf5a}.shutbook span{color:var(--bone);font-size:14px}
+@media(max-width:760px){.book{grid-template-columns:1fr}.marks{padding:0 8px;gap:4px}.marks button{flex:1;padding:6px 4px;font-size:13px;line-height:1.2}.pg{padding:16px 14px;min-height:0}.left{border-radius:8px 8px 0 0;background:#efe4cb;padding-bottom:0;box-shadow:none}.right{border-radius:0 0 8px 8px;background:#efe4cb;box-shadow:none}.pg li{gap:10px}.pg canvas{width:51px;height:53px}.pg li button,.pg li i{min-width:80px;padding:8px 6px}.leaf{left:0;width:100%}}
+@media(prefers-reduced-motion:reduce){.leaf{display:none}.opening .left,.opening .marks{animation:none}}
 @media(max-height:520px) and (max-width:735px){#pick button{font-size:23px;padding:0 6px 0 38px}#pick button.on::before{left:4px;font-size:16px}}
 </style>
 </head>
@@ -183,7 +218,7 @@ div.card{cursor:default}
     <p id="high" hidden></p>
     <div id="pick">
       <div><button id="start" class="on" data-t>Start walking</button><button id="eve" data-t>New Year's Eve</button><button id="two">[ ] Two players</button></div>
-      <div class="more"><button id="foes" data-t>Enemy library</button><button id="notes" data-t>What goes together</button><button id="shelf" data-t>Keepsakes</button><button id="tops" data-t>Leaderboard</button><button id="sound" data-t>Sound</button><button id="review" data-t>Feedback</button><button id="lang">Монгол</button></div>
+      <div class="more"><button id="foes" data-t>Enemy library</button><button id="notes" data-t>What turns into what</button><button id="rig" data-t>Upgrades</button><button id="shelf" data-t>Keepsakes</button><button id="tops" data-t>Leaderboard</button><button id="settings" data-t>Settings</button><button id="review" data-t>Feedback</button><button id="lang">Монгол</button></div>
     </div>
     <ul id="how">
       <li class="keys one"><kbd>WASD</kbd><kbd>↑↓←→</kbd><span data-t>Walk</span></li><li class="keys one"><kbd>Space</kbd><span data-t>Block</span></li><li class="keys pair"><b>1</b><kbd>WASD</kbd><kbd>Space</kbd><span data-t>You</span></li><li class="keys pair"><b>2</b><kbd>↑↓←→</kbd><kbd>Enter</kbd><span data-t>Monitor</span></li><li class="keys"><kbd>P</kbd><span data-t>Pause</span></li><li class="keys"><kbd>M</kbd><span data-t>Sound</span></li>
@@ -195,7 +230,7 @@ div.card{cursor:default}
 </section>
 
 <div id="hud" hidden>
-  <div id="xp" aria-hidden="true"></div>
+  <div id="xp" aria-hidden="true"><b id="lv"></b><span id="lvbar"></span><i id="lvnext"></i></div>
   <div id="bar">
     <div id="slots"></div>
     <div id="clock"></div>
@@ -204,7 +239,7 @@ div.card{cursor:default}
   <div id="marks" aria-hidden="true"></div>
   <div id="shout" aria-live="polite"></div>
   <div id="map" aria-hidden="true"><p id="phone"><span id="chill"></span><span id="cell"></span></p><canvas id="chart"></canvas><small id="place"></small></div>
-  <div id="foot"><div id="boss"></div><div id="super"></div><div id="push"></div></div>
+  <div id="foot"><div id="boss"></div><div id="super"></div><div id="hands"><div id="load"><canvas aria-hidden="true"></canvas><b></b><i></i><u aria-hidden="true">&gt;</u></div><div id="push"></div></div></div>
 </div>
 
 <section id="home" hidden><canvas id="room" aria-hidden="true"></canvas><p class="sr" id="told" aria-live="polite"></p><button id="skip">Skip</button></section>
