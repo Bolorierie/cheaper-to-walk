@@ -121,6 +121,8 @@ add('palacemid',PALACE.x,PALACE.y,{...Z,q:2.15,L:150});add('palacewest',PALACE.x
 add('newyeartree',TREE.x,TREE.y,{...Z,q:1.75});
 for(const[n,x,y,q,w,h]of[['sukhbaatar',1343,-246,1.6,74,34],['beatles',517,140,1.5,76,18],['enebish',-646,-749,1.5,44,26]]){add(n,x*U,y*U,{...Z,q,L:60});wall(x*U,y*U-h*.6,w,h);marks[n]={x:x*U,y:y*U};show.push([x*U,y*U,w+50,110])}
 {const n=nearest(-342*U,-452*U,4),x=n?n.x:-342*U,y=-452*U;marks.gandangate={x,y};add('gandangate',x,y,{...Z,q:1.7,L:120});for(const e of[-1,1])wall(x+e*116,y-6,66,9);show.push([x,y-40,180,110])}   // you walk through the middle
+/* the ovoo on Tasgan Hill, with room to walk round it */
+const OVOO={x:-48,y:-7104};marks.ovoo=OVOO;add('ovoo',OVOO.x,OVOO.y+18,{q:1.25});show.push([OVOO.x,OVOO.y-170,215,390]);
 show.push([TREE.x,TREE.y-60,150,130],[PALACE.x,PALACE.y,540,120]);
 for(const e of[-1,1])for(let i=0;i<4;i++)add('lamp',(1344+e*88+(i*48-72)*.123)*U,(-255+i*48-72-e*10)*U,{});
 for(const[x,y]of[[1290,-212],[1398,-226]])add('kiosk',x*U,y*U,{});
@@ -147,11 +149,17 @@ for(const[ax,ay,bx,by,c]of segs){const L=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/L,uy
 for(let j=0;j<H/170;j++)for(let i=0;i<W/170;i++){const x=X0+(i+.15+.7*hash(i,j,31))*170,y=Y0+(j+.15+.7*hash(i,j,32))*170,z=hash(i,j,33);if(z<.34&&free(x,y,24,18))add(z<.10?'dead1':z<.19?'dead2':z<.24?'tree'+(1+Math.floor(z*90)%3):z<.29?'car1':z<.325?'car2':'kiosk',x,y,{k:z>=.19&&z<.24?1:0})}
 
 /* ---------- the way home: how far it is on foot from anywhere to each stop ---------- */
-const stops=[{n:'West Crossroads',mn:'Баруун дөрвөн зам',x:-365*U,y:118*U},{n:'Gandan',mn:'Гандан',x:marks.gandan.x,y:marks.gandan.y+120},{n:'Ger streets',mn:'Гэр хороолол',x:-4269,y:-5527},{n:'Fourth khoroolol',mn:'4-р хороолол',x:-800*U,y:-1010*U},{n:'Third khoroolol',mn:'3-р хороолол',x:-1170*U,y:-840*U},{n:'Bichil arch',mn:'Бичлийн арк',x:ARCH.x,y:ARCH.y+46}];
-for(const s of stops.slice(0,5)){const n=nearest(s.x,s.y,s.n==='Ger streets'?6:4);if(n&&s.n!=='Gandan'){s.x=Math.round(n.x);s.y=Math.round(n.y)}}
-const start={x:marks.computerland.x-10,y:marks.computerland.y+62};
+/* PLACES: everywhere a walk can lead. snap: put it on the nearest street, up to this small. The others are exactly where they say.
+   ROUTES: the walks. Each one starts somewhere, passes its stops in order and ends at the last of them; km: how far that is, as the game says it. */
+const PLACES={cross:{n:'West Crossroads',mn:'Баруун дөрвөн зам',x:-365*U,y:118*U,snap:4},gandan:{n:'Gandan',mn:'Гандан',x:marks.gandan.x,y:marks.gandan.y+120},gers:{n:'Ger streets',mn:'Гэр хороолол',x:-4269,y:-5527,snap:6},fourth:{n:'Fourth khoroolol',mn:'4-р хороолол',x:-800*U,y:-1010*U,snap:4},third:{n:'Third khoroolol',mn:'3-р хороолол',x:-1170*U,y:-840*U,snap:4},arch:{n:'Bichil arch',mn:'Бичлийн арк',x:ARCH.x,y:ARCH.y+46},
+ temple:{n:'The temple',mn:'Сүм',x:marks.gandan.x,y:marks.gandan.y+64},beatles:{n:'Beatles Square',mn:'Битлзийн талбай',x:marks.beatles.x,y:marks.beatles.y+62},post:{n:'Central Post Office',mn:'Төв шуудан',x:marks.postoffice.x,y:marks.postoffice.y+100,snap:4},fixer:{n:'Third khoroolol',mn:'3-р хороолол',x:-9303,y:-6171,door:[-9303,-6217]},statue:{n:'Sukhbaatar Square',mn:'Сүхбаатарын талбай',x:1343*U,y:-246*U+122},
+ tengis:{n:'Tengis cinema',mn:'Тэнгис кино театр',x:3288,y:-5552},ovoo:{n:'Tasgan Hill',mn:'Тасганы овоо',x:-48,y:-7104},granny:{n:"Grandmother's ger",mn:'Эмээгийн гэр',x:-385,y:-9206},enebish:{n:'Enebish Avenue',mn:'Энэбишийн өргөн чөлөө',x:marks.enebish.x,y:marks.enebish.y+70,snap:4}};
+for(const k in PLACES){const s=PLACES[k],n=s.snap&&nearest(s.x,s.y,s.snap);s.k=k;if(n){s.x=Math.round(n.x);s.y=Math.round(n.y)}}
+const SHOP={x:marks.computerland.x-10,y:marks.computerland.y+62},ROUTES={home:{km:3.9,from:SHOP,by:['cross','gandan','gers','fourth','third','arch']},gandan:{km:1.3,from:SHOP,by:['cross','gandan','temple']},square:{km:1.8,from:SHOP,by:['beatles','post','statue']},
+ granny:{km:2,from:{x:PLACES.statue.x-12,y:PLACES.statue.y+40},by:['tengis','ovoo','granny']},third:{km:2.4,from:SHOP,by:['cross','enebish','fourth','fixer']}};
+let route='home',stops=ROUTES.home.by.map(k=>PLACES[k]),start=SHOP,full=ROUTES.home.km;
 /* things you bump into, the same sizes as SOLID in game.js, so the arrow leads around them */
-const FAT={newyeartree:36,lamp:5,dead1:9,dead2:9,tree1:9,tree2:10,tree3:8,car1:23,car2:23,kiosk:20,pavilion:22,slide:13,trafficlight:5,prayerwheels:28,busstop:20,stupa:15};
+const FAT={ovoo:36,newyeartree:36,lamp:5,dead1:9,dead2:9,tree1:9,tree2:10,tree3:8,car1:23,car2:23,kiosk:20,pavilion:22,slide:13,trafficlight:5,prayerwheels:28,busstop:20,stupa:15};
 const bumps=(x,y,m)=>{for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){const a=things.get(key(x+i*G,y+j*G));if(a)for(const o of a){const r=FAT[o.n];if(r&&Math.hypot(o.x-x,(o.y-y)*1.5)<r*o.q+m)return true}}return false};
 const C=32,CW=Math.ceil(W/C),CH=Math.ceil(H/C);let cost=null;const cellOf=(x,y)=>Math.max(0,Math.min(CH-1,Math.floor((y-Y0)/C)))*CW+Math.max(0,Math.min(CW-1,Math.floor((x-X0)/C)));
 function field(s){
@@ -173,8 +181,10 @@ function squeeze(p,f){const F=8,N=61,c=N>>1,from=new Int32Array(N*N).fill(-1),q=
  for(let h=0;h<q.length;h++){const k=q[h],[x,y]=at(k),e=cellOf(x,y);if(h&&f[e]<1e8&&clear({x,y},X0+(e%CW+.5)*C,Y0+(Math.floor(e/CW)+.5)*C,8)){const way=[k];while(from[way[0]]!==way[0])way.unshift(from[way[0]]);let b=at(way[1]);for(let i=2;i<way.length;i++){const r=at(way[i]);let ok=true;for(let t=.1;t<1;t+=.1){const X=p.x+(r[0]-p.x)*t,Y=p.y+(r[1]-p.y)*t;if(inside(X,Y,7.5)||bumps(X,Y,5.5)){ok=false;break}}if(!ok)break;b=r}return b}
   const i=k%N,j=Math.floor(k/N);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b,t=v*N+u;if(u<0||v<0||u>=N||v>=N||from[t]>=0)continue;const[X,Y]=at(t);if(inside(X,Y,8)||bumps(X,Y,6))continue;from[t]=k;q.push(t)}}
  return null}
-const reach=(x,y)=>field(stops[0]).len[cellOf(x,y)]<1e8;
+const reach=(x,y)=>field(PLACES.cross).len[cellOf(x,y)]<1e8;      // can you get there at all; one place in town answers that for all of it
 let after=null,total=0;
+/* the walk you are on. The big tables of places it does not pass are let go again */
+function go(k){if(!ROUTES[k])k='home';if(k===route)return;route=k;const r=ROUTES[k];stops=r.by.map(k=>PLACES[k]);start=r.from;full=r.km;after=null;for(const s of Object.values(PLACES))if(!stops.includes(s)&&s!==PLACES.cross)s.f=undefined}
 /* a free place on foot between r0 and r1 from stop i, well away from the ones in list */
 const spot=(i,r0,r1,list=[])=>{const s=stops[i],{len}=field(s);for(let n=0;n<900;n++){const a=Math.random()*TAU,r=r0*.5+Math.random()*(r1-r0*.5),x=Math.round(s.x+Math.cos(a)*r),y=Math.round(s.y+Math.sin(a)*r),d=len[cellOf(x,y)];if(d<r0||d>r1||inside(x,y,34)||taken(x,y,44)||list.some(q=>Math.hypot(q[0]-x,q[1]-y)<360-n*.3))continue;return[x,y]}return[s.x,s.y]};
 function track(p,i=0,lock=0,via=null){
@@ -186,11 +196,11 @@ function track(p,i=0,lock=0,via=null){
  if(k>=0){aim=mid(k);for(let n=0;n<16;n++){let b=k;for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){const t=k+y*CW+x;if(f[t]<f[b]&&(!x||!y||(cost[k+x]&&cost[k+y*CW])))b=t}if(b===k)break;k=b;const q=mid(k);if(clear(p,...q))aim=q;else if(n>5)break}}
  else aim=squeeze(p,f)||[to.x,to.y];
  const home=Math.hypot(p.x-to.x,p.y-to.y)<430,near=home&&clear(p,to.x,to.y),left=d+(via?via.rest+after[0]:after[i]);
- return{i,km:left>total?3.9+(left-total)/8000:Math.max(0,left/total*3.9),x:near?to.x:aim[0],y:near?to.y:aim[1],home:!via&&i===last&&home}}
+ return{i,km:left>total?full+(left-total)/8000:Math.max(0,left/total*full),x:near?to.x:aim[0],y:near?to.y:aim[1],home:!via&&i===last&&home}}
 /* the way in from the square: down to Peace Avenue and along it, not through the back streets. o.via: the next of these places */
 const lead=[[1338,-128],[1238,-28],[860,2],[497,60],[180,98],[-30,111]].map(([x,y],i)=>{const n=i?nearest(x*U,y*U,2):null;return{x:Math.round(n?n.x:x*U),y:Math.round(n?n.y:y*U),cap:2200}});
 function guide(p,o){
- if(lead[0].rest===undefined)for(let k=lead.length-1;k>=0;k--){const next=lead[k+1]||stops[0];lead[k].rest=walk(lead[k],next)+(next.rest||0)}
+ if(lead[0].rest===undefined)for(let k=lead.length-1;k>=0;k--){const next=lead[k+1]||PLACES.cross;lead[k].rest=walk(lead[k],next)+(next.rest||0)}
  while(o.via<lead.length&&(Math.hypot(p.x-lead[o.via].x,p.y-lead[o.via].y)<230||walk(p,stops[0])<lead[o.via].rest-160))o.via++;
  return track(p,0,1,lead[o.via])}
 /* ---------- the building pieces, made of the same clay as everything else ---------- */
@@ -232,10 +242,10 @@ function pieces(M,{Clay,still,hex}){
 }
 track(start,0);                                 // works out all the ways home once, while the page loads
 /* the way on foot to stop i from the one before it, as points, for the small map */
-const way=i=>trail(i?stops[i-1]:start,stops[i]),wayIn=()=>[square,...lead].flatMap((a,k)=>trail(a,lead[k]||stops[0]));
+const way=i=>trail(i?stops[i-1]:start,stops[i]),wayIn=()=>[square,...lead].flatMap((a,k)=>trail(a,lead[k]||PLACES.cross));
 function trail(a,s){const{f}=field(s),out=[[a.x,a.y]];let k=cellOf(a.x,a.y);
  for(let r=1;f[k]>1e8&&r<6;r++)for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(f[k+y*CW+x]<f[k])k+=y*CW+x;
  for(let n=1;n<4000;n++){let b=k;for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++)if(f[k+y*CW+x]<f[b])b=k+y*CW+x;if(b===k)break;k=b;if(n%5===0)out.push([X0+(k%CW+.5)*C,Y0+(Math.floor(k/CW)+.5)*C])}
  out.push([s.x,s.y]);return out};
-return{pieces,around,reach,push,front,road,track,inside,stops,start,marks,wheels,spot,way,wayIn,guide,lead,square,crowd,plays:[...things.values()].flat().filter(o=>o.n==='pavilion').map(o=>({x:o.x,y:o.y})),avenue:x=>876-.1255*x,roads,solid,X0,Y0,W,H,U,street:{w:SW,h:SH,data:street,x:X0,y:Y0,W,H},all:things};
+return{go,ROUTES,PLACES,get route(){return route},get stops(){return stops},get start(){return start},pieces,around,reach,push,front,road,track,inside,marks,wheels,spot,way,wayIn,guide,lead,square,crowd,plays:[...things.values()].flat().filter(o=>o.n==='pavilion').map(o=>({x:o.x,y:o.y})),avenue:x=>876-.1255*x,roads,solid,X0,Y0,W,H,U,street:{w:SW,h:SH,data:street,x:X0,y:Y0,W,H},all:things};
 })();

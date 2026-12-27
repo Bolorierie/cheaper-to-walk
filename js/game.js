@@ -9,7 +9,7 @@ const $=i=>document.getElementById(i);
 /* ------------------------------------------------------------------
    1. TUNING. Change numbers here to rebalance the game.
    ------------------------------------------------------------------ */
-const SHIFT=600,KM=3.9;          // seconds the walk takes, and how far it is
+const SHIFT=600,KM=3.9;          // seconds the walk home takes, and how far that is. The shorter walks have their own numbers: STAGE
 const SLOTS=4,WIDE=20,WIDER=30;  // tools carried, and separately, gear carried. From level WIDE one more tool, from level WIDER another one and one more piece of gear. Boxes and kiosks raise things too, so a full set is done well before level 50
 const PLAYER={hp:100,speed:122,reach:52};
 const TOP=50,need=l=>l<12?6+(l-1)*8:94+(l-12)*11;   // the last level, and the notes needed for the next one
@@ -141,7 +141,9 @@ const E={
  vampire:{hp:135,spd:74,dmg:16,xp:6,r:15,m:2},
  urn:{hp:10,spd:0,dmg:0,xp:0,r:11,m:99,still:1},
  hound:{hp:1000,spd:64,dmg:16,xp:40,r:30,m:30,boss:'The last bus',line:'"How much is it?" Nobody answers.',gone:'Its lights go off one by one.',ai:'charge'},
+ snap:{hp:3000,spd:56,dmg:15,xp:60,r:28,m:30,boss:'The square photographer',line:'"Nobody moves."',gone:'He folds up his cloth and goes.',ai:'snap'},
  widow:{hp:9000,spd:42,dmg:22,xp:80,r:36,m:40,boss:'The Chimney',line:'Hold your breath.',gone:'You can see the street lamps again.',ai:'shoot'},
+ meter:{hp:15000,spd:62,dmg:22,xp:120,r:34,m:45,boss:'The taxi nobody called',line:'The price has gone back up.',gone:'The meter goes back to zero.',ai:'charge'},
  count:{hp:60000,spd:58,dmg:26,xp:200,r:38,m:50,boss:'The man at the arch',line:'"Let me take it the last bit."',gone:'Two corners of the box get lighter.',ai:'count'},
 };
 /* What a snow pile hides. odds: against each other. wallet: money, as a share of what khuushuur costs right now; cone: seconds nothing hurts;
@@ -200,8 +202,43 @@ const EVENTS=[
 /* Points. metre: every metre walked. foe: times the enemy's own worth, 1 to 6. elite: a big red one. block: a clean block,
    worth that much more for each one in a row, up to streak, until something hurts you. */
 /* home: for getting there, friend: for each friend who got there too, whole: if the box was never dropped. */
-const POINTS={home:10000,friend:2500,whole:2500,metre:10,foe:1,elite:1000,block:250,streak:5,hound:5000,widow:10000,count:25000};
+const POINTS={home:10000,friend:2500,whole:2500,metre:10,foe:1,elite:1000,block:250,streak:5,hound:5000,snap:6000,widow:10000,meter:14000,count:25000};
 
+/* THE WALKS. Each one is its own way through the real town: UB.ROUTES in ubmap.js has where it starts, where it stops and how far it is.
+   ask: what can be waiting at each stop (JOBS), one of them is drawn. doors: open entrances on the way to each stop.
+   rows: its waves, like WAVES; the last one only starts when you get there. mid: bosses on the way, [second, who]. last: who comes in the
+   last wave, and how tough. cuts: seconds when the lights go out. map: the corner of the town the small map shows.
+   fare: what a taxi would have cost, prize: points for getting there. lines: said when that much is left.
+   wait, soon, open, there: what you hear when you arrive, while you hold out, when it opens and when you are in. won, quip: the last page. */
+const STAGES=['gandan','square','granny','third','home'];
+const STAGE={
+ gandan:{name:'Gandan',why:'Before you plug it in, somebody has to bless it.',pic:'gandan',ask:[['light','cross'],['wheels','pigeons']],doors:[2,1,0],fare:3000,prize:3000,map:[-8400,-9000],
+  rows:[[['rat'],16,.8],[['rat','zombie'],28,.62],[['zombie','bat'],34,.58],[['skeleton','bat','zombie'],42,.54],[['skeleton','zombie','bat'],46,.5]],
+  mid:[],last:['hound',700],cuts:[128],lines:[{km:99,get say(){return'1.3 km. First it has to be blessed.'+sunset()}},{km:.5,say:'0.5 km. The pigeons are awake. They should not be.'}],
+  wait:'The temple doors are still shut.\nHold on.',soon:'The doors open in {}',open:'The doors are open.\nBring the box.',there:'0 km. They ring a bell for it.',won:'It is blessed now',quip:'The monk asks what it does. Then he blesses it twice.'},
+ square:{name:'Sukhbaatar Square',why:'Everybody has a picture there. Now it needs one too.',pic:'sukhbaatar',ask:[['song'],['taxi','clock']],doors:[2,2,1],fare:4000,prize:4500,map:[-2050,-9000],
+  rows:[[['zombie'],14,.85],[['zombie','bat'],28,.62],[['bat','skeleton'],36,.56],[['skeleton','zombie','bat'],42,.52],[['spider','skeleton'],46,.5],[['spider','zombie','skeleton'],58,.45]],
+  mid:[],last:['snap',2000],cuts:[134],lines:[{km:99,get say(){return'1.8 km. First, a picture in front of Sukhbaatar.'+sunset()}},{km:.7,say:'0.7 km. Three shadows and a box. And one more shadow.'}],
+  wait:'The square. Somebody is setting up a camera.\nHold on.',soon:'He runs out of film in {}',open:'He has one picture left.\nStand in front of the statue.',there:'0 km. Everybody say "computer".',won:'You have the picture',quip:'The horse blinked. You look good, though.'},
+ granny:{name:"Grandmother's ger",why:'She wants to see what the money went on.',pic:'ger',ask:[['dog','lost','clock'],['ovoo']],doors:[2,1,0],fare:5000,prize:6000,map:[-2050,-10250],
+  rows:[[['rat'],18,.75],[['rat','bat'],30,.6],[['rat','hand'],36,.57],[['hand','skeleton','bat'],42,.53],[['skeleton','ghost'],46,.5],[['ghost','hand'],54,.47],[['ghost','ghoul','hand'],66,.43]],
+  mid:[],last:['widow',4000],cuts:[172],lines:[{km:99,get say(){return'2.0 km. Grandmother wants to see it.'+sunset()}},{km:1.3,say:'1.3 km. One of you keeps looking back.'}],
+  wait:'Her ger. The tea is not ready yet.\nHold on.',soon:'The tea is ready in {}',open:'The tea is ready.\nBring it in.',there:'0 km. "Mind your head."',won:'Grandmother has seen it',quip:'"Where does the wood go in?" She liked it.'},
+ third:{name:'Third khoroolol',why:"At Grandmother's it did not start. A man there can fix it.",pic:'tower',ask:[['cross','light'],['wires','smoke'],['dog','lost']],doors:[2,2,2,2],fare:6000,prize:8000,map:[-12750,-9000],
+  rows:[[['rat','zombie'],20,.75],[['zombie','bat'],32,.6],[['skeleton','rat'],38,.56],[['skeleton','spider'],44,.52],[['spider','ghost'],54,.47],[['ghost','hand','bat'],80,.4],[['pumpkin','spider'],80,.42],[['knight','ghost','ghoul'],104,.37],[['knight','vampire','ghoul'],120,.34]],
+  mid:[[225,'hound'],[380,'widow']],last:['meter',9000],cuts:[262],lines:[{km:99,get say(){return'2.4 km. It did not start. A man over there fixes them.'+sunset()}},{km:1.5,say:'1.5 km. The box is warm. It is not plugged in.'}],
+  wait:'His door. He is looking for his screwdriver.\nHold on.',soon:'He finds it in {}',open:'He has found it.\nGive him the box.',there:'0 km. He opens it up.',won:'It starts now',quip:'He blew on it and gave it back. It works.'},
+ home:{name:'Bichil arch',why:'It works. Now take it home.',pic:'arch',ask:[['light','cross'],['wheels','pigeons'],['lost','smoke'],['dog','wires'],['taxi','clock']],doors:DOOR.per,fare:TAXI,prize:POINTS.home,map:[-12750,-9000],
+  rows:WAVES,mid:[],last:null,cuts:[258,478],wait:'The arch. The lamp is not on yet.\nHold on.',soon:'The lamp comes on in {}',open:'The lamp at the arch is on.\nGet the box there.',there:'0 km. The lamp is on.',won:'You got it home'},
+};
+const sunset=()=>S.day?'\nThe sun goes down at five.':'';
+/* what happens when on the shorter walks: the same surprises as on the way home, as far as they go, with bosses of their own */
+const planOf=k=>k==='home'?EVENTS:STAGE[k].plan??=[...EVENTS.filter(e=>!/boss|arch/.test(e[1])&&e[0]<(STAGE[k].rows.length-1)*WAVE.secs-4),...STAGE[k].mid.map(([t,b])=>[t,'boss',b])].sort((a,b)=>a[0]-b[0]);
+/* Waves. secs: how long one lasts, rush: seconds at the start when they come faster, rest: calm seconds at the end, when every note flies to
+   you, hold: seconds of the last wave, early: waves on the way to Computer Land on New Year's Eve. */
+const WAVE={secs:50,rush:6,fast:2.2,rest:5,hold:50,early:2};
+/* A power cut. secs: how long, beam: how far your phone torch reaches in it, cars: how many of the parked cars have their lights on. */
+const CUT={secs:30,beam:300,cars:.45},NIGHTS=250;
 /* Blocking with the box. open: seconds a shove can catch something. miss, crowd, clean: seconds until the next one
    after catching nothing, a crowd, or a proper attack (a charge, a lunge or something thrown). tired: every miss in
    a row adds this much, so timing beats hammering the key; a short rest or a clean block clears it. slow: how fast you walk
@@ -236,7 +273,9 @@ const KEEP={
  knight:{foe:'Empty taxi',name:'Taxi meter',txt:"It says zero. Don't get in.",many:1000},
  vampire:{foe:'The fourth',name:'Fourth screw',txt:'Only three were left over.',many:350},
  hound:{foe:'The last bus',name:'Bus ticket',txt:'There is no price on it.',many:1},
+ snap:{foe:'The square photographer',name:'Old photograph',txt:'There are four of you in it.',many:1},
  widow:{foe:'The Chimney',name:'Warm brick',txt:'Somebody was only trying to keep warm.',many:1},
+ meter:{foe:'The taxi nobody called',name:'Roof light',txt:'It comes on when you get tired.',many:1},
  count:{foe:'The man at the arch',name:'Leather glove',txt:'It is still holding its hand out.',many:1},
 };
 /* The enemy library: what each one does, and what to do about it. */
@@ -253,7 +292,9 @@ const ABOUT={
  knight:['Nobody is driving. The toughest one there is, except for the bosses.','Slow enough to walk away from. Do not get in.'],
  vampire:['Counts itself as one of you. It only comes on the last stretch.','Fast and tough. Evolve something before you get there.'],
  hound:['Stops, points its lights at you, and drives straight at you.','Step aside, or block at the last moment to stun it.'],
+ snap:['Counts to three and takes your picture. Everyone in it has to stand still.','Stop walking just before the flash.'],
  widow:['Blows a ring of smoke in every direction.','Walk between the puffs, or block one and send it back.'],
+ meter:['Everything the empty taxis are, only bigger. It turns its lights on and comes.','Step aside, or block at the last moment to stun it.'],
  count:['Throws, calls the black bags, and is suddenly standing next to you.','You do not have to win. Hold on until the lamp comes on.'],
 };
 const PARRY={open:.2,miss:1.1,slow:.55,tired:.5,crowd:.8,clean:.25,heal:4,reach:92,push:620};
@@ -265,7 +306,7 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 const C={bone:rgb('#eceaf0'),blood:rgb('#ff4a55'),lamp:rgb('#ffd9a0'),gold:rgb('#ffcf5a'),fire:rgb('#ff8a3c'),soul:rgb('#79f0dc'),soul2:rgb('#86adff'),soul3:rgb('#ff8fb0'),sodium:rgb('#ffb066'),steel:rgb('#dfe8f4'),ice:rgb('#c9dcff'),mauve:rgb('#b79ae0'),stone:rgb('#a5abbd'),off:rgb('#59627a'),led:rgb('#ff5ac8'),laser:rgb('#6dff4a'),print:rgb('#4d5f86'),dent:rgb('#060a18'),breath:rgb('#dbe6f7'),white:[1,1,1]};
 const SMOKE=[rgb('#8d8577'),rgb('#6b6660')];
-const TONE={rat:rgb('#d3b088'),zombie:rgb('#c89a78'),bat:rgb('#8089b0'),skeleton:rgb('#ff9a52'),hand:rgb('#b98a64'),ghost:rgb('#b9ada0'),spider:rgb('#bfe6ff'),pumpkin:rgb('#f0924a'),ghoul:rgb('#c0ab8e'),knight:rgb('#ffd98a'),vampire:rgb('#97a4cc'),urn:C.white,hound:rgb('#ff7a70'),widow:rgb('#c9b8a6'),count:rgb('#e6bd86')};
+const TONE={rat:rgb('#d3b088'),zombie:rgb('#c89a78'),bat:rgb('#8089b0'),skeleton:rgb('#ff9a52'),hand:rgb('#b98a64'),ghost:rgb('#b9ada0'),spider:rgb('#bfe6ff'),pumpkin:rgb('#f0924a'),ghoul:rgb('#c0ab8e'),knight:rgb('#ffd98a'),vampire:rgb('#97a4cc'),urn:C.white,hound:rgb('#ff7a70'),snap:rgb('#d6b98a'),widow:rgb('#c9b8a6'),meter:rgb('#ffd98a'),count:rgb('#e6bd86')};
 const store=(k,v,f)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('walk-'+k));localStorage.setItem('walk-'+k,JSON.stringify(v,f))}catch{return null}};
 let shaking=store('shake')??!calm;                // the picture shakes on hard hits, blocks and fireworks
 let mute=!!store('mute'),duo=!!store('duo');const vol={street:1,fx:1,song:1,...store('vol')};
@@ -283,11 +324,11 @@ function keepWalk(){
  const k=store('kept');if(k){k.s.put=S.put;k.s.beat={};store('kept',k)}
 }
 const dropWalk=()=>store('kept',null);
-const kept=()=>{const k=store('kept'),s=k&&k.v===KEPT.v&&k.s;try{return s&&WHO[s.who]&&Object.keys(s.w).every(q=>W[q])&&Object.keys(s.g).every(q=>P[q])&&s.en.every(e=>E[e.k])&&Number.isFinite(s.p.x+s.p.y+s.p.hp+s.t)?s:null}catch{return null}};
+const kept=()=>{const k=store('kept'),s=k&&k.v===KEPT.v&&k.s;try{return s&&WHO[s.who]&&STAGE[s.stage||'home']&&Object.keys(s.w).every(q=>W[q])&&Object.keys(s.g).every(q=>P[q])&&s.en.every(e=>E[e.k])&&Number.isFinite(s.p.x+s.p.y+s.p.hp+s.t)?s:null}catch{return null}};
 /* going on with it: anything a newer game has added gets its starting value */
 function goOn(){
  const s=kept();if(!s){dropWalk();words();$('start').focus({preventScroll:true});return}
- const n=newRun(s.eve,s.duo,{who:s.who,arm:Object.keys(s.w).find(k=>W[k].main)},s.day);store('tasks',s.pick);
+ const k=s.stage||'home',n=newRun(s.eve,s.duo,{who:s.who,arm:Object.keys(s.w).find(k=>W[k].main)},s.day,k);store(pickKey(k),s.pick);if(s.outs===undefined)s.outs=STAGE[k].cuts.filter(t=>t<=s.t).length;s.wave??=waveOf(s).n;
  begin({...n,...s,p:{...n.p,...s.p}},s.eve,1);Render.zoom(zoomNow=zoomTo);dirty=true;paused();
 }
 let money=store('money')||0;const rig=store('rig')||{};
@@ -333,7 +374,7 @@ const WALK=[
  {km:2.7,say:'2.7 km. One. Two. Three.'},
  {km:1.5,say:"1.5 km. Somebody's boots, exactly the same as yours."},
 ];
-const SOLID={lamp:5,dead1:9,dead2:9,tree1:9,tree2:10,tree3:8,car1:23,car2:23,kiosk:20,pavilion:22,slide:13,trafficlight:5,prayerwheels:28,busstop:20,stupa:15,newyeartree:36};
+const SOLID={ovoo:36,lamp:5,dead1:9,dead2:9,tree1:9,tree2:10,tree3:8,car1:23,car2:23,kiosk:20,pavilion:22,slide:13,trafficlight:5,prayerwheels:28,busstop:20,stupa:15,newyeartree:36};
 const hash=Models.hash,around=UB.around,ARCH=UB.marks.arch;
 /* you slide around solid things; everything else walks straight through */
 /* you keep your pace along a wall instead of sticking to it; head-on, you go round by the nearer corner */
@@ -439,28 +480,53 @@ const MORE=[
   draw(j,o,t){for(const q of j.at){const[x,y,m]=q;Render.light(x,y,95,C.lamp,.42);ringOf(x,y,40,C.lamp,.6,t*.5);Render.text('['+clockOf(m)+']',x,y-46,27,C.lamp);Render.text('|',x,y-22,22,C.stone);pointer({x,y},'',T('A clock'),C.lamp,4,q)}
    const a=Math.atan2(S.p.y-j.y,S.p.x-j.x);Render.light(j.x,j.y,110,C.sodium,.5);Render.figure('pumpkin',j.x,j.y,{edge:1,yaw:a,t:t*.8,scale:1.9,seed:.6,sort:inFront(j.x,j.y)});Render.text('?',j.x,j.y-92,34,C.sodium,.6+.4*Math.sin(t*4))}},
 ];
-const SETS=TASKS.map((k,i)=>[k,MORE[i]]),task=()=>SETS[S.stop]&&SETS[S.stop][S.pick?.[S.stop]||0];
-const picks=()=>{const was=store('tasks')||[];for(let n=0;;n++){const a=SETS.map(s=>Math.floor(Math.random()*s.length));if(n>40||a.filter((v,i)=>v!==was[i]).length>1){store('tasks',a);return a}}};
-const LAST=TASKS.length;                         // the stop after the last task is the arch
+/* Tasks that belong to one place only. song: four notes got away from the boy on the monument; ovoo: three times round, the way the sun goes. */
+const ROUND={turns:3,near:44,far:240,note:36,fly:88};
+const OWN=[
+ {r:230,how:'Four notes got away. Catch them for him.',cue:'ting',done:'He plays it again, and this time he gets to the end.',
+  start:(p,o)=>({at:[0,1,2,3].map(i=>({a:i*1.571+.6,r:118+i*24,w:i%2?-1:1,got:0})),n:0}),
+  step(j,dt,p,o){for(const q of j.at){if(q.got)continue;if(!(S.sup.mum>0))q.a+=q.w*ROUND.fly*(1+.16*j.n)/q.r*dt;q.x=o.x+Math.cos(q.a)*q.r;q.y=o.y-28+Math.sin(q.a)*q.r*.86;
+    if(off(p,q.x,q.y)<ROUND.note){q.got=1;j.n++;play('ting',q.x);play('chest');puff(q.x,q.y-16,['d','b','*','.'],C.soul3,18,90,.8);if(j.n<4)say(T('Notes: {} of {}',j.n,4),1.6)}}return j.n===4},
+  aim(j,p){return j.at.filter(q=>!q.got).sort((a,b)=>off(p,a.x,a.y)-off(p,b.x,b.y)).map(q=>({x:q.x,y:q.y,name:'A note'}))[0]||null},line:j=>T('Notes: {} of {}',j.n,4),
+  draw(j,o,t){Render.light(o.x,o.y-10,170,C.soul3,.2);j.at.forEach((q,i)=>{if(q.got)return;const c=[C.soul3,C.lamp,C.soul,C.soul2][i],z=calm?0:Math.sin(t*5+i)*5;Render.light(q.x,q.y,90,c,.5);Render.halo(q.x,q.y-22+z,34,c,.75);Render.char(ch(i%2?'d':'J'),q.x,q.y-22+z,40,.18*Math.sin(t*4+i),c,1,2);for(let k=1;k<5;k++)Render.char(ch('~'),o.x+Math.cos(q.a-q.w*k*.1)*q.r,o.y-48+Math.sin(q.a-q.w*k*.1)*q.r*.86+Math.sin(t*6+k)*3,18,0,c,.6-k*.12,1)})}},
+ {r:200,how:'Walk round the ovoo three times, the way the sun goes.',cue:'gandan',done:'The wind drops. You can hear the stones settle.',
+  start:(p,o)=>({a:Math.atan2(p.y-o.y,p.x-o.x),sum:0,n:0,back:0}),
+  step(j,dt,p,o){const a=Math.atan2(p.y-o.y,p.x-o.x),d=off(p,o.x,o.y),q=Math.atan2(Math.sin(a-j.a),Math.cos(a-j.a));j.a=a;if(d>ROUND.near&&d<ROUND.far){j.sum=Math.max(0,j.sum+q);j.back=q<-1e-4?Math.min(1,j.back+dt*2):Math.max(0,j.back-dt*3)}
+   const n=Math.floor(j.sum/6.283);if(n>j.n){j.n=n;play('gandan');puff(o.x,o.y-50,['*','.','~','+'],BLUE,30,100,1);if(n<ROUND.turns)say(T('Round the ovoo: {} of {}',n,ROUND.turns),1.8)}return j.n>=ROUND.turns},
+  aim(j,p,o){const a=j.a+.62,r=112;return{x:o.x+Math.cos(a)*r,y:o.y+Math.sin(a)*r*.94,name:'Ovoo'}},line:j=>j.back>.6?T('The other way round!'):T('Round the ovoo: {} of {}',j.n,ROUND.turns),
+  draw(j,o,t){const f=j.sum/6.283%1,n=44,c=j.back>.6?C.blood:BLUE;Render.light(o.x,o.y,190,BLUE,.3);for(let i=0;i<n;i++){const u=i/n,g=j.a-u*6.283,on=u<f,m=(u*6-(calm?0:t*.7)%1+1)%1<.34;Render.char(ch(on?'#':m?'>':'.'),o.x+Math.cos(g)*112,o.y+Math.sin(g)*105,on?19:m?22:15,g+Math.PI/2,on?C.gold:c,on?.95:m?.9:.45,1)}Render.text(j.n+'/'+ROUND.turns,o.x,o.y+142,30,on3(f))}},
+];
+const on3=f=>f>.8?C.gold:C.ice;
+const JOBS={light:TASKS[0],cross:MORE[0],wheels:TASKS[1],pigeons:MORE[1],lost:TASKS[2],smoke:MORE[2],dog:TASKS[3],wires:MORE[3],taxi:TASKS[4],clock:MORE[4],song:OWN[0],ovoo:OWN[1]};
+/* what you hear when you get to a stop: on the way home every place has its own line, on the other walks it is how far, where, and this */
+const LEAD={light:'Everyone here is your brother.',cross:'"Who is your father?"',wheels:"Don't put the box down.",pigeons:"Don't put the box down.",lost:'One. Two. Three. Four.',smoke:'The smoke is looking for somebody.',dog:'The dog was here first.',wires:'The wires are looking for a plug.',taxi:'A car is driving beside you.',clock:'A man is facing the wrong way.',song:'A boy on the steps is playing a song.',ovoo:'Nobody has walked round it today.'};
+const course=()=>STAGE[S.stage],doing=()=>{const l=course().ask[S.stop];return l&&(l[S.pick?.[S.stop]]||l[0])},task=()=>JOBS[doing()];
+const told=k=>S.stage==='home'?k.say:`${T('{} km',S.km.toFixed(1))}. ${T(UB.stops[S.stop].n)}. ${T(LEAD[doing()])}\n${T(k.how||k.say.split('\n')[1])}`;
+const pickKey=k=>k==='home'?'tasks':'tasks-'+k,picks=k=>{const l=STAGE[k].ask,m=Math.min(2,l.filter(s=>s.length>1).length),was=store(pickKey(k))||[];for(let n=0;;n++){const a=l.map(s=>Math.floor(Math.random()*s.length));if(n>40||a.filter((v,i)=>v!==was[i]).length>=m){store(pickKey(k),a);return a}}};
+const lastStop=()=>UB.stops.length-1,goal=()=>UB.stops[lastStop()];                         // the stop after the last task is where you are going
 function jobs(dt){
  const p=S.p,k=task(),o=UB.stops[S.stop];if(!k)return;
- if(!S.job){if(off(p,o.x,o.y)>k.r)return;S.job=k.start(p,o);if(!k.step(S.job,0,p,o)){say(k.say,5);if(k.cue)play(k.cue)}aimT=0}
+ if(!S.job){if(off(p,o.x,o.y)>k.r)return;S.job=k.start(p,o);if(!k.step(S.job,0,p,o)){say(told(k),5);if(k.cue)play(k.cue)}aimT=0}
  if(!k.step(S.job,dt,p,o)||S.phase!=='play')return;
- S.job=null;if(S.stop===0)S.green=S.t+7;S.stop++;aimT=0;p.hp=Math.min(B.maxhp,p.hp+JOB.heal);for(const g of S.gems)g.on=true;play('magnet');if(k.done)say(k.done,3);
+ S.job=null;if(o.k==='cross')S.green=S.t+7;S.stop++;aimT=0;p.hp=Math.min(B.maxhp,p.hp+JOB.heal);for(const g of S.gems)g.on=true;play('magnet');if(k.done)say(k.done,3);
  const c={k:'chest',x:p.x+p.fx*50,y:p.y+p.fy*50,n:1};blockers(c);S.items.push(c);      // every stop leaves you a box, so walking on does not make you weaker
 }
 /* Where you are on the way home. S.stop: the next place. S.km: what is left. S.near: the least that was ever left. */
 let aim=null,aimT=0,aimA=0;
-const atArch=p=>Math.abs(p.x-ARCH.x)<70&&Math.abs(p.y-ARCH.y)<90,home=()=>S.stop===LAST&&atArch(S.p);
+const atGoal=p=>{const o=goal();return o.k==='arch'?Math.abs(p.x-ARCH.x)<70&&Math.abs(p.y-ARCH.y)<90:Math.hypot(p.x-o.x,(p.y-o.y)*1.15)<GOAL},GOAL=82,home=()=>S.stop===lastStop()&&atGoal(S.p);
 function wayhome(dt){
  jobs(dt);if((aimT-=dt)>0)return;aimT=.15;const p=S.p,along=S.job&&task().follows?1:0,h=S.eve&&!S.stop?UB.guide(p,S):UB.track(p,S.stop+along,1);S.km=h.km;S.near=Math.min(S.near,h.km);aim=S.job?task().aim(S.job,p,UB.stops[S.stop]):h;
- while(S.line<WALK.length&&S.near<=WALK[S.line].km){const s=WALK[S.line++].say;if(s)say(s,3.4)}
- if(S.t>=S.due&&!S.lamp){S.lamp=1;say('The lamp at the arch is on.\nGet the box there.',4)}
- if(S.stop<LAST){if(atArch(p)&&S.t>(S.nag||0)){S.nag=S.t+12;say(along?'The car is still beside you.\nDon\'t get in.':'Something is still missing.\nFollow the arrow back.',4)}return}
- if(S.t<S.due&&h.home&&!S.early){S.early=S.t;S.due=S.eve?S.t+JOB.arch:Math.min(SHIFT,S.t+JOB.arch);say((S.eve?'The arch. One minute to midnight.':'The arch. The lamp is not on yet.')+'\nHold on.',4)}
+ const said=course().lines||WALK;while(S.line<said.length&&S.near<=said[S.line].km){const s=said[S.line++].say;if(s)say(s,3.4)}
+ if(S.t>=S.due&&!S.lamp){S.lamp=1;say(course().open,4);if(S.stage!=='home')play('level')}
+ if(S.stop<lastStop()){if(atGoal(p)&&(S.stage==='home'||!S.job)&&S.t>(S.nag||0)){S.nag=S.t+12;say(along?'The car is still beside you.\nDon\'t get in.':'Something is still missing.\nFollow the arrow back.',4)}return}
+ if(S.t<S.due&&h.home&&!S.early){S.early=S.t;S.due=S.stage!=='home'?S.t+WAVE.hold:S.eve?S.t+JOB.arch:Math.min(SHIFT,S.t+JOB.arch);say(S.eve?'The arch. One minute to midnight.\nHold on.':course().wait,4)}
  /* he does not come looking for you: he waits where you have to go */
  if(S.early&&!S.gate&&S.t>S.early+5)S.gate=1;
- if(S.gate===1&&Math.abs(p.x-ARCH.x)<vw/2+90&&Math.abs(p.y-ARCH.y)<vh/2+90){S.gate=2;const[x,y]=atArch(p)?edge(60):[ARCH.x,ARCH.y+20];spawn('count',x,y);say(E.count.boss+'\n'+E.count.line,3.6);play('count');cam.sh=8}
+ if(S.stage!=='home'){                            // the last wave of the other walks: somebody comes for the box, and it is over as soon as you beat them
+  if(S.gate===1){S.gate=2;const[k,hp0]=course().last;S.last=spawn(k,...edge(60),{hp0,...BIG[k]}).id;say(E[k].boss+'\n'+E[k].line,3.6);play(k);cam.sh=8}
+  else if(S.gate===2&&S.due>S.t+2.5&&!S.en.some(e=>e.id===S.last&&!e.dead))S.due=S.t+2.5;
+  return}
+ if(S.gate===1&&Math.abs(p.x-ARCH.x)<vw/2+90&&Math.abs(p.y-ARCH.y)<vh/2+90){S.gate=2;const[x,y]=atGoal(p)?edge(60):[ARCH.x,ARCH.y+20];spawn('count',x,y);say(E.count.boss+'\n'+E.count.line,3.6);play('count');cam.sh=8}
 }
 /* walk up to a stand and it turns; all three, and Gandan looks after you for the rest of the way */
 function bless(){const p=S.p;S.blessed=1;recalc();p.hp=Math.min(B.maxhp,p.hp+30);strike(.6);say('Gandan is looking after you.\nThe box stays in your hands, and you heal as you walk.',5)}
@@ -490,11 +556,11 @@ function phone(dt){
 }
 /* Open entrances: which doors stand near the way is worked out once, which of them are open is different every time. */
 let porches=null;
-function doors(){
+function doors(per=DOOR.per){
  porches??=UB.stops.map((_,i)=>{const out=[],seen=new Set();for(const[x,y]of UB.way(i))around(x-330,x+330,y-330,y+330,o=>{
-  if(!o.door||seen.has(o)||Math.abs(o.x-x)>420)return;seen.add(o);const X=o.x,Y=o.y+2;if(UB.inside(X,Y+14,7)||off(ARCH,X,Y)<420||!UB.reach(X,Y+26))return;
+  if(!o.door||seen.has(o)||Math.abs(o.x-x)>420)return;seen.add(o);const X=o.x,Y=o.y+2;if(UB.inside(X,Y+14,7)||off(goal(),X,Y)<420||!UB.reach(X,Y+26))return;
   let ok=true;around(X-36,X+36,Y-4,Y+46,q=>{if(SOLID[q.n]&&Math.abs(q.x-X)<36)ok=false});if(ok)out.push({x:X,y:Y})});return out});
- const a=[];porches.forEach((l,i)=>{for(let n=0,t=0;n<DOOR.per[i]&&t<40&&l.length;t++){const q=pick(l);if(a.some(d=>off(d,q.x,q.y)<DOOR.apart))continue;a.push({x:q.x,y:q.y,used:0});n++}});return a}
+ const a=[];porches.forEach((l,i)=>{for(let n=0,t=0;n<(per[i]||0)&&t<40&&l.length;t++){const q=pick(l);if(a.some(d=>off(d,q.x,q.y)<DOOR.apart))continue;a.push({x:q.x,y:q.y,used:0});n++}});return a}
 /* Walk up into an open one and all of you are inside. True while you are. */
 function porch(dt,my){
  const p=S.p,w=S.warm;
@@ -522,9 +588,46 @@ let S=null,B={},mode='menu',dirty=true;
 let fx=[],nums=[],shoutT=0,grid=new Map(),big=false;
 const rnd=(a=1,b=0)=>b+Math.random()*(a-b),pick=a=>a[Math.floor(Math.random()*a.length)];
 /* how far it is, in km: a New Year's Eve walk starts on the square, and S.t runs up to 0 on the way to Computer Land */
-let eveKm=0;const wayKm=eve=>eve?eveKm||=Math.round(UB.guide(UB.square,{via:0}).km*10)/10:KM,began=()=>S.eve?-EVE.lead:0,age=()=>Math.max(0,S.t);
-const newRun=(eve=0,duo=0,{who,arm}=picked(),day=+(!eve&&byDay()))=>({eve,duo,day,pick:picks(),who,phone:100,cut:rnd(COLD.to,COLD.from),dead:0,doors:doors(),warm:null,fizz:0,dents:0,beat:{},t:eve?-EVE.lead:0,phase:'play',id:1,p:{x:(eve?UB.square:UB.start).x,y:(eve?UB.square:UB.start).y,vx:0,vy:0,hp:PLAYER.hp+(WHO[who].hp||0)+(rig.psu||0)*RIG.psu.by,fx:1,fy:0,face:1,walk:0,inv:0,guard:0,wait:-9,full:1,pop:0,shove:0,met:0,aim:0,tired:0},lv:1,xp:0,pend:0,rr:3+(WHO[who].rr||0)+(rig.ram||0),kills:0,rig:{...rig},
- stop:0,via:0,km:wayKm(eve),near:99,far:wayKm(eve),job:null,green:0,nag:0,gate:0,lamp:0,early:0,due:SHIFT,line:0,by:'',
+let eveKm=0;const wayKm=(eve,k='home')=>eve?eveKm||=Math.round(UB.guide(UB.square,{via:0}).km*10)/10:UB.ROUTES[k].km,began=()=>S.eve?-EVE.lead:0,age=()=>Math.max(0,S.t);
+/* Which walks you can set off on. Each one opens the next. Whoever got home before there were any others has all of them, and whoever has
+   ever walked keeps the way home. */
+/* whoever played before there were stages could already walk home, so that way stays open for them */
+const older=()=>{const b=store('best');if(!store('stages')&&b&&b.score)store('stages',{home:{s:b.score,n:0}})};older();
+const trips=()=>store('stages')||{},homed=()=>(store('best')?.wins||0)>0,unlocked=k=>{const i=STAGES.indexOf(k);return i<1||homed()||(k==='home'&&!!trips().home)||!!trips()[STAGES[i-1]]?.n};
+const going=()=>{const k=store('stage');return STAGE[k]&&unlocked(k)?k:STAGES.find(k=>unlocked(k)&&!trips()[k]?.n)||'home'};
+/* Stickers. They stay on your box for good: js/models.js draws them on it. art: what is printed on it, how: what you have to do. */
+const STICKERS={
+ gandan:{name:'Blessed',how:'Get to Gandan.',art:['  _^_  ','_/___\\_',' |[_]| ']},
+ square:{name:'I was here',how:'Get to Sukhbaatar Square.',art:['   ,o  ',' _/)_~ ','[_____]']},
+ granny:{name:'Tea drinker',how:"Get to Grandmother's ger.",art:['   |   ',' .-^-. ','(_[_]_)']},
+ third:{name:'Fixed once',how:'Get to Third khoroolol.',art:['  _    ',' (_)===',' "  "  ']},
+ home:{name:'Home',how:'Get it home.',art:[' .---. ','/ .-. \\','|_| |_|']},
+ eve:{name:'00:00',how:"Get home on New Year's Eve.",art:['  /\\   ',' /**\\  ','/_||_\\ ']},
+ clean:{name:'No scratch',how:'Beat a boss without getting hurt while it is there.',art:['  ___  ',' (o o) ','  \\_/  ']},
+ upright:{name:'This way up',how:'Walk 2 km or more and never drop the box.',art:['  ^ ^  ','  | |  ',' _|_|_ ']},
+ three:{name:'Three of three',how:'Walk 2 km or more without a friend ever falling.',art:[' o o o ','/|X|X|\\','/ | | \\']},
+ ten:{name:'Ten in a row',how:'Ten clean blocks in a row, without getting hurt.',art:['  ___  ','[=10=] ','  \\_/  ']},
+ night:{name:'Night shift',how:'Beat 250 in one power cut.',art:['  _  * ',' (_\\   ',' *(__) ']},
+ fragile:{name:'Fragile',how:'Get there with less than a tenth of your health.',art:[' \\___/ ','  \\ /  ',' __|__ ']},
+};
+const stuck=()=>store('stickers')||{};
+/* a new one: it goes on the box right away. S.newest: those of this walk, for the last page */
+function award(k){
+ const a=stuck();if(a[k])return;a[k]=Date.now();store('stickers',a);(S.newest=S.newest||[]).push(k);
+ play('tag');play('paste');puff(S.p.x,S.p.y-24,['*','+','o'],rgb(Models.STICKER[k]),26,120,.9);pinned={k,t:3.6};
+ Render.repaint(Models.restick());for(const m in drawn)if(/^(man|pcbox)/.test(m))delete drawn[m];$('load').firstElementChild.dataset.ok='';
+}
+let pinned=null;
+/* a boss without a scratch: S.clear says since when nothing has hurt you */
+function arrived(){
+ const s=S.stage,p=S.p;award(s==='home'&&S.eve?'eve':s);if(S.eve)award('home');
+ if(UB.ROUTES[s].km>=2){if(!S.dents)award('upright');if(!S.falls)award('three')}
+ if(p.hp<B.maxhp*.1)award('fragile');
+}
+/* onto another walk: everything that was worked out for the old one is thrown away */
+function route(k){if(UB.route===k)return;UB.go(k);porches=null;rest.length=0;chart.ways=chart.bg=null}
+const newRun=(eve=0,duo=0,{who,arm}=picked(),day=+(!eve&&byDay()),stage=eve?'home':going())=>(route(stage),{stage,eve,duo,day,pick:picks(stage),who,phone:100,cut:rnd(COLD.to,COLD.from),dead:0,doors:doors(STAGE[stage].doors),warm:null,fizz:0,dents:0,beat:{},t:eve?-EVE.lead:0,phase:'play',id:1,p:{x:(eve?UB.square:UB.start).x,y:(eve?UB.square:UB.start).y,vx:0,vy:0,hp:PLAYER.hp+(WHO[who].hp||0)+(rig.psu||0)*RIG.psu.by,fx:1,fy:0,face:1,walk:0,inv:0,guard:0,wait:-9,full:1,pop:0,shove:0,met:0,aim:0,tired:0},lv:1,xp:0,pend:0,rr:3+(WHO[who].rr||0)+(rig.ram||0),kills:0,rig:{...rig},
+ stop:0,via:0,km:wayKm(eve,stage),near:99,far:wayKm(eve,stage),job:null,green:0,nag:0,gate:0,lamp:0,early:0,due:stage==='home'?SHIFT:1e6,line:0,by:'',wave:0,last:0,outs:0,dark:0,night:0,unlit:0,falls:0,blow:0,
  w:{[arm]:{lv:1+(rig.macro||0)*RIG.macro.by,t:.4}},cash:0,put:0,shut:{},at:null,tea:0,wheels:UB.wheels.map(w=>({x:w.x,y:w.y,on:0})),blessed:0,men:[],strip:[],numb:0,box:null,boxT:0,pals:crew(who),saved:0,sup:{},silk:rig.charm||0,bag:[],shone:0,fuse:0,bangs:[],kept:{},
  g:{},more:{},cabs:[],smog:[],ices:[],news:0,sausage:0,dealt:{},en:[],pr:[],sw:[],lash:[],beams:[],rings:[],fires:[],bolts:[],shots:[],gems:[],items:[],ev:0,spawnT:0,lobT:0,clash:[],hint:0,pts:{walk:0,foes:0,blocks:0,bosses:0,home:0},streak:0,urnT:3,chest:0,endT:0});
 
@@ -554,16 +657,36 @@ function edge(pad=34){                        // a random point just outside the
 }
 function spawn(k,x,y,o={}){
  const d=E[k],hp=(o.hp0||d.hp)*(d.boss||d.still?1:HARDER.hp(S.t/SHIFT))*(o.elite?14:1);
- const e={id:S.id++,k,x,y,hp,max:hp,r:d.r*(o.elite?1.7:1),kx:0,ky:0,ix:0,iy:0,fl:0,a:rnd(9),hc:-999,z:o.elite?1.6:1,ai:0,...o};
+ const e={id:S.id++,k,x,y,hp,max:hp,r:d.r*(o.elite?1.7:1),kx:0,ky:0,ix:0,iy:0,fl:0,a:rnd(9),hc:-999,z:o.elite?1.6:1,ai:0,...o};if(d.boss)e.born=S.t;
  if((k==='rat'||k==='ghoul')&&Math.random()<.08)play('bark',x);
  S.en.push(e);if(!d.still)S.beat[k]??=0;return e;
 }
 /* on New Year's Eve a good part of everybody else is a drunk guy too, about as tough as whoever would have come instead */
 const guest=(k,at,o={})=>S.eve&&k!=='zombie'&&Math.random()<EVE.men?spawn('zombie',...at,{hp0:Math.max(E.zombie.hp,E[k].hp*.7),xp:E[k].xp,...o}):spawn(k,...at,o);
+/* Which wave it is. n: its number, of: how many there are, u: how far it has got, 0 to 1, end: it is the last one, row: who comes.
+   On the way home they follow the clock. On the other walks the last one waits for you, and until you get there the one before it goes on; if you are early, it is one step harder than the one you were in. */
+function waveOf(s=S){
+ const c=STAGE[s.stage||'home'],N=c.rows.length,own=c!==STAGE.home,more=s.eve?WAVE.early:0;
+ if(s.t<0){const h=EVE.lead/WAVE.early,i=Math.min(WAVE.early-1,Math.floor((s.t+EVE.lead)/h));return{n:i+1,of:N+more,u:(s.t+EVE.lead)/h-i,end:0,row:EVE.early[i]}}
+ const by=Math.floor(s.t/WAVE.secs)+1,n=own?s.early?N:Math.min(N-1,by):Math.min(N,by),row=c.rows[(own&&s.early?Math.min(N,Math.floor(s.early/WAVE.secs)+2):n)-1],end=s.early||(n===N)?1:0;
+ return{n:(end?N:n)+more,of:N+more,u:s.early?Math.min(1,(s.t-s.early)/Math.max(1,s.due-s.early)):own&&by>N-1?1:s.t/WAVE.secs-by+1,end,row};
+}
+/* a new wave: its number goes up over the street, with whoever is coming */
+let flagT=0;
+/* the banner hangs right under the clock, however many lines the clock has */
+if(window.ResizeObserver)new ResizeObserver(()=>{const c=$('clock'),up=$('wave').parentElement,b=c.getBoundingClientRect().bottom-up.getBoundingClientRect().top;if(b>0)up.style.setProperty('--under',Math.round(b+8)+'px')}).observe($('clock'));
+function banner(w){
+ const el=$('wave'),old=S.shown||[],a=[...new Set(w.row[0])],k=w.end&&S.stage!=='home'?[course().last[0],...a].slice(0,3):a;S.shown=a;flagT=3.8;
+ el.className=w.end?'end':'';el.innerHTML=`<b>${w.end?T('Last wave'):T('Wave {}',w.n)}${w.end?'':` <i>/ ${w.of}</i>`}</b><div>${k.map(k=>`<span${old.includes(k)?'':' class="new"'}><canvas></canvas>${esc(T(metYet(k)||E[k].boss?KEEP[k].foe:'???'))}</span>`).join('')}</div>`;
+ el.querySelectorAll('canvas').forEach((c,i)=>Ascii.paint(c,drawn[k[i]+'w']??=Ascii.cells(k[i],16,11),16,11,5,8));el.hidden=false;requestAnimationFrame(()=>el.classList.add('on'));
+ if(S.t-began()>1){strike(.5);play('thunder');play('page')}
+}
 function spawner(dt){
- const [types,min,every]=S.t<0?EVE.early[S.t<-EVE.lead/2?0:1]:WAVES[Math.min(WAVES.length-1,Math.floor(S.t/50))];
- S.spawnT-=dt;
- if(S.spawnT<=0){
+ const w=waveOf(),[types,min,every]=w.row,at=S.t<0?9:S.t%WAVE.secs,pause=!w.end&&S.t>0&&at>WAVE.secs-WAVE.rest;
+ if(w.n!==S.wave){S.wave=w.n;banner(w)}
+ if(pause&&S.calm!==w.n+(S.t>w.n*WAVE.secs?.5:0)){S.calm=w.n+(S.t>w.n*WAVE.secs?.5:0);for(const g of S.gems)g.on=true;play('magnet')}     // the street is quiet for a moment, and everything on the ground comes to you
+ S.spawnT-=dt*(at<WAVE.rush&&S.t>WAVE.rush?WAVE.fast:1);
+ if(S.spawnT<=0&&!pause){
   S.spawnT=every;
   const n=S.en.length<min?Math.min(10,Math.ceil((min-S.en.length)/7)):1;
   if(S.en.length<min*1.35)for(let i=0;i<n;i++)guest(pick(types),edge());
@@ -572,9 +695,9 @@ function spawner(dt){
  if(S.t>70&&S.lobT<=0){S.lobT=rnd(9,6)*(S.eve?.75:1);if(S.en.filter(e=>e.lob).length<(3+S.t/200)*(S.eve?1.4:1))spawn(Math.random()<(S.eve?.85:S.t<200?.65:.35)?'zombie':'skeleton',...edge(),{lob:1})}
  S.urnT-=dt;
  if(S.urnT<=0){S.urnT=8;if(S.en.filter(e=>e.k==='urn').length<5)spawn('urn',...edge())}
- while(S.ev<EVENTS.length&&EVENTS[S.ev][0]<=S.t){
-  if(EVENTS[S.ev][1]==='boss'&&S.job&&S.t<EVENTS[S.ev][0]+45)break;      // a boss waits until you have finished what you are doing, for a while
-  const [,what,arg]=EVENTS[S.ev++];
+ const plan=planOf(S.stage);while(S.ev<plan.length&&plan[S.ev][0]<=S.t){
+  if(plan[S.ev][1]==='boss'&&S.job&&S.t<plan[S.ev][0]+45)break;      // a boss waits until you have finished what you are doing, for a while
+  const [,what,arg]=plan[S.ev++];
   if(what==='elite')spawn(types[types.length-1]==='bat'?types[0]:pick(types),...edge(50),{elite:1});
   if(what==='boss'){const [x,y]=edge(60);spawn(arg,x,y);say(E[arg].boss+'\n'+E[arg].line,3.6);play(arg);cam.sh=8}
   if(what==='arch')S.gate||=1;
@@ -586,6 +709,22 @@ function spawner(dt){
   if(what==='ring'){const n=S.t<200?20:30;say('Surrounded!',1.6);play('groan');for(let i=0;i<n;i++){const a=i/n*6.283;spawn(arg,S.p.x+Math.cos(a)*300,S.p.y+Math.sin(a)*300)}}
  }
 }
+
+/* ---- The power cut. S.dark: seconds left of it. Only at night: by day nobody would notice. juice: how much light the town gives, 1 as always, 0 none. ---- */
+let juice=1,beamA=0;
+function power(dt){
+ if(S.dark>0){if((S.dark-=dt)<=0){S.dark=0;say('The lights are back on.',2);play('lit')}return}
+ const c=course().cuts;if(S.day||S.t<c[S.outs]||S.outs>=c.length||S.t<0||(S.eve&&S.outs))return;
+ S.outs++;S.dark=CUT.secs;S.unlit=0;say('Power cut.\nOnly your phone and the headlights are left.',3.4);play('zap');play('out');cam.sh=4;
+}
+/* the light goes with a flicker and comes back the same way */
+function dim(dt){
+ const on=!S||!(S.dark>0),u=S?CUT.secs-S.dark:9;juice+=((on?1:0)-juice)*(1-Math.exp(-(on?3:7)*dt));
+ return juice=juice>.996?1:juice<.004?0:!calm&&!on&&u<.9&&Math.sin(u*46)>.2?Math.max(juice,.75):juice}
+/* the torch of your phone, the way you walk or aim. Even a dead one has that much left */
+function torch(p,dt){
+ const k=1-juice;if(k<.02||S.warm||S.phase!=='play')return;const a=hand()?bearing().a:Math.atan2(p.fy,p.fx);beamA+=Math.atan2(Math.sin(a-beamA),Math.cos(a-beamA))*(1-Math.exp(-10*dt));
+ const c=Math.cos(beamA),s=Math.sin(beamA),n=9;for(let i=1;i<=n;i++){const u=i/n,d=20+u*CUT.beam;Render.light(p.x+c*d,p.y+s*d*.92,30+u*96,C.white,k*(.85-.45*u))}Render.halo(p.x+c*17,p.y-20+s*9,20,C.ice,.7*k)}
 
 function hurt(e,dmg,k,push=0,ox=S.p.x,oy=S.p.y){
  if(e.dead)return;
@@ -613,7 +752,7 @@ function slay(e){
  const d=E[e.k],n=fx.length;e.dead=true;play(e.k==='urn'?'urn':d.boss?'boss':'die',e.x);
  puff(e.x,e.y-14,['0','Q','8','&','%','*',':','#'],TONE[e.k],d.boss?70:e.elite?26:8,d.boss?190:80,.7);topple(e,n);
  if(e.k==='urn'){let q=rnd(Object.values(PILE).reduce((n,o)=>n+o.odds,0));S.items.push({k:Object.keys(PILE).find(k=>(q-=PILE[k].odds)<0)||'soup',x:e.x,y:e.y});return}
- S.kills++;S.beat[e.k]=(S.beat[e.k]||0)+1;if(d.boss)points('bosses',POINTS[e.k],e.x,e.y-60);else if(e.elite)points('foes',POINTS.elite,e.x,e.y-30);else S.pts.foes+=d.xp*POINTS.foe;
+ S.kills++;if(S.dark>0&&++S.unlit===NIGHTS)award('night');if(d.boss&&!(S.hurtAt>e.born))award('clean');S.beat[e.k]=(S.beat[e.k]||0)+1;if(d.boss)points('bosses',POINTS[e.k],e.x,e.y-60);else if(e.elite)points('foes',POINTS.elite,e.x,e.y-30);else S.pts.foes+=d.xp*POINTS.foe;
  if(d.boss||e.elite){S.items.push({k:'chest',x:e.x,y:e.y,n:d.boss?3:1});if(d.boss){cam.sh=10;say(d.gone,3)}}
  leave1(e,d);
  const v=(e.xp||d.xp)*(e.elite?5:1);
@@ -631,11 +770,11 @@ function popped(p){
 function padded(p){if(!(S.news>0))return false;S.news--;p.inv=.6;play('page');play('block');cam.sh=Math.max(cam.sh,3);puff(p.x,p.y-18,['=','-','#','='],C.bone,16,110,.7);nums.push({s:S.news?String(S.news):'0',x:p.x,y:p.y-40,l:.8});if(!S.news)say('The newspaper is in pieces.',1.8);return true}
 function wound(d,by){
  const p=S.p;if(p.inv>0||S.phase!=='play'||(B.dodge&&Math.random()<B.dodge&&woolly(p))||covered(by)||padded(p)||popped(p))return;
- S.streak=0;d=Math.max(1,d-B.armor);p.hp-=d;p.inv=.55;S.by=by;buzz(p.hp<=0&&!S.silk?'fall':'hit');cam.sh=Math.max(cam.sh,5);play(S.who==='dog'?'yelp':'hurt');
+ S.streak=S.row=0;S.hurtAt=S.t;d=Math.max(1,d-B.armor);p.hp-=d;p.inv=.55;S.by=by;buzz(p.hp<=0&&!S.silk?'fall':'hit');cam.sh=Math.max(cam.sh,5);play(S.who==='dog'?'yelp':'hurt');
  puff(p.x,p.y-16,['*','.',"'"],C.blood,9,90);
  if(p.hp<=0&&S.silk)rise();
  else if(p.hp<=0){p.hp=0;S.phase='dead';S.endT=0;play('over');puff(p.x,p.y-12,['*','+','.','x'],C.blood,40,150,1)}
- else if(!S.box&&!S.blessed&&d>=DROP.dmg&&S.t>DROP.from&&S.t<SHIFT-35&&S.t>S.boxT&&Math.random()<DROP.odds){const a=rnd(6.28);S.dents++;S.box={x:p.x,y:p.y,vx:Math.cos(a)*410,vy:Math.sin(a)*410,t:0,by:0,left:0};say('You dropped the box! Grab it.',2);play('urn');cam.sh=8}
+ else if(!S.box&&!S.blessed&&d>=DROP.dmg&&S.t>DROP.from&&S.t<(S.stage==='home'?SHIFT:S.due)-35&&S.t>S.boxT&&Math.random()<DROP.odds){const a=rnd(6.28);S.dents++;S.box={x:p.x,y:p.y,vx:Math.cos(a)*410,vy:Math.sin(a)*410,t:0,by:0,left:0};say('You dropped the box! Grab it.',2);play('urn');cam.sh=8}
 }
 
 /* ---- Super items. S.sup holds the seconds left of each one that is running; they can overlap. ---- */
@@ -678,7 +817,7 @@ function rise(){
 let me=store('name')||'';
 const LETTERS={en:[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'],mn:[...'АБВГДЕЁЖЗИЙКЛМНОӨПРСТУҮФХЦЧШЩЪЫЬЭЮЯ']},board=()=>store('board')||[];
 function enter(won){
- const e={n:me,s:score(),k:Math.round(Math.min(KM,gone())*10)/10,w:won?1:0,e:S.eve?1:0,d:S.duo?1:0,t:Date.now()};if(!e.s)return 0;
+ const e={n:me,s:score(),k:Math.round(Math.min(KM,gone())*10)/10,w:won&&S.stage==='home'?1:0,e:S.eve?1:0,d:S.duo?1:0,t:Date.now(),...(S.stage==='home'?{}:{g:S.stage,a:won?1:0})};if(!e.s)return 0;
  const l=[...board(),e].sort((a,b)=>b.s-a.s).slice(0,10);store('board',l);if(Online.on)mail(e);
  return l.indexOf(e)+1}
 /* what could not be sent waits here and goes with the next one */
@@ -705,7 +844,7 @@ const wears=(n,who)=>who===(n==='pal1'?'hat':'coat')?n+'_hood':n;      // the on
 const crew=who=>[['pal1','Monitor',38],['pal2','Keyboard',34]].map(([n,name,k])=>({n,name,k,look:wears(n,who),x:0,y:0,a:0,w:0,hearts:PAL.hearts,down:0,help:0,rest:0,mend:0,inv:0,dash:0,aim:0,wait:0,full:1,guard:0,shove:0,met:0,vx:0,vy:0}));
 function knock(f,n){
  f.inv=PAL.safe;f.mend=0;f.hearts-=n;play('hit',f.x);puff(f.x,f.y-16,['*','.',"'"],C.bone,7,80);if(f.hearts>0)return;
- f.hearts=f.help=f.dash=0;f.down=.01;for(let i=0;i<12&&UB.inside(f.x,f.y,8);i++){f.x+=(S.p.x-f.x)*.3;f.y+=(S.p.y-f.y)*.3}for(let i=0;i<4;i++)blockers(f);say(T('{} is down! Go back.',T(f.name)),2.4);play('groan',f.x);
+ f.hearts=f.help=f.dash=0;f.down=.01;S.falls++;for(let i=0;i<12&&UB.inside(f.x,f.y,8);i++){f.x+=(S.p.x-f.x)*.3;f.y+=(S.p.y-f.y)*.3}for(let i=0;i<4;i++)blockers(f);say(T('{} is down! Go back.',T(f.name)),2.4);play('groan',f.x);
 }
 /* Monitor steps in front of you and takes the hit. A boss costs two hearts. */
 function covered(by){
@@ -737,7 +876,7 @@ function team(dt){
 /* Player two. Monitor walks with the arrows and shoves with the big screen, and the ordinary ones come after Monitor as well. */
 const fling=(s,who)=>{const e=S.en.find(e=>!e.dead&&(s.from?e.id===s.from:e.k===s.by)),a=e?Math.atan2(e.y-s.y,e.x-s.x):Math.atan2(-s.vy,-s.vx);s.l=0;S.pr.push({k:who,ch:s.ch,x:s.x,y:s.y,vx:Math.cos(a)*430,vy:Math.sin(a)*430,l:1.6,dmg:55+age()*.6,r:10,left:e&&E[e.k].boss?99:6,h:{}})};
 function shove(){
- const f=S&&S.duo&&S.pals[0];if(!f||mode!=='play'||S.phase!=='play'||S.warm||riding()||f.down||f.wait>0)return;f.guard=PARRY.open;f.full=f.wait=TWO.wait;f.shove=.26;f.met=0;play('swing');
+ const f=S&&S.duo&&S.pals[0];if(!f||mode!=='play'||S.phase!=='play'||S.warm||riding()||f.down||f.wait>0)return;f.guard=PARRY.open;f.full=f.wait=TWO.wait;f.shove=.26;f.met=0;play('swing');buzz('shove',2);
  const t=closest(f.x,f.y,130);f.aim=t?Math.atan2(t.y-f.y,t.x-f.x):f.a}
 function second(f,dt){
  const p=S.p;f.wait-=dt;f.guard-=dt;f.shove-=dt;if(f.down||f.lost){f.vx=f.vy=0;return}
@@ -748,7 +887,7 @@ function second(f,dt){
   let clean=false,hit=0;for(const s of S.shots)if(s.l>0&&off(s,f.x,f.y)<44){fling(s,'pals');clean=true;hit++}
   near(f.x,f.y,20,e=>{if(E[e.k].still)return;hit++;if(e.strike&&!(e.stun>0)){clean=true;e.stun=E[e.k].boss?2.4:1.6;e.strike=e.warn=e.ai=0;hurt(e,e.max*(E[e.k].boss?.04:.11),'pals',900,f.x,f.y)}});
   if(hit){f.met=clean?2:1;f.inv=Math.max(f.inv,.5);f.full=f.wait=clean?PARRY.clean:PARRY.crowd;near(f.x,f.y,TWO.reach,e=>hurt(e,12+age()*.08,'pals',PARRY.push*Math.sqrt(E[e.k].m),f.x,f.y));
-   S.clash.push({x:f.x+Math.cos(f.aim)*20,y:f.y+Math.sin(f.aim)*20,t:0,clean});play(clean?'parry':'block',f.x);cam.sh=Math.max(cam.sh,clean?6:3);if(clean){hold=.05;buzz('block',2);points('blocks',POINTS.block,f.x,f.y-52)}}
+   S.clash.push({x:f.x+Math.cos(f.aim)*20,y:f.y+Math.sin(f.aim)*20,t:0,clean});play(clean?'parry':'block',f.x);cam.sh=Math.max(cam.sh,clean?6:3);if(clean){hold=.05;buzz('ding',2);points('blocks',POINTS.block,f.x,f.y-52)}}
  }
  if(f.inv<=0){let by=null;near(f.x,f.y,5,e=>{if(!E[e.k].still&&!(e.stun>0))by=e});if(by){knock(f,1);buzz('hit',2);if(!f.down)f.inv=TWO.safe}}
 }
@@ -760,14 +899,14 @@ const armed=()=>!S.box&&!riding();                         // no box in your han
 const charge=p=>p.wait>0?Math.min(1,Math.max(0,1-p.wait/p.full)):1;
 function brace(){
  const p=S&&S.p;if(!p||mode!=='play'||S.phase!=='play')return;if(S.warm){S.warm.out=1;return}if(p.wait>0||!armed())return;
- p.tired=p.met===2||p.wait<-1.5?0:p.met?p.tired:Math.min(4,p.tired+1);p.guard=PARRY.open;p.full=p.wait=(PARRY.miss+PARRY.tired*p.tired)*B.block;p.shove=.26;p.met=0;play('swing');
+ p.tired=p.met===2||p.wait<-1.5?0:p.met?p.tired:Math.min(4,p.tired+1);p.guard=PARRY.open;p.full=p.wait=(PARRY.miss+PARRY.tired*p.tired)*B.block;p.shove=.26;p.met=0;play('swing');buzz('shove');
  let t=closest(p.x,p.y,130),d=t?Math.hypot(t.x-p.x,t.y-p.y):130;for(const s of S.shots){const q=Math.hypot(s.x-p.x,s.y-p.y);if(q<d){d=q;t=s}}
  p.aim=t?Math.atan2(t.y-p.y,t.x-p.x):Math.atan2(p.fy,p.fx);
 }
 function clash(x,y,clean){
  const p=S.p,a=Math.atan2(y-p.y,x-p.x),n=clean?2:1;p.aim=a;p.inv=Math.max(p.inv,clean?.6:.35);const w=(clean?PARRY.clean:PARRY.crowd+PARRY.tired*p.tired)*B.block;if(w<p.wait)p.full=p.wait=w;
- if(p.met>=n)return;p.met=n;if(clean){S.streak=Math.min(POINTS.streak,S.streak+1);points('blocks',POINTS.block*S.streak,p.x,p.y-52)}if(!knows){knows=true;store('blocked',1)}
- S.clash.push({x:p.x+Math.cos(a)*22,y:p.y+Math.sin(a)*22,t:0,clean});cam.sh=Math.max(cam.sh,clean?7:3);play(clean?'parry':'block');if(clean){hold=.07;buzz('block');p.hp=Math.min(B.maxhp,p.hp+PARRY.heal)}
+ if(p.met>=n)return;p.met=n;if(clean){S.streak=Math.min(POINTS.streak,S.streak+1);if((S.row=(S.row||0)+1)===10)award('ten');points('blocks',POINTS.block*S.streak,p.x,p.y-52)}if(!knows){knows=true;store('blocked',1)}
+ S.clash.push({x:p.x+Math.cos(a)*22,y:p.y+Math.sin(a)*22,t:0,clean});cam.sh=Math.max(cam.sh,clean?7:3);play(clean?'parry':'block');if(clean){hold=.07;buzz('ding');p.hp=Math.min(B.maxhp,p.hp+PARRY.heal)}
  puff(p.x+Math.cos(a)*24,p.y-10+Math.sin(a)*24,clean?['*','#','+','[',']']:['#','.','-'],clean?C.lamp:C.bone,clean?22:8,clean?170:90,.45);
  if(Render.ice(p.x,p.y)>.3){p.vx-=Math.cos(a)*210;p.vy-=Math.sin(a)*210}      // on ice the shove sends you backwards
 }
@@ -905,11 +1044,11 @@ function step(dt){
  if(S.phase==='dawn'){                       // home: nothing comes in under the arch after you
   const r=S.endT*330;for(const e of S.en)if(!e.dead&&Math.hypot(e.x-p.x,e.y-p.y)<r){const n=fx.length;e.dead=true;topple(e,1e9);puff(e.x,e.y-12,['*','.','0','^','8'],pick([C.fire,C.lamp,C.stone]),E[e.k].boss?50:8,60,1.2)}
   S.en=S.en.filter(e=>!e.dead);for(const g of S.gems)g.on=true;
-  gather(dt);dust(dt);if(S.endT>(S.eve?EVE.last:3.4))homeward();return;
+  gather(dt);dust(dt);if(S.stage==='square'&&!S.shot&&S.endT>1.7){S.shot=1;strike(1.3);play('click');play('ting')}if(S.endT>(S.eve?EVE.last:S.stage==='home'?3.4:4.4))homeward();return;
  }
  if(S.phase==='dead'){if(!S.gone){S.gone=1;dropWalk()}dust(dt);if(S.endT>1.7)finish(false);return}
- S.t+=dt;S.pts.walk=gone()/S.far*KM*1000*POINTS.metre;
- if(S.t>=S.due&&home()){S.phase='dawn';S.endT=0;S.men=[];S.cabs=[];S.smog=[];S.ices=[];S.strip=[];S.numb=0;S.shots=[];S.pr=[];S.lash=[];S.beams=[];S.fires=[];S.sup={};S.bangs=[];if(S.en.some(e=>e.k==='count'&&!e.dead))keepIt('count');say((!S.box?'':!S.pals[0].down?'Monitor caught the box.\n':!S.pals[1].down?'Keyboard caught the box.\n':'You ran back for the box.\n')+(S.eve?'Happy New Year!\n':'')+'0 km. The lamp is on.',S.eve?6:4);S.box=null;S.warm=null;play(S.eve?'gandan':'level');if(S.eve){play('flare');skyT=0}return}
+ S.t+=dt;S.pts.walk=gone()/S.far*UB.ROUTES[S.stage].km*1000*POINTS.metre;
+ if(S.t>=S.due&&home()){S.phase='dawn';S.endT=0;S.dark=0;S.men=[];S.cabs=[];S.smog=[];S.ices=[];S.strip=[];S.numb=0;S.shots=[];S.pr=[];S.lash=[];S.beams=[];S.fires=[];S.sup={};S.bangs=[];for(const k of['count','snap'])if(S.en.some(e=>e.k===k&&!e.dead))keepIt(k);arrived();say((!S.box?'':!S.pals[0].down?'Monitor caught the box.\n':!S.pals[1].down?'Keyboard caught the box.\n':'You ran back for the box.\n')+(S.eve?'Happy New Year!\n':'')+course().there,S.eve?6:4);S.box=null;S.warm=null;play(S.eve||S.stage==='gandan'?'gandan':'level');if(S.eve||S.stage!=='home'){play('flare');skyT=0}return}
 
  let [mx,my]=steer();if(porch(dt,my))mx=my=0;
  if(S.fizz>0){S.fizz-=dt;const a=Math.sin(S.t*2.6)*.5,c=Math.cos(a),s=Math.sin(a);[mx,my]=[mx*c-my*s,mx*s+my*c]}
@@ -927,7 +1066,7 @@ function step(dt){
  if(!knows&&!S.hint&&S.t-began()>18){S.hint=1;say(matchMedia('(pointer: coarse)').matches?'Tap with a second finger to block with the box.':'Press Space to block with the box.',4)}
 
  wayhome(dt);if(S.phase!=='play')return;
- spawner(dt);regrid();if(!S.warm){tools(S.sup.card>0?dt*2:dt);team(dt)}lasting(dt);supers(dt);phone(dt);wheels(p,dt);boxLoose(dt);if(S.phase!=='play')return;
+ spawner(dt);power(dt);regrid();if(!S.warm){tools(S.sup.card>0?dt*2:dt);team(dt)}lasting(dt);supers(dt);phone(dt);wheels(p,dt);boxLoose(dt);if(S.phase!=='play')return;
  for(const e of S.en){
   if(e.dead)continue;const d=E[e.k];e.fl-=dt;e.a+=dt;
   if(d.still){if(Math.abs(e.x-p.x)>vw||Math.abs(e.y-p.y)>vh)e.dead=true;continue}
@@ -965,6 +1104,9 @@ function step(dt){
  else if(S.pend)openLevel();
  else if(!riding()&&!S.warm)kiosks(p);
 }
+/* the photographer. from: seconds into his round when he starts counting, count: how long, still: how long before the flash the others stop, and you should too */
+const BIG={meter:{z:2.05}};                     // drawn larger than its picture
+const SNAP={from:3,count:1.8,still:.7};
 function boss(e,d,dt,ux,uy,sp,q){
  e.ai+=dt;const shot=(a,v,ch)=>S.shots.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:6,dmg:d.dmg*.7,ch,by:e.k});
  const aim=Math.atan2(S.p.y-e.y,S.p.x-e.x);
@@ -972,6 +1114,10 @@ function boss(e,d,dt,ux,uy,sp,q){
   if(e.ai>4.2)e.ai=0;
   if(e.ai>2.7&&e.ai<3.4){e.warn=1;e.dx=ux;e.dy=uy;return[0,0,0]}
   e.warn=0;e.strike=e.ai>=3.4?1:0;if(e.strike)return[e.dx||ux,e.dy||uy,340];
+ }else if(d.ai==='snap'){                       // three, two, one: whoever still moves when it flashes gets hurt. Everybody else in the picture stands still for it too
+  if(e.ai>5.6)e.ai=0;const u=e.ai-SNAP.from;
+  if(u>=0&&u<SNAP.count){if(!e.warn)play('click',e.x);e.warn=1;e.shot=0;if(u>SNAP.count-SNAP.still)for(const o of S.en)if(o!==e&&!E[o.k].still)o.stun=Math.max(o.stun||0,.12);if(Math.ceil(SNAP.count-u)!==e.n){e.n=Math.ceil(SNAP.count-u);play('click',e.x)}return[ux,uy,0]}
+  e.warn=0;e.n=0;if(u>=SNAP.count&&!e.shot){e.shot=1;e.lit=S.t;strike(1);play('ting',e.x);near(S.p.x,S.p.y,Math.hypot(vw,vh)/2,o=>{if(o!==e)o.stun=Math.max(o.stun||0,1)});if(Math.hypot(S.p.vx,S.p.vy)>22&&S.p.guard<=0&&!riding()&&!S.warm)wound(d.dmg*HARDER.dmg(S.t/SHIFT),e.k)}
  }else if(d.ai==='shoot'){
   if(e.ai>2.3){e.ai=0;e.sp=(e.sp||0)+.2;for(let i=0;i<14;i++)shot(i/14*6.283+e.sp,105,'o')}
  }else{
@@ -1059,6 +1205,8 @@ function dust(dt){
  for(const f of fx){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.95;f.vy=f.vy*.95+20*dt;f.l-=dt}fx=fx.filter(f=>f.l>0);
  for(const n of nums){n.y-=34*dt;n.l-=dt}nums=nums.filter(n=>n.l>0);
  if(shoutT>0&&(shoutT-=dt)<=0)$('shout').textContent='';
+ if(flagT>0&&(flagT-=dt)<=0)$('wave').classList.remove('on');
+ if(pinned){const e=$('pin');if(pinned.k){e.innerHTML=badge(pinned.k)+`<span>${T('New sticker')}<b>${esc(T(STICKERS[pinned.k].name))}</b></span>`;e.hidden=false;pinned.k=0}if((pinned.t-=dt)<=0){pinned=null;e.hidden=true}}
 }
 
 /* ------------------------------------------------------------------
@@ -1080,20 +1228,22 @@ function daylight(dt){
 const EMBER=rgb('#ff5a14'),GILD=rgb('#ff8420'),GLOW={ger:[EMBER,.85,104,20,24],house:[EMBER,.62,98,20,0],gandan:[GILD,.68,320,46,0],gandanyellow:[GILD,.68,205,36,0],gandangate:[GILD,.68,230,30,0],prayerwheels:[GILD,.80,150,22,40],stupa:[GILD,.58,115,18,30]};
 let murk=0;                                   // stove smoke, thicker where the gers are
 function scenery(cx,cy,w,h){let g=0;around(cx-w/2-70,cx+w/2+70,cy-h/2-10,cy+h/2+460,o=>{
- if(!Models.sheet[o.n])return;Render.figure(o.n,o.x,o.y,{kind:o.k,seed:o.s,scale:o.q,z:o.z,yaw:o.a,tint:o.t||undefined,sort:o.flat?-1e6:0});
+ if(!Models.sheet[o.n])return;Render.figure(o.n,o.x,o.y,{kind:o.k,seed:o.s,scale:o.q,z:o.z,yaw:o.a,tint:o.n==='lamp'&&juice<1?[.04,.05,.09,.88*(1-juice)]:o.t||undefined,sort:o.flat?-1e6:0});
  if(o.L)Render.light(o.x,o.y+20,o.L,C.lamp,.17);
- if(sun.lamps&&GLOW[o.n]){const g=GLOW[o.n],f=calm?1:.94+.06*Math.sin(zt*(2+o.s*3)+o.s*40);Render.light(o.x,o.y+g[3],g[2]*Math.sqrt(o.q),g[0],g[1]*f*sun.lamps);if(g[4])Render.halo(o.x,o.y-g[4]*.4,g[4],g[0],.26*f*sun.lamps)}
- if(o.n==='lamp'){const f=(o.s<.12?(Math.sin(zt*17+o.s*90)>-.4?1:.25):.94+.06*Math.sin(zt*11+o.s*9))*sun.lamps;if(f)Render.light(o.x+16,o.y+8,130,C.sodium,.46*f);if(f)Render.halo(o.x+17,o.y-70,26,C.sodium,.55*f)}
- else if(o.n==='kiosk'||o.n==='busstop')Render.light(o.x,o.y+14,70,C.lamp,S&&S.shut[shopKey(o)]?.06:.28);
- else if(o.n==='trafficlight'&&S&&(S.t<S.green||S.stop===0))Render.halo(o.x+34,o.y-(S.stop?42:54),S.stop?26:18,S.stop?C.soul:C.blood,S.stop?.9:.6);
- else if(o.n==='newyeartree'){Render.light(o.x,o.y+16,250,C.lamp,.5);Render.light(o.x,o.y+40,150,C.gold,.35);const at=(x,y)=>[o.x+x*o.q,o.y-y*o.q*.79];
+ if(sun.lamps&&GLOW[o.n]){const g=GLOW[o.n],f=(calm?1:.94+.06*Math.sin(zt*(2+o.s*3)+o.s*40))*(g[0]===EMBER?1:juice);Render.light(o.x,o.y+g[3],g[2]*Math.sqrt(o.q),g[0],g[1]*f*sun.lamps);if(g[4])Render.halo(o.x,o.y-g[4]*.4,g[4],g[0],.26*f*sun.lamps)}
+ if(o.n==='lamp'){const f=(o.s<.12?(Math.sin(zt*17+o.s*90)>-.4?1:.25):.94+.06*Math.sin(zt*11+o.s*9))*sun.lamps*juice;if(f)Render.light(o.x+16,o.y+8,130,C.sodium,.46*f);if(f)Render.halo(o.x+17,o.y-70,26,C.sodium,.55*f)}
+ else if(o.n==='kiosk'||o.n==='busstop')Render.light(o.x,o.y+14,70,C.lamp,(S&&S.shut[shopKey(o)]?.06:.28)*(.35+.65*juice));
+ else if((o.n==='car1'||o.n==='car2')&&juice<.98&&o.s<CUT.cars){const k=1-juice,a=o.a||0,c=Math.cos(a),n=Math.sin(a);for(let i=1;i<5;i++)Render.light(o.x+c*(16+i*30),o.y+4+n*(12+i*26),24+i*17,C.lamp,k*(.62-.11*i));Render.halo(o.x+c*24,o.y-7+n*10,15,C.lamp,.8*k)}
+ else if(o.n==='trafficlight'&&S&&(S.t<S.green||UB.stops[S.stop].k==='cross')){const g=UB.stops[S.stop].k!=='cross';Render.halo(o.x+34,o.y-(g?42:54),g?26:18,g?C.soul:C.blood,(g?.9:.6)*juice)}
+ else if(o.n==='newyeartree'){if(juice<.1)return;Render.light(o.x,o.y+16,250,C.lamp,.5*juice);Render.light(o.x,o.y+40,150,C.gold,.35*juice);const at=(x,y)=>[o.x+x*o.q,o.y-y*o.q*.79];
   for(let i=0;i<20;i++){const f=((i*7)%20)/20,r=37*(1-f*.94),a=i*2.4,b=calm?.6:.5+.5*Math.sin(zt*(2+i%3)+i*1.7);Render.halo(...at(Math.sin(a)*r,14+f*110),13*o.q/1.75,[C.blood,C.gold,C.ice,C.soul3][i%4],.75*b)}Render.halo(...at(0,133),46,C.lamp,calm?.8:.65+.25*Math.sin(zt*3))}
- else if(o.n==='palacemid'){Render.light(o.x,o.y+30,330,C.lamp,.30);Render.halo(o.x,o.y-70,120,C.lamp,.16)}
+ else if(o.n==='palacemid'){Render.light(o.x,o.y+30,330,C.lamp,.30*juice);Render.halo(o.x,o.y-70,120,C.lamp,.16*juice)}
+ else if(o.n==='ovoo'){Render.light(o.x,o.y+10,120,BLUE,.30);Render.light(o.x,o.y-30,60,C.lamp,.25)}
  else if(o.n==='ger'||o.n==='house')g++;
  else if(o.n==='arch'&&S&&S.t>=S.due){Render.light(o.x,o.y+20,190,C.lamp,.7);Render.halo(o.x,o.y-40,70,C.lamp,.6)}});
  if(S)for(const d of S.doors){if(Math.abs(d.x-cx)>w/2+60||Math.abs(d.y-cy)>h/2+90)continue;const on=!d.used||(S.warm&&S.warm.x===d.x&&S.warm.y===d.y);Render.figure(on?'entry':'entryshut',d.x,d.y+3,{});
-  if(on){Render.light(d.x+4,d.y+34,95,C.lamp,.62);Render.light(d.x,d.y+12,46,C.lamp,.5);Render.halo(d.x-2,d.y-18,30,C.lamp,.34+.06*Math.sin(zt*3+d.x))}}
- murk+=((S&&S.job&&S.stop===2?1.15:Math.min(.9,g/13))-murk)*.04}
+  if(on){Render.light(d.x+4,d.y+34,95,C.lamp,.62*(.5+.5*juice));Render.light(d.x,d.y+12,46,C.lamp,.5);Render.halo(d.x-2,d.y-18,30,C.lamp,.34+.06*Math.sin(zt*3+d.x))}}
+ murk+=((S&&S.job&&(S.stage==='home'?S.stop===2:/lost|smoke/.test(doing()))?1.15:Math.min(.9,g/13))-murk)*.04}
 /* the people on the square, only on New Year's Eve; they step aside for you */
 function revellers(cx,cy,w,h){if(cx<UB.square.x-1900)return;const p=S.p;for(const c of UB.crowd){if(Math.abs(c.x-cx)>w/2+40||c.y<cy-h/2-10||c.y>cy+h/2+80)continue;const dx=c.x-p.x,dy=c.y-p.y,q=Math.hypot(dx,dy)||1,m=q<74?(74-q)*.8:0,x=c.x+dx/q*m,y=c.y+dy/q*m;
  Render.figure(c.n,x,y,{t:calm?c.s:zt*(.35+c.s*.3)+c.s*9,seed:c.s,scale:1.02+c.s*.12,tint:c.s<.4?undefined:[[.95,.62,.30,.26],[.35,.62,.95,.24],[.90,.90,.95,.22]][Math.floor(c.s*50)%3]});Render.light(x,y,14,[0,0,0],0,.36)}}
@@ -1121,10 +1271,17 @@ function friends(g){
 /* Each stop has a night of its own, all about as bright as plain night: lilac at the crossroads, green and icy blue windows in the two
    khoroolols. Where the light is warm (Gandan, the ger streets, the arch) the night only loses its blue, and the gold and the orange come
    from the temples, the stoves and the windows themselves. In between it is the ordinary blue. */
-const NIGHT=[[1.20,.86,1.26],[1.34,1.00,.90],[1.36,.96,.80],[.64,1.13,1.02],[.64,.97,1.44],[1.36,1.02,.84]],REACH=[2100,1750,1550,1900,1900,1250];
-function tone(x,y){const c=[1,1,1],w=UB.stops.map((s,i)=>{const q=Math.max(0,Math.min(1,1.35*(1-Math.hypot(s.x-x,s.y-y)/REACH[i])));return q*q*(3-2*q)}),sum=Math.max(1,w.reduce((a,b)=>a+b));
- w.forEach((q,i)=>{if(q)for(let j=0;j<3;j++)c[j]+=(NIGHT[i][j]-1)*q/sum});return c}
-function env(x,y,o){return{x,y,t:zt,flash:storm.f,dawn:0,day:sun.day,rain:1,lx:0,ly:0,lr:150,glow:1,dim:1,smoke:0,...o}}
+const NIGHT={cross:[1.20,.86,1.26],gandan:[1.34,1.00,.90],gers:[1.36,.96,.80],fourth:[.64,1.13,1.02],third:[.64,.97,1.44],fixer:[.64,.97,1.44],arch:[1.36,1.02,.84],beatles:[1.26,.90,1.14],post:[.66,1.02,1.36],statue:[1.32,1.02,.86],tengis:[1.12,.80,1.36],ovoo:[.68,1.00,1.40],granny:[1.38,.96,.78],enebish:[.70,1.12,1.06]},REACH={cross:2100,gandan:1750,gers:1550,fourth:1900,third:1900,fixer:1900,arch:1250,beatles:1800,post:1700,statue:1800,tengis:1800,ovoo:1700,granny:1400,enebish:1700};
+function tone(x,y){const c=[1,1,1],w=UB.stops.map(s=>{if(!NIGHT[s.k])return 0;const q=Math.max(0,Math.min(1,1.35*(1-Math.hypot(s.x-x,s.y-y)/REACH[s.k])));return q*q*(3-2*q)}),sum=Math.max(1,w.reduce((a,b)=>a+b));
+ w.forEach((q,i)=>{if(q)for(let j=0;j<3;j++)c[j]+=(NIGHT[UB.stops[i].k][j]-1)*q/sum});return c}
+/* on the other walks the smoke comes with the Chimney */
+let fume=0;const fumes=dt=>fume+=((S.en.some(e=>e.k==='widow'&&!e.dead)?.9:0)-fume)*(1-Math.exp(-.9*dt));
+/* where the walk ends: a ring on the snow, pale while it is still shut, gold and bright when you can go in. The arch has its lamp instead */
+function finishLine(t){
+ const o=goal();if(S.stop<lastStop()||o.k==='arch'||S.phase!=='play')return;const on=S.t>=S.due,c=on?C.gold:C.stone,b=calm?1:.85+.15*Math.sin(t*5);
+ Render.light(o.x,o.y,on?190:120,on?C.lamp:C.ice,on?.75*b:.22);if(o.door){Render.figure(on?'entry':'entryshut',o.door[0],o.door[1]+3,{});if(on)Render.light(o.door[0]+4,o.door[1]+30,110,C.lamp,.8)}
+ ringOf(o.x,o.y,GOAL,c,on?.95:.45,t*(on?.5:.08));if(on){ringOf(o.x,o.y,GOAL-20,C.lamp,.5,-t*.4);if(!atGoal(S.p))beacon(o,t,40,30,C.gold)}}
+function env(x,y,o){return{x,y,power:juice,t:zt,flash:storm.f,dawn:0,day:sun.day,rain:1,lx:0,ly:0,lr:150,glow:1,dim:1,smoke:0,...o}}
 function zoomStep(dt){if(Math.abs(zoomNow-zoomTo)>.002){zoomNow+=(zoomTo-zoomNow)*(calm?1:1-Math.exp(-3.2*dt));Render.zoom(zoomNow)}else if(zoomNow!==zoomTo)Render.zoom(zoomNow=zoomTo)}
 const ch=s=>s.charCodeAt(0);
 
@@ -1179,8 +1336,9 @@ function render(dt=0){
  const R=Render,p=S.p,t=S.t;zt+=dt;zoomStep(dt);
  cam.x=p.x;cam.y=p.y;cam.sh*=Math.exp(-9*dt);const q=shaking?cam.sh*.55:0;
  const vx=cam.x+rnd(q,-q),vy=cam.y-10+rnd(q,-q),late=S.eve?0:Math.max(0,Math.min(1,(t/SHIFT-.82)/.18));
- daylight(dt);const dawn=S.day?sun.low:S.phase==='dawn'&&!S.eve?late*.3+(1-late*.3)*Math.min(1,S.endT/2.6):late*.3,rain=S.eve?1:S.day?.3:Math.max(0,1-Math.max(0,t/SHIFT-.93)/.07);
+ daylight(dt);dim(dt);const dawn=S.day?sun.low:S.phase==='dawn'&&!S.eve&&S.stage==='home'?late*.3+(1-late*.3)*Math.min(1,S.endT/2.6):late*.3,rain=S.eve?1:S.day?.3:Math.max(0,1-Math.max(0,t/SHIFT-.93)/.07);
  R.begin();scenery(vx,vy,R.vw,R.vh);if(S.eve)revellers(vx,vy,R.vw,R.vh);
+ torch(p,dt);finishLine(t);
 
  /* the three of you */
  const yaw=Math.atan2(p.fy,p.fx),hurtNow=p.inv>0&&Math.floor(p.inv*14)%2;
@@ -1201,8 +1359,9 @@ function render(dt=0){
   R.figure(S.eve&&e.k==='zombie'?'party':e.k,e.x,e.y,{edge:1,yaw:d.still?0:y,t:e.a*(e.k==='bat'?2.6:Math.min(2.1,.75*fast+.35)),scale:1.18*e.z,hit:e.fl>0?1:0,kind:e.k==='ghost'||e.k==='widow'?2:0,seed:e.id*.137%1,sort:inFront(e.x,e.y),tint:e.elite?[1,.12,.2,.20]:e.warn?[1,.2,.2,.4+.3*Math.sin(t*30)]:S.sup.mum>0&&!d.still?[.45,.75,1,.30]:undefined});
   R.light(e.x,e.y,e.r*1.7,[0,0,0],0,.42);
   if(e.elite||d.boss)R.light(e.x,e.y-6,e.r*3.4,C.blood,.26);
-  if(e.k==='knight'||e.k==='hound'){const a=Math.cos(y)<0?-1:1,b=e.k==='hound'?3:1;R.light(e.x+a*26*b,e.y+3,24*b,C.lamp,.34);R.halo(e.x+a*19*b,e.y-8*b,9*b,C.lamp,.35)}
-  if(e.warn)R.text(d.boss?'!!!':e.elite?'!!':'!',e.x,e.y-(d.boss?88:e.elite?76:56),d.boss?30:e.elite?26:20,C.blood);
+  if(e.k==='knight'||e.k==='hound'||e.k==='meter'){const a=Math.cos(y)<0?-1:1,b=e.k==='hound'?3:e.k==='meter'?2.3:1;if(juice<.98)for(let i=1;i<5;i++)R.light(e.x+Math.cos(y)*(20*b+i*34),e.y+4+Math.sin(y)*(14*b+i*30),(22+i*15)*Math.sqrt(b),C.lamp,(1-juice)*(.6-.11*i));R.light(e.x+a*26*b,e.y+3,24*b,C.lamp,.34);R.halo(e.x+a*19*b,e.y-8*b,9*b,C.lamp,.35)}
+  if(e.k==='snap'){if(t-(e.lit??-9)<.3)R.light(e.x,e.y,520,C.white,1.1*(1-(t-e.lit)/.3));R.halo(e.x+(Math.cos(y)<0?-1:1)*22,e.y-40,e.warn?34:14,e.warn?C.white:C.lamp,e.warn?.55+.4*Math.sin(t*22):.5)}
+  if(e.warn)R.text(e.k==='snap'?String(e.n||3):d.boss?'!!!':e.elite?'!!':'!',e.x,e.y-(d.boss?88:e.elite?76:56),e.k==='snap'?44:d.boss?30:e.elite?26:20,e.k==='snap'?C.gold:C.blood);
   if(e.stun>0&&!(S.sup.mum>0)&&!S.hush)for(let i=0;i<5;i++){const a=i/5*6.283+t*5;R.char(ch('*'),e.x+Math.cos(a)*e.r*1.1,e.y-(d.boss?84:e.elite?70:44)+Math.sin(a)*6,16,a,C.lamp,.95,2)}
   if(e.lob){const w=e.warn?Math.min(1,e.ai/.5):0;thrown(e.k==='zombie'?'b':'i',e.x+Math.cos(y)*9,e.y-22-w*24,13+w*7,w*3)}
   if(e.elite){const n=8,v=Math.ceil(e.hp/e.max*n);R.text('['+'#'.repeat(v)+'-'.repeat(n-v)+']',e.x,e.y+13,11,C.blood)}
@@ -1272,7 +1431,7 @@ function render(dt=0){
  if(S.w.wrap&&S.w.wrap.n&&S.phase==='play'&&!S.warm)for(let j=0;j<S.w.wrap.n;j++){const n=12+j*4,r=21+j*7;for(let i=0;i<n;i++){const a=i/n*6.283+t*(j%2?-.7:.7),b=Math.sin(a)*r*.9;R.char(ch('o'),p.x+Math.cos(a)*r,p.y-13+b,15,0,C.white,.85-j*.1,b>0?2:0);if(i%3===0)R.halo(p.x+Math.cos(a)*r,p.y-13+b,9,C.ice,.45)}}
  if(S.numb>0&&S.phase==='play'){const n=16,v=Math.ceil(S.numb/PILE.cone.secs*n);R.light(p.x,p.y,80,C.ice,.4);for(let i=0;i<n;i++){const a=i/n*6.283-1.57;R.char(ch(i<v?'*':'.'),p.x+Math.cos(a)*30,p.y-12+Math.sin(a)*28,i<v?18:12,t*2,i<v?C.ice:C.off,i<v?.95:.5,1)}}
  superb(p,t,vh);
- fireworks(dt,vx,vy,R.vw,R.vh,!S.eve?0:S.phase==='dawn'?8:.7+1.1*gone()/S.far+(S.early||S.p.x>UB.square.x-1100?1:0));
+ fireworks(dt,vx,vy,R.vw,R.vh,!S.eve?S.phase==='dawn'&&S.stage!=='home'?5:0:S.phase==='dawn'?8:.7+1.1*gone()/S.far+(S.early||S.p.x>UB.square.x-1100?1:0));
  if(S.eve&&S.early&&S.phase==='play'&&S.due-t<10){const n=S.due-t,u=1-n%1;R.text(String(Math.ceil(n)),p.x,p.y-118,calm?74:92-22*Math.min(1,u*4),C.gold,Math.min(1,(1-u)*3))}
  breath();
  for(const f of fx.concat(chips))if(!f.mute&&!(f.wait>0))R.char(ch(f.ch),f.x,f.y,f.z||11,(f.r||0)+f.l*3,f.col,Math.min(1,f.l/f.m*1.6),2);
@@ -1284,10 +1443,10 @@ function render(dt=0){
   for(const i of S.items)if(i.k==='chest'){pointer(i,'chest',T('Upgrade box'),C.lamp,6);beacon(i,t+i.x,40,24,C.lamp,'+'+i.n)}else if(i.sup)pointer(i,i.k,T(SUPER[i.sup].name),C.gold,5);
   for(const e of S.en)if(E[e.k].boss)pointer(e,e.k,T(E[e.k].boss),C.blood,2);
   let leads=0;
-  if(aim){const a=Math.atan2(aim.y-p.y,aim.x-p.x);aimA+=Math.atan2(Math.sin(a-aimA),Math.cos(a-aimA))*(1-Math.exp(-9*dt));if(!(aim.home&&atArch(p)))R.char(ch('^'),p.x+Math.cos(aimA)*72,p.y-14+Math.sin(aimA)*72,32,aimA+Math.PI/2,C.ice,.9,2),leads=1}
+  if(aim){const a=Math.atan2(aim.y-p.y,aim.x-p.x);aimA+=Math.atan2(Math.sin(a-aimA),Math.cos(a-aimA))*(1-Math.exp(-9*dt));if(!(aim.home&&atGoal(p)))R.char(ch('^'),p.x+Math.cos(aimA)*72,p.y-14+Math.sin(aimA)*72,32,aimA+Math.PI/2,C.ice,.9,2),leads=1}
   if(stall&&!S.box)pointer(stall,'kiosk',T(S.dead?'Kiosk: warm your phone':'Kiosk'),C.lamp,S.dead?3:7);
   if(p.hp<B.maxhp*.6&&!S.box&&!S.warm){let d=null,m=1100;for(const o of S.doors){const q=o.used?1e9:off(o,p.x,p.y);if(q<m){m=q;d=o}}if(d)pointer(d,'entry',T('Warm doorway'),C.lamp,3)}
-  if(!S.pick?.[1])for(const w of S.wheels)if(!w.on&&!(aim&&aim.name&&aim.x===w.x)&&Math.hypot(w.x-p.x,w.y-p.y)<1400)pointer(w,'prayerwheels',T('Prayer wheels'),C.lamp,4);
+  if(JOBS[course().ask[1][S.pick?.[1]||0]]===JOBS.wheels)for(const w of S.wheels)if(!w.on&&!(aim&&aim.name&&aim.x===w.x)&&Math.hypot(w.x-p.x,w.y-p.y)<1400)pointer(w,'prayerwheels',T('Prayer wheels'),C.lamp,4);
   if(S.box){pointer(S.box,'pcbox',T(S.box.by?'Catch the thief!':'Your PC'),C.blood,0);beacon(S.box,t,S.box.by?106:52,38,C.blood)}
   risen(p,dt);
   for(const f of S.pals)if(f.down)pointer(f,f.look||f.n,T(f.n==='pal1'?'Help Monitor':'Help Keyboard'),f.n==='pal1'?C.soul2:C.gold,1);
@@ -1297,7 +1456,7 @@ function render(dt=0){
  if(by){const b=bearing(),c=Math.cos(b.a),n=Math.sin(b.a);for(let i=0;i<6;i++)R.char(ch(i===5?'>':'-'),p.x+c*(34+i*13),p.y-14+n*(34+i*13),i===5?17:13,b.a,C.lamp,.35+i*.11,2)}
  if(by&&thumb&&thumb.id!==null&&mode==='play'){const u=R.vw/innerWidth,sx=vx+(thumb.x-innerWidth/2)*u,sy=vy+(thumb.y-innerHeight/2)*u,r=46*u;for(let i=0;i<24;i++){const a=i/24*6.283;R.char(ch(')'),sx+Math.cos(a)*r,sy+Math.sin(a)*r,15*u,a,C.bone,.5)}R.char(ch('+'),sx+Math.cos(thumb.a)*thumb.d*r,sy+Math.sin(thumb.a)*thumb.d*r,28*u,0,C.lamp,.85,2)}
  if(stick&&mode==='play'){const u=R.vw/innerWidth,sx=vx+(stick.x-innerWidth/2)*u,sy=vy+(stick.y-innerHeight/2)*u,r=46*u;for(let i=0;i<24;i++){const a=i/24*6.283;R.char(ch(')'),sx+Math.cos(a)*r,sy+Math.sin(a)*r,15*u,a,C.bone,.5)}R.char(ch('@'),sx+stick.dx*r,sy+stick.dy*r,28*u,0,C.lamp,.85,2)}
- R.end(env(vx,vy,{tone:tone(vx,vy),dawn,rain,lx:p.x,ly:p.y,lr:lr*fl,glow:(S.phase==='dead'?Math.max(0,1-S.endT):1)*(1-.9*sun.day),smoke:Math.max(murk,Math.min(1,(t-335)/30,(452-t)/50))}));
+ R.end(env(vx,vy,{tone:tone(vx,vy),dawn,rain,lx:p.x,ly:p.y,lr:lr*fl,glow:(S.phase==='dead'?Math.max(0,1-S.endT):1)*(1-.9*sun.day),smoke:Math.max(murk,S.stage==='home'?Math.min(1,(t-335)/30,(452-t)/50):fumes(dt))}));
 }
 /* everything the super items draw: light over the ones lying around, then whatever is running */
 const SPARK=[C.gold,rgb('#ff6b8a'),rgb('#79c8ff'),rgb('#8ff0b0')],BLUE=rgb('#58a8ff');
@@ -1350,7 +1509,7 @@ const GREEN=rgb('#7fe08a'),thrown=(k,x,y,size,rot)=>k==='b'?Render.char(ch('b'),
    rank: who gets a place first when it is crowded; from LOOSE on it is only loot, which has no sign once it is LEFT metres behind and hides
    when there is no room. Of several of a kind only the nearest carries its name.
    They are page text, not drawn letters, because the drawn ones have no Cyrillic. */
-const STEP=5.6,LOOSE=5,LEFT=400,OVER=['xp','slots','clock','side','map','boss','super','hands','shout'],signs=new Map(),drawn={},rest=[];   // STEP: street units in a metre, so the signs agree with the clock; OVER: what a sign must not cover
+const STEP=5.6,LOOSE=5,LEFT=400,OVER=['wave','xp','slots','clock','side','map','boss','super','hands','shout'],signs=new Map(),drawn={},rest=[];   // STEP: street units in a metre, so the signs agree with the clock; OVER: what a sign must not cover
 let marks=[],walls=[],wallT=0;
 const far=m=>m<950?T('{} m',Math.max(5,Math.round(m/5)*5)):km(m/1000);
 const SPOTS=[];for(let n=0;n<10;n++)for(let q=-15;q<16;q++)SPOTS.push([q*20,n*20,Math.abs(q)*20+n*24]);SPOTS.sort((a,b)=>a[2]-b[2]);   // along the edge, inwards, how much we mind
@@ -1439,7 +1598,7 @@ const km=d=>T('{} km',Math.max(0,d).toFixed(1)),gone=()=>Math.max(0,S.far-S.near
 const seen={};const set=(id,html)=>seen[id]!==html&&(seen[id]=html,$(id).innerHTML=html,true);       // true when something changed
 let chw=8.4;
 /* The small map: the whole walk, north up. The streets are drawn once; you, the stops and the way are drawn over them. */
-const EAST=-2050,chart={x:-12750,y:-9000,W:13900,H:11120,w:0,h:0,at:0,bg:null,ways:null};   // the part of the city it shows; w and h: the corner it covers, in street units
+const chart={x:-12750,y:-9000,W:13900,H:11120,w:0,h:0,at:0,bg:null,ways:null};   // the part of the city it shows; w and h: the corner it covers, in street units
 /* its colours by night and by day. roads: from the big streets to the yards; edge: around every dot; way: still to walk; past: behind you */
 const INK=[{block:'#27304a',roads:['#8593bd','#7683ad','#5f6b93','#46517a','#343e60','#2b3452'],edge:'#080b16',way:'#ffd9a0',past:'#59627a',next:'#ffcf5a',you:'#79f0dc',hut:'#ff9fd0'},
  {block:'#b3bfd1',roads:['#4d5a76','#5f6c89','#7b88a3','#97a3b9','#adb8ca','#bfc9d8'],edge:'#1b2338',way:'#b3400a',past:'#8a95aa',next:'#b3400a',you:'#19d3bb',hut:'#ff8fc8'}];
@@ -1449,7 +1608,7 @@ function smallMap(){
  chart.w=(innerWidth-r.left)/base+18;chart.h=(innerHeight-r.top)/base+34;
  const cell=Math.ceil(S.phone/20);set('cell',S.dead?'[     ]':'['+'#'.repeat(cell)+'-'.repeat(5-cell)+']');$('map').className=S.dead?'off':S.phone<40?'low':'';$('chill').textContent='-22\u00b0';
  if(S.dead){const s=T('Warm it up at a kiosk.');if($('place').textContent!==s)$('place').textContent=s;chart.bg&&(chart.off=1);return}
- const from=S.eve&&S.stop===0&&S.p.x>1100?EAST:-12750,ink=INK[+!!S.day];if(from!==chart.x||ink!==chart.ink){chart.x=from;chart.ink=ink;chart.bg=null}
+ const[left,top]=S.eve&&S.stop===0&&S.p.x>1100?STAGE.square.map:course().map,ink=INK[+!!S.day];if(left!==chart.x||top!==chart.y||ink!==chart.ink){chart.x=left;chart.y=top;chart.ink=ink;chart.bg=null}
  const k=w/chart.W,X=x=>(x-chart.x)*k,Y=y=>(y-chart.y)*k,u=w/170,line=(g,p)=>{g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y)));g.stroke()};
  if(!chart.bg||cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;const b=chart.bg=document.createElement('canvas');b.width=w;b.height=h;const g=b.getContext('2d');g.lineJoin='round';
   g.fillStyle=ink.block;g.beginPath();for(const o of UB.solid)[[1,1],[-1,1],[-1,-1],[1,-1]].forEach(([a,e],i)=>{const m=a*o.w,n=e*o.h;g[i?'lineTo':'moveTo'](X(o.x+m*o.c-n*o.s),Y(o.y+m*o.s+n*o.c))});g.fill();
@@ -1459,7 +1618,8 @@ function smallMap(){
  g.clearRect(0,0,w,h);g.drawImage(chart.bg,0,0);g.lineCap='round';g.lineWidth=1.7*u;g.setLineDash([.1,3.6*u]);
  chart.ways.forEach((p,i)=>{if(!i&&S.eve)p=chart.eve;g.strokeStyle=i<S.stop?ink.past:ink.way;line(g,p)});g.setLineDash([]);
  const hut=(x,y)=>{g.fillStyle=ink.edge;g.strokeStyle=ink.edge;for(const q of[1.3,0]){g.beginPath();[[-2.6,2.4],[-2.6,-.6],[0,-3.2],[2.6,-.6],[2.6,2.4]].forEach(([a,b],i)=>g[i?'lineTo':'moveTo'](x+(a+Math.sign(a)*q)*u,y+(b+Math.sign(b)*q)*u));g.closePath();g.fill();g.fillStyle=ink.hut}};
- UB.stops.forEach((o,i)=>{const x=X(o.x),y=Y(o.y),on=i===S.stop;if(i===LAST){g.strokeStyle=ink.edge;for(const q of[6,3]){g.lineWidth=q*u;g.beginPath();g.moveTo(x-4.5*u,y+5*u);g.lineTo(x-4.5*u,y);g.arc(x,y,4.5*u,Math.PI,0);g.lineTo(x+4.5*u,y+5*u);g.stroke();g.strokeStyle='#ff4a55'}}
+ UB.stops.forEach((o,i)=>{const x=X(o.x),y=Y(o.y),on=i===S.stop;if(i===lastStop()&&o.k!=='arch'){const f=()=>{g.beginPath();g.moveTo(x-1*u,y+3*u);g.lineTo(x-1*u,y-9*u);g.lineTo(x+7*u,y-6*u);g.lineTo(x-1*u,y-3*u);g.stroke()};g.lineJoin='round';g.strokeStyle=ink.edge;g.lineWidth=5*u;f();g.strokeStyle='#ff4a55';g.lineWidth=2.2*u;f();g.fillStyle='#ff4a55';g.fill()}
+  else if(i===lastStop()){g.strokeStyle=ink.edge;for(const q of[6,3]){g.lineWidth=q*u;g.beginPath();g.moveTo(x-4.5*u,y+5*u);g.lineTo(x-4.5*u,y);g.arc(x,y,4.5*u,Math.PI,0);g.lineTo(x+4.5*u,y+5*u);g.stroke();g.strokeStyle='#ff4a55'}}
   else dot(x,y,(i<S.stop?2:3)*u,i<S.stop?ink.past:'#ffcf5a');
   if(on){const q=calm?.5:now/1100%1;g.globalAlpha=1-q*.8;g.strokeStyle=ink.next;g.lineWidth=1.4*u;g.beginPath();g.arc(x,y,(5+7*q)*u,0,6.3);g.stroke();g.globalAlpha=1}});
  const at=(o,q,col)=>dot(Math.max(5*u,Math.min(w-5*u,X(o.x))),Math.max(5*u,Math.min(h-5*u,Y(o.y))),q*u,col);for(const f of S.pals)if(f.down)at(f,2.4,f.n==='pal1'?'#86adff':'#ffcf5a');
@@ -1476,6 +1636,8 @@ function carry(){
  if(el.className!==s)el.className=s;if(!b)return;const say=b.by?T('Somebody has your box: {}',Math.ceil(b.left)):T('Your box is on the ground'),x=b.x-S.p.x,y=b.y-S.p.y,m=far(Math.hypot(x,y)/STEP);
  if(name.textContent!==say)name.textContent=say;if(d.textContent!==m)d.textContent=m;way.style.transform=`rotate(${Math.atan2(y,x).toFixed(2)}rad)`;
 }
+/* the counter under the distance: which wave, and how much of it is left */
+const waveLine=()=>{const w=waveOf(),n=10,v=Math.max(0,Math.min(n,Math.floor(w.u*n)));return`<small class="waves${w.end?' end':''}">${w.end?T('Last wave'):T('Wave {} of {}',w.n,w.of)} [<i>${'='.repeat(v)}</i>${'-'.repeat(n-v)}]</small>`};
 function hud(){
  smallMap();
  const n=Math.max(8,Math.floor((innerWidth/ui-26)/chw)-21),v=S.lv<TOP?Math.min(n-1,Math.floor(S.xp/need(S.lv)*n)):n-1;
@@ -1484,11 +1646,11 @@ function hud(){
  const a=Object.keys(S.w).map(k=>S.w[k].lv===6?has(W[k].evo,'','evo',k):has(W[k].name,S.w[k].lv,'',k)),b=Object.keys(S.g).map(k=>has(P[k].name,S.g[k],'',k));
  const odd=[];if(S.blessed)odd.push(has("Gandan's blessing",'','evo','','x_bless'));if(S.silk)odd.push(has('Blue khadag','','silk','','s_silk'));if(S.news>0)odd.push(has('Newspaper',S.news,'','','g_news'));for(const k in S.more)odd.push(has(EXTRA[k].name,S.more[k],'',k));
  const left=(name,t,secs,c='')=>{const n=Math.min(10,Math.ceil(t/secs*10));return t>0?`<span${c}>${esc(T(name))} [<i>${'='.repeat(n)}</i>${'-'.repeat(10-n)}]</span>`:''};
- set('super',Object.keys(S.sup).map(k=>left(SUPER[k].name,S.sup[k],SUPER[k].secs)).join('')+['tea','sausage','fizz'].map(k=>left(GOODS[k].name,S[k],GOODS[k].secs,' class="buy"')).join(''));
+ set('super',(S.dark>0?left('Lights out',S.dark,CUT.secs,' class="dark"'):'')+Object.keys(S.sup).map(k=>left(SUPER[k].name,S.sup[k],SUPER[k].secs)).join('')+['tea','sausage','fizz'].map(k=>left(GOODS[k].name,S[k],GOODS[k].secs,' class="buy"')).join(''));
  if(set('slots',[a,b,odd].filter(l=>l.length).map(l=>`<div>${l.join('')}</div>`).join('')))for(const q of $('slots').querySelectorAll('canvas')){const m=q.dataset.m;Ascii.paint(q,drawn[m+'+']??=Ascii.cells(m,15,10),15,10,4,6)}
  const q=charge(S.p),c=armed()?Math.floor(q*8):0;carry();set('push',(S.box?'':`<span class="${!armed()?'none':q>=1?'on':'wait'}"><kbd>${keyOf(1)}</kbd>${T('Block')}<b>[<i>${'='.repeat(c)}</i>${'-'.repeat(8-c)}]</b></span>`)+(S.duo?mateBar():''));
  set('score',num(score()));
- set('clock',(S.eve||S.day?`<small class="eve">${S.eve?nightClock():clockOf(DAY.from+dayMin())}</small>`:'')+km(S.km)+(S.job?`<small style="color:var(--lamp)">${esc(task().line(S.job))}</small>`:S.early&&S.t<S.due?`<small>${T(S.eve?'Midnight in {}':'The lamp comes on in {}',mmss(S.due-S.t))}</small>`:'')+`<small>${T('{} left behind',S.kills)}</small><small class="cash">${tug(S.cash)}</small>`);
+ set('clock',(S.eve||S.day?`<small class="eve">${S.eve?nightClock():clockOf(DAY.from+dayMin())}</small>`:'')+km(S.km)+(S.job?`<small style="color:var(--lamp)">${esc(task().line(S.job))}</small>`:S.early&&S.t<S.due?`<small>${T(S.eve?'Midnight in {}':course().soon,mmss(S.due-S.t))}</small>`:'')+waveLine()+`<small>${T('{} left behind',S.kills)}</small><small class="cash">${tug(S.cash)}</small>`);
  const e=S.en.find(e=>E[e.k].boss),w=Math.min(40,Math.floor((innerWidth/ui-40)/9.4));
  set('boss',!e?'':`${T(E[e.k].boss)}\n[${'#'.repeat(Math.ceil(e.hp/e.max*w))}${'-'.repeat(w-Math.ceil(e.hp/e.max*w))}]`);
 }
@@ -1544,16 +1706,22 @@ const purse=()=>{const e=$('purse');if(e)e.textContent=T('Into your savings: +{}
 let lib=null;
 const LX=24,LY=15,bars=(n,v)=>`<i>${T(n)} <b>${'#'.repeat(v)}</b>${'-'.repeat(5-v)}</i>`,five=v=>Math.max(1,Math.min(5,Math.round(v)));
 function openFoes(){
- tally();const a=Object.keys(KEEP),knows=k=>met[k]!==undefined||shelf[k],n=a.filter(knows).length;from='foes';
- const one=k=>{const d=E[k],on=knows(k);return`<div class="keep foe${on?'':' off'}"><canvas data-f="${k}" aria-hidden="true"></canvas><div><b>${on?esc(T(KEEP[k].foe)):'???'}</b>${on?`<span>${esc(T(ABOUT[k][0]))}</span><span class="tip">${esc(T(ABOUT[k][1]))}</span><p class="bars">${bars('Health',five(Math.log2(d.hp/4)*.85))}${bars('Speed',five((d.spd-20)/14))}${bars('Hits',five(d.dmg/4.4))}</p><em>${T('Beaten: {}',num(met[k]||0))}</em>`:`<span>${T('You have not met this one yet.')}</span>`}</div></div>`};
- show(`<h2>${T('Enemy library')} <small>${T('{} of {} met',n,a.length)}</small></h2><p class="note">${T('Everyone who would like to help you carry it.')}</p><div class="keeps foes">${a.filter(k=>!E[k].boss).map(one).join('')}</div><h3>${T('Bosses')}</h3><div class="keeps foes">${a.filter(k=>E[k].boss).map(one).join('')}</div><div class="row"><button class="go" data-do="close">${T('Close')}</button></div>`,'notes');
+ tally();const a=Object.keys(KEEP),n=a.filter(metYet).length;from='foes';
+ const cage=k=>`<button data-foe="${k}" aria-pressed="false" class="${metYet(k)?'':'off'}"><canvas data-f="${k}" aria-hidden="true"></canvas>${metYet(k)?esc(T(KEEP[k].foe)):'???'}</button>`,group=b=>`<div class="cages">${a.filter(k=>!!E[k].boss===b).map(cage).join('')}</div>`;
+ show(`<h2>${T('Enemy library')} <small>${T('{} of {} met',n,a.length)}</small></h2><p class="note">${T('Everyone who would like to help you carry it.')}</p><div class="zoo"><div class="herd">${group(false)}<h3>${T('Bosses')}</h3>${group(true)}</div><div class="keep foe" id="foe" aria-live="polite"></div></div><div class="row"><button class="go" data-do="close">${T('Close')}</button></div>`,'notes');
  $('box').classList.add('wide');
- lib={at:0,list:[...$('box').querySelectorAll('canvas[data-f]')].map(c=>({c,k:c.dataset.f,f:0,off:!knows(c.dataset.f),pic:[]}))};strut(0);
+ lib={at:0,list:[...$('box').querySelectorAll('canvas[data-f]')].map(c=>({c,k:c.dataset.f,f:0,off:!metYet(c.dataset.f),pic:[],X:20,Y:13}))};const k=a.find(metYet)||a[0];meet(k);$('box').querySelector(`[data-foe="${k}"]`).focus({preventScroll:true});
 }
+const metYet=k=>met[k]!==undefined||shelf[k];
+function meet(k){
+ const el=$('foe');if(!el||!lib||lib.on===k)return;lib.on=k;const d=E[k],on=metYet(k);for(const b of $('box').querySelectorAll('[data-foe]'))b.setAttribute('aria-pressed',String(b.dataset.foe===k));
+ el.className=`keep foe${on?'':' off'}${d.boss?' boss':''}`;el.innerHTML=`<canvas aria-hidden="true"></canvas><div><b>${on?esc(T(KEEP[k].foe)):'???'}</b>${on?`<span>${esc(T(ABOUT[k][0]))}</span><span class="tip">${esc(T(ABOUT[k][1]))}</span><p class="bars">${bars('Health',five(Math.log2(d.hp/4)*.85))}${bars('Speed',five((d.spd-20)/14))}${bars('Hits',five(d.dmg/4.4))}</p><em>${T('Beaten: {}',num(met[k]||0))}</em>`:`<span>${T('You have not met this one yet.')}</span>`}</div>`;
+ lib.list=lib.list.filter(o=>!o.big);lib.list.push({c:el.firstChild,k,f:0,off:!on,pic:[],big:1});lib.at=0;strut(0)}
+for(const n of['focusin','pointerover','click'])$('box').addEventListener(n,e=>{const b=e.target.closest('[data-foe]');if(b&&(n!=='pointerover'||e.pointerType==='mouse'))meet(b.dataset.foe)});
 function strut(now){
  if(!lib||now<lib.at)return;const first=!lib.at;lib.at=now+130;
  for(const o of lib.list){const r=o.c.getBoundingClientRect();if(!first&&(o.off||calm||r.bottom<0||r.top>innerHeight))continue;
-  const i=o.f++%Models.sheet[o.k].n,X=lib.X||LX,Y=lib.Y||LY;Ascii.paint(o.c,o.pic[i]??=Ascii.cells(o.k,X,Y,{frame:i,all:1,yaw:lib.yaw||0}),X,Y,5,8,o.off)}
+  const i=o.f++%Models.sheet[o.k].n,X=o.X||lib.X||LX,Y=o.Y||lib.Y||LY;Ascii.paint(o.c,o.pic[i]??=Ascii.cells(o.k,X,Y,{frame:i,all:1,yaw:lib.yaw||0}),X,Y,5,8,o.off)}
 }
 /* Before you set off: who you are and what you hold. The game remembers both. */
 let night=0;
@@ -1561,10 +1729,26 @@ const armLine=k=>`<b>${esc(T(W[k].name))}</b> <i>${T(W[k].far?'From a distance':
 const armTiles=(on,all)=>`<div class="picks arms" role="group" aria-label="${T('What are you holding?')}">${Object.keys(W).filter(k=>W[k].main&&(all||k!==on)).map(k=>`<button data-arm="${k}" aria-pressed="${k===on}"${k===on?' class="on"':''}><canvas data-m="a_${k}" data-x="25" data-y="14" aria-hidden="true"></canvas>${esc(T(W[k].name))}</button>`).join('')}</div>`;
 const whoLine=k=>open(k)?`<b>${esc(T(WHO[k].name))}</b><br>${esc(T(WHO[k].txt))}`:`<b>???</b><br>${esc(T('Comes along once you have found this keepsake: {}',T(KEEP[WHO[k].need].name)))}`;
 const whenTiles=on=>`<div class="picks when" role="group" aria-label="${T('When are you going?')}">${[['night','Night','20:45, snowing'],['day','Day','15:00, sunny']].map(([k,n,s])=>`<button data-when="${k}" aria-pressed="${k===on}"${k===on?' class="on"':''}><b>${T(n)}</b><small>${T(s)}</small></button>`).join('')}</div>`;
+/* Where to? The walks, in the order they open. */
+const walkLine=k=>`${km(UB.ROUTES[k].km)}, ${T('{} waves',STAGE[k].rows.length)}`;
+function openWhere(){
+ const at=going(),had=trips();from='start';back=null;
+ show(`<h2>${T('Where to?')}</h2><div class="trips">${STAGES.map((k,i)=>{const c=STAGE[k],on=unlocked(k),h=had[k]||{},n=k==='home'?Math.max(h.n||0,store('best')?.wins||0):h.n||0;
+  return`<button data-trip="${k}"${on?'':' aria-disabled="true"'} class="${k===at?'on':''}${on?'':' shut'}"><u>${i+1}</u><canvas data-m="${c.pic}" data-x="26" data-y="15"${on?'':' data-off="1"'} aria-hidden="true"></canvas><b>${esc(T(c.name))}</b><small>${walkLine(k)}</small><span>${esc(on?T(c.why):T('First get to: {}',T(STAGE[STAGES[i-1]].name)))}</span><em>${on?n?'[x] '+(h.s?T('Best: {}',num(h.s)):T('Done')):h.s?T('Best: {}',num(h.s)):T('New'):''}</em></button>`}).join('')}</div>
+ <div class="row"><button data-do="close">${T('Close')}</button></div>`,'notes');
+ $('box').classList.add('wide');($('box').querySelector('.trips .on')||$('box').querySelector('.trips button')).focus({preventScroll:true});
+}
+/* the stickers, on the side of the box */
+const badge=(k,big='')=>`<pre class="stk${big}" style="--c:${Models.STICKER[k]}" aria-hidden="true">${STICKERS[k].art.map(esc).join('\n')}</pre>`;
+function openStickers(){
+ const a=Object.keys(STICKERS),g=stuck(),n=a.filter(k=>g[k]).length;from='sticks';
+ show(`<h2>${T('Stickers')} <small>${T('{} of {} on the box',n,a.length)}</small></h2><p class="note">${T('Do what it says once, and it stays on your box on every walk after that.')}</p><div class="carton">${a.map(k=>`<div class="${g[k]?'':'off'}">${g[k]?badge(k):'<pre class="stk none" aria-hidden="true">?</pre>'}<b>${esc(T(STICKERS[k].name))}</b><span>${esc(T(STICKERS[k].how))}</span></div>`).join('')}</div><div class="row"><button class="go" data-do="close">${T('Close')}</button></div>`,'notes');
+ $('box').classList.add('wide');
+}
 function openPick(eve){
- night=eve;from=eve?'eve':'start';const{who,arm}=picked();
- show(`${eve?`<h2>${T('Who is walking?')}</h2>`:`<h2>${T('When are you going?')}</h2>${whenTiles(byDay()?'day':'night')}<h3>${T('Who is walking?')}</h3>`}<div class="picks who" role="group" aria-label="${T('Who is walking?')}">${Object.keys(WHO).map(k=>`<button data-who="${k}" aria-pressed="${k===who}" class="${k===who?'on':''}${open(k)?'':' shut'}"><canvas data-f="${suit(k)}" aria-hidden="true"></canvas>${open(k)?esc(T(WHO[k].name)):'???'}</button>`).join('')}</div><p class="about" id="whoIs" aria-live="polite">${whoLine(who)}</p>
- <h3>${T('What are you holding?')}</h3>${armTiles(arm,1)}<p class="about" id="armIs" aria-live="polite">${armLine(arm)}</p><div class="row stay"><button class="go" data-do="walk">${T(eve?"New Year's Eve":'Start walking')}</button><button data-do="close">${T('Close')}</button></div>${kept()?`<p class="note">${T('You still have a walk to continue. A new one takes its place.')}</p>`:''}`,'notes');
+ night=eve;from=eve?'eve':'start';const{who,arm}=picked();if(!eve)back=openWhere;
+ show(`${eve?`<h2>${T('Who is walking?')}</h2>`:`<h2>${T(STAGE[going()].name)} <small>${walkLine(going())}</small></h2><h3 class="sr">${T('When are you going?')}</h3>${whenTiles(byDay()?'day':'night')}<h3>${T('Who is walking?')}</h3>`}<div class="picks who" role="group" aria-label="${T('Who is walking?')}">${Object.keys(WHO).map(k=>`<button data-who="${k}" aria-pressed="${k===who}" class="${k===who?'on':''}${open(k)?'':' shut'}"><canvas data-f="${suit(k)}" aria-hidden="true"></canvas>${open(k)?esc(T(WHO[k].name)):'???'}</button>`).join('')}</div><p class="about" id="whoIs" aria-live="polite">${whoLine(who)}</p>
+ <h3>${T('What are you holding?')}</h3>${armTiles(arm,1)}<p class="about" id="armIs" aria-live="polite">${armLine(arm)}</p><div class="row stay"><button class="go" data-do="walk">${T(eve?"New Year's Eve":'Start walking')}</button><button data-do="close">${T(eve?'Close':'Back')}</button></div>${kept()?`<p class="note">${T('You still have a walk to continue. A new one takes its place.')}</p>`:''}`,'notes');
  $('box').classList.add('wide');lib={at:0,X:25,Y:14,yaw:1,day:!eve&&byDay(),list:[...$('box').querySelectorAll('canvas[data-f]')].map(c=>({c,k:c.dataset.f,f:0,off:c.parentNode.classList.contains('shut'),pic:[]}))};strut(0);
  $('box').querySelector('.go').focus({preventScroll:true});
 }
@@ -1574,7 +1758,7 @@ function pick1(b){
 }
 /* the sliders: the street, everything else and, at the menu, its songs */
 /* mine: the walk you just finished */
-const tops=(l,n,mine)=>l.length?`<ol class="tops">${l.map((e,i)=>[e,i]).filter(([,i])=>i<n||i===mine).map(([e,i])=>`<li${i===mine?' class="mine"':''}><i>${i+1}</i><b>${esc(e.n)}</b><span>${num(e.s)}</span><small>${[km(e.k),e.w?T('home'):'',e.e?T("New Year's Eve"):'',e.d?T('Two players'):''].filter(Boolean).join(', ')}</small></li>`).join('')}</ol>`:`<p class="note">${T('Nobody yet. Finish a walk and you are first.')}</p>`;
+const tops=(l,n,mine)=>l.length?`<ol class="tops">${l.map((e,i)=>[e,i]).filter(([,i])=>i<n||i===mine).map(([e,i])=>`<li${i===mine?' class="mine"':''}><i>${i+1}</i><b>${esc(e.n)}</b><span>${num(e.s)}</span><small>${[STAGE[e.g]?T(STAGE[e.g].name):'',km(e.k),e.w?T('home'):e.a?T('got there'):'',e.e?T("New Year's Eve"):'',e.d?T('Two players'):''].filter(Boolean).join(', ')}</small></li>`).join('')}</ol>`:`<p class="note">${T('Nobody yet. Finish a walk and you are first.')}</p>`;
 /* everybody's best walk, once it arrives */
 function shared(n){
  const el=$('all');if(!el)return;el.innerHTML=`<p class="note">${T('Loading')}...</p>`;
@@ -1590,7 +1774,7 @@ function sendReview(){
  const b=$('box').querySelector('[data-do=send]');if(!stars||b.disabled)return;b.disabled=true;const e={n:me,stars,text:$('words').value.trim().slice(0,1000),lang};
  $('sent').textContent=T('Sending')+'...';mail(e).then(()=>{const el=$('sent');if(!el)return;const waits=(store('unsent')||[]).some(q=>q.stars);el.textContent=T(waits?'Thank you! It is saved here and will be sent when there is a connection.':'Thank you! It is sent.');el.classList.add('ok');$('words').disabled=true;$('box').querySelectorAll('[data-s]').forEach(b=>b.disabled=true);$('box').querySelector('[data-do=close]').focus()})}
 function openBoard(){
- from='tops';show(`<h2>${T('Leaderboard')}</h2><p class="note">${me?T('You are {}.',`<b class="ini">${esc(me)}</b>`):T('Your initials are asked for after your first walk, or set them now.')}</p>${Online.on?`<h3>${T('Everyone')}</h3><div id="all"></div><h3>${T('On this computer')}</h3>`:''}${tops(board(),10,-1)}<div class="row"><button class="go" data-do="close">${T('Close')}</button><button data-do="rename">${T(me?'Change initials':'Set initials')}</button></div>`,'notes');
+ from='tops';show(`<h2>${T('Leaderboard')}</h2><p class="note">${me?T('You are {}.',`<b class="ini">${esc(me)}</b>`):T('Your initials are asked for after your first walk, or set them now.')}</p>${Online.on?`<div class="twin"><div><h3>${T('Everyone')}</h3><div id="all"></div></div><div><h3>${T('On this computer')}</h3>${tops(board(),10,-1)}</div></div>`:tops(board(),10,-1)}<div class="row"><button class="go" data-do="close">${T('Close')}</button><button data-do="rename">${T(me?'Change initials':'Set initials')}</button></div>`,'notes');
  if(Online.on)shared(10)}
 /* three letters: type them, or turn each one with the arrows */
 let slots=[],slot=0,named=null;
@@ -1619,6 +1803,7 @@ const sliders=()=>`<div class="vols">${[['street','Street noise'],['fx','Effects
 const aimLine=()=>T(aiming==='auto'?'Ranged weapons aim by themselves.':thumbs()?'Ranged weapons shoot where your right thumb points. Walk with the left one, and tap on the right to block.':'Ranged weapons shoot at the mouse pointer, and a click blocks. Without a mouse they shoot the way you walk.')+(pads.length&&aiming==='manual'?' '+T('On a gamepad, the right stick aims.'):'');
 function setAim(k){aiming=k==='manual'?k:'auto';store('aim',aiming);thumb=null;dirty=true;for(const b of $('box').querySelectorAll('[data-aim]'))b.setAttribute('aria-pressed',String(b.dataset.aim===aiming));$('aimIs').textContent=aimLine()}
 function openSettings(){from='settings';show(`<h2>${T('Settings')}</h2>${sliders()}<div class="row"><button class="go" data-do="close">${T('Close')}</button></div>`,'notes')}
+const fresh=()=>S.newest?`<div class="new12"><h3>${T(S.newest.length>1?'New stickers on the box':'A new sticker on the box')}</h3>${S.newest.map(k=>`<div>${badge(k)}<b>${esc(T(STICKERS[k].name))}</b></div>`).join('')}</div>`:'';
 const found=()=>{const a=Object.keys(S.kept);return a.length?`<h3>${T('Keepsakes from this walk')}</h3><div class="keeps few">${a.map(k=>tile('k_'+k,T(KEEP[k].name)+(S.kept[k].n>1?' x'+S.kept[k].n:''),T(KEEP[k].txt),S.kept[k].fresh?T('New'):'')).join('')}</div>`:''};
 const room4=()=>SLOTS+(S.lv>=WIDE)+(S.lv>=WIDER),roomG=()=>SLOTS+(S.lv>=WIDER);          // how many tools and how much gear you can carry now
 const evos=()=>Object.keys(S.w).filter(k=>S.w[k].lv===5&&S.g[W[k].pair]);
@@ -1649,7 +1834,12 @@ function card(k,i,tag='button',taken=false){
  return`<${tag} class="card${evo?' evo':''}" data-k="${k}">${face(k)}<b>${esc(T(evo?w.evo:d.name))}</b><i>${evo?T('Evolved'):lv===1?T('New'):T('Level {}',lv)}${tag==='button'?` [${i+1}]`:''}</i><span>${esc(T(w?w.txt[lv-1]:d.txt))}.${hint}</span></${tag}>`;
 }
 let openAt=0,opts=[];
-function show(html,m){mode=m;lib=null;$('box').classList.remove('wide','open');$('box').innerHTML=html;$('veil').hidden=false;openAt=performance.now();const b=$('box').querySelector('h2');b.id='ttl';$('box').setAttribute('aria-labelledby','ttl');for(const c of $('box').querySelectorAll('canvas[data-m]'))portrait(c);const f=$('box').querySelector('button:enabled');if(f)f.focus({preventScroll:true});$('veil').scrollTop=0}
+/* a panel that is taller than the window gets smaller until it fits. On a phone only a little: there you would rather scroll than squint */
+function fit(){
+ const v=$('veil'),b=$('box');if(v.hidden)return;b.style.zoom='';const room=innerHeight-parseFloat(getComputedStyle(v).paddingTop)*2,tall=b.offsetHeight,k=room/tall,small=innerWidth<760||innerHeight<480;
+ if(k<1&&(!small||k>.86))b.style.zoom=Math.max(.68,Math.floor(k*200)/200)}
+if(window.ResizeObserver)new ResizeObserver(fit).observe($('box'));
+function show(html,m){mode=m;lib=null;$('box').classList.remove('open');$('box').classList.toggle('wide',html.includes('class="twin"'));$('box').innerHTML=html;$('veil').hidden=false;queueMicrotask(fit);openAt=performance.now();const b=$('box').querySelector('h2');b.id='ttl';$('box').setAttribute('aria-labelledby','ttl');for(const c of $('box').querySelectorAll('canvas[data-m]'))portrait(c);const f=$('box').querySelector('button:enabled');if(f)f.focus({preventScroll:true});$('veil').scrollTop=0}
 function hide(){$('veil').hidden=true;mode='play';last=performance.now()}
 const cards=()=>3+(S.rig.screen||0);              // to choose from
 function openLevel(keep){
@@ -1665,10 +1855,11 @@ function openChest(){
 }
 /* the kiosk window: each thing once, then it closes */
 let sold={};const goods=()=>SHELF.map(k=>GOODS[k]).filter(o=>S.eve?!o.plain:!o.eve);
-function openShop(keep){
+function openShop(keep,at){
  if(!keep){sold={};play('soul')}
  show(`<div class="till">${shot('kiosk',22,14)}<div><h2>ТҮЦ</h2><p class="note">${T('Buy as many of these as you like. Then it closes.')}</p></div><b class="cash"><small>${T('In your pocket')}</small>${tug(S.cash)}</b></div><div class="goods">${goods().map((o,i)=>{const p=price(o),gone=sold[o.k];return`<button data-b="${SHOP.indexOf(o)}"${gone||p>S.cash?' disabled':''} class="${gone?'gone':p>S.cash?'dear':''}">${shot(o.m||'a_'+mainOf(),20,13)}<b>${T(o.name)}</b><i>${gone?T('Sold'):tug(p)}</i><span>${dot(T(o.txt))}</span><kbd aria-hidden="true">${i+1}</kbd></button>`}).join('')}</div><div class="row stay"><button class="go" data-do="resume">${T(keep?'Keep walking':'Keep your money')}</button></div>`,'shop');
  $('box').classList.add('wide');
+ if(at!==undefined){const l=[...$('box').querySelectorAll('.goods button')],i=l.findIndex(b=>+b.dataset.b===at),b=[...l.slice(i),...l.slice(0,i).reverse()].find(b=>!b.disabled);if(b)b.focus({preventScroll:true})}
 }
 /* from under the counter: up to three things you carry, and you pay when you pick one */
 function openMore(){
@@ -1686,35 +1877,38 @@ function buy(i,to){
  if(o.k==='boom'){say('Firework!',1.2);play('flare');strike(1);cam.sh=9;salvo(p);for(const e of S.en)if(!e.dead&&Math.abs(e.x-p.x)<vw/2&&Math.abs(e.y-p.y)<vh/2)hurt(e,(120+age()*.4)*o.hit,'flare',160)}
  if(o.k==='units'){S.phone=100;S.dead=0;S.cut=rnd(COLD.to,COLD.from);grab(Math.random()<.5?'mum':'taxi')}
  if(o.k==='fizz'){S.fizz=o.secs;play('block');cam.sh=6;puff(S.p.x,S.p.y-20,['*','o','.','\''],C.gold,30,190,.9);near(S.p.x,S.p.y,150,e=>hurt(e,50+age()*.4,'fizz',420))}
- goods().some(o=>!sold[o.k]&&price(o)<=S.cash)?openShop(true):hide();
+ goods().some(o=>!sold[o.k]&&price(o)<=S.cash)?openShop(true,i):hide();
 }
 function pause(){if(mode==='play'&&S.phase==='play'){paused();keepWalk()}}
 const paused=()=>show(`<h2>${T('You were told not to put it down')}</h2><p class="note">${T('{} to go.',km(S.km))} ${T('Your walk is saved. You can go on with it later.')}</p>${sliders()}<button class="shutbook" data-do="book">${shot('c_book',19,12)}<span><b>${T('Open the book')}</b>${T('What turns into what, and your computer at home')}</span></button><div class="row"><button class="go" data-do="resume">${T('Pick it up')}</button><button data-do="restart">${T('Restart')}</button><button data-do="menu">${T('Quit to title')}</button></div>`,'pause');
 const WHY={zombie:'You told him who your father is.',skeleton:'The pavement has been cleared. You were on it.',hand:'It only wanted the cardboard.',ghost:'It was looking for you.',widow:'It was looking for you.',pumpkin:"You still don't know what time it is.",knight:'You got in.',hound:'It never did say how much.',vampire:'There are still three of you.',count:'He is carrying it very carefully.'};
-const quip=won=>T(won?'It started first time. You saved eight thousand t\u00f6gr\u00f6g.':WHY[S.by]||'Somebody else is carrying it now.');
+const quip=won=>T(won?course().quip||'It started first time. You saved eight thousand t\u00f6gr\u00f6g.':WHY[S.by]||'Somebody else is carrying it now.');
 const waiting=()=>{const d=S.pals.filter(f=>f.down);return d.length?' '+(d.length>1?T('Now go back for both of your friends.'):T('Now go back for {}.',T(d[0].name))):''};
 /* Home. The three of you put it together first, then come the numbers. */
 const nextYear=()=>{const d=new Date();return d.getFullYear()+(d.getMonth()||d.getDate()>15?1:0)};
 const room=()=>({seats:[S.who==='hat'?'sit0':'sit1',{hood:'sit0',hat:'sit1',coat:'sit2'}[S.who]||'sit_'+S.who,S.who==='coat'?'sit0':'sit2'],out:S.pals.map(f=>f.down>0),dents:S.dents,eve:S.eve,day:S.day,year:nextYear(),kills:S.kills,four:!!S.kept.vampire,T});
 function homeward(){
+ if(S.stage!=='home'){finish(true);return}                     // the desk is only at home
  $('shout').textContent='';$('hud').hidden=true;keys.clear();stick=null;mode='home';
  Ending.play({...room(),play,done:()=>{$('hud').hidden=false;finish(true)}});
 }
 function finish(won){
  if(!me){askName(()=>finish(won));return}
- tally();dropWalk();if(won){S.pts.home=POINTS.home+S.pals.filter(f=>!f.down).length*POINTS.friend+(S.dents?0:POINTS.whole);save(TAXI)}const place=enter(won);
+ const c=course(),far=S.stage==='home',next=!S.eve&&STAGES[STAGES.indexOf(S.stage)+1];
+ tally();dropWalk();if(won){const k=c.prize/POINTS.home;S.pts.home=c.prize+Math.round((S.pals.filter(f=>!f.down).length*POINTS.friend+(S.dents?0:POINTS.whole))*k/50)*50;save(c.fare)}const place=enter(won);
+ if(!S.eve){const a=trips(),h=a[S.stage]||{};a[S.stage]={s:Math.max(h.s||0,score()),n:(h.n||0)+(won?1:0)};store('stages',a);if(won&&next&&!a[next]?.n)store('stage',next)}
  $('shout').textContent='';
  const b=store('best')||{t:0,kills:0,wins:0},all=score(),top=all>(b.score||0),q=S.pts;
- store('best',{score:Math.max(b.score||0,all),km:Math.max(farthest(b),gone()),t:Math.max(b.t,age()),kills:Math.max(b.kills,S.kills),wins:b.wins+(won?1:0)});
+ store('best',{score:Math.max(b.score||0,all),km:Math.max(farthest(b),gone()),t:Math.max(b.t,age()),kills:Math.max(b.kills,S.kills),wins:b.wins+(won&&far?1:0)});
  S.over={won,score:all,top};
  const d=Object.entries(S.dealt).filter(a=>a[1]>=1).sort((a,b)=>b[1]-a[1]),m=d.length?d[0][1]:1;
- show(`<h2>${T(won?'You got it home':'You put the box down')}</h2><p class="note">${won&&S.eve?T('Happy New Year!')+' ':''}${quip(won)}${!won&&farthest(b)&&gone()>farthest(b)?' '+T('Your longest walk so far.'):''}${won?waiting():''}</p>
- <div class="total">${num(all)} <small>${T('points')}</small>${top?` <em>${T('New high score!')}</em>`:''}</div>
+ show(`<h2>${T(won?c.won:'You put the box down')}${far?'':` <small>${esc(T(c.name))}</small>`}</h2><p class="note">${won&&S.eve?T('Happy New Year!')+' ':''}${quip(won)}${!won&&farthest(b)&&gone()>farthest(b)?' '+T('Your longest walk so far.'):''}${won?waiting():''}</p>
+ <div class="twin"><div><div class="total">${num(all)} <small>${T('points')}</small>${top?` <em>${T('New high score!')}</em>`:''}</div>
  ${Online.on?'<div id="all"></div>':tops(board(),5,place-1)}
- <div class="how">${[['Distance',q.walk],['Enemies',q.foes],['Clean blocks',q.blocks],['Bosses',q.bosses],['Home',q.home]].filter(a=>a[0]!=='Home'||a[1]).map(([k,v])=>`<span>${T(k)} <b>${num(v)}</b></span>`).join('')}</div>
- <div class="nums"><div><b>${km(gone())}</b>${T('walked')}</div><div><b>${S.kills}</b>${T('left behind')}</div><div><b>${S.lv}</b>${T('level')}</div><div><b>${tug(S.cash)}</b>${T('in your pocket')}</div></div><p class="note" id="purse" data-n="${S.cash+(won?TAXI:0)}"></p>
- <div class="dealt">${d.map(([k,v])=>`<span>${esc(T(W[k]?(S.w[k]?.lv===6?W[k].evo:W[k].name):k==='shove'?'The box':k==='pals'?'Your friends':k==='super'?'Super items':k==='fizz'?'Champagne':'Fireworks'))}</span><span>${'#'.repeat(Math.max(1,Math.round(v/m*28)))}</span><span>${Math.round(v).toLocaleString('en-US')}</span>`).join('')}</div>${found()}
- <div class="row"><button class="go" data-do="restart">${T('Walk it again')}</button><button class="pic" data-do="pic">${T('Share picture')}</button><button data-do="again">${T('Change character or weapon')}</button><button data-do="rig"${canUpgrade()?' class="can"':''}>${T('Upgrades')}</button><button data-do="menu">${T('Quit to title')}</button><button data-do="review">${T('Feedback')}</button></div>`,'over');purse();
+ <div class="how">${[['Distance',q.walk],['Enemies',q.foes],['Clean blocks',q.blocks],['Bosses',q.bosses],[far?'Home':'Getting there',q.home]].filter((a,i)=>i<4||a[1]).map(([k,v])=>`<span>${T(k)} <b>${num(v)}</b></span>`).join('')}</div></div>
+ <div><div class="nums"><div><b>${km(gone())}</b>${T('walked')}</div><div><b>${S.kills}</b>${T('left behind')}</div><div><b>${S.lv}</b>${T('level')}</div><div><b>${tug(S.cash)}</b>${T('in your pocket')}</div></div><p class="note" id="purse" data-n="${S.cash+(won?c.fare:0)}"></p>
+ <div class="dealt">${d.map(([k,v])=>`<span>${esc(T(W[k]?(S.w[k]?.lv===6?W[k].evo:W[k].name):k==='shove'?'The box':k==='pals'?'Your friends':k==='super'?'Super items':k==='fizz'?'Champagne':'Fireworks'))}</span><span>${'#'.repeat(Math.max(1,Math.round(v/m*28)))}</span><span>${Math.round(v).toLocaleString('en-US')}</span>`).join('')}</div></div></div>${fresh()}${found()}
+ <div class="row">${won&&next?`<button class="go" data-do="next" data-trip="${next}">${T('Next: {}',T(STAGE[next].name))}</button><button data-do="restart">`:'<button class="go" data-do="restart">'}${T('Walk it again')}</button><button class="pic" data-do="pic">${T('Share picture')}</button><button data-do="again">${T('Change character or weapon')}</button><button data-do="rig"${canUpgrade()?' class="can"':''}>${T('Upgrades')}</button><button data-do="menu">${T('Quit to title')}</button><button data-do="review">${T('Feedback')}</button></div>`,'over');purse();
  if(Online.on)shared(5);
 }
 /* The share picture: js/share.js draws it from the walk that just ended. Phones hand it to another app, computers copy or save it.
@@ -1725,9 +1919,9 @@ async function openPic(){
  const h=$('box').innerHTML,o=S.over,run=S,arm=mainOf(),f=document.fonts;
  if(f)await Promise.race([Promise.all([f.load('600 90px Handjet','0A\u044f'),f.load(`700 30px ${Render.FONT}`,'0A\u044f'),f.load(`500 30px ${Render.FONT}`,'0A\u044f')]),new Promise(r=>setTimeout(r,1500))]).catch(()=>{});
  if(S!==run||mode!=='over')return;render(0);
- const c=Share.card({lang,T,view:cv,won:o.won,home:room(),who:S.who,free:S.by==='thief',by:S.by,foe:KEEP[S.by]&&T(KEEP[S.by].foe),out:S.pals.map(p=>p.down>0),quip:o.won&&S.eve?T('Happy New Year!'):quip(o.won),name:me,score:o.score,num,top:o.top,km:Math.min(KM,gone()),all:KM,kills:S.kills,armName:T(S.w[arm].lv===6?W[arm].evo:W[arm].name),tags:[S.eve?T("New Year's Eve"):'',S.duo?T('Two players'):''].filter(Boolean)});
+ const c=Share.card({lang,T,view:cv,won:o.won,home:S.stage==='home'?room():null,title:o.won?course().won:'',place:S.stage==='home'?'':T(course().name),who:S.who,free:S.by==='thief',by:S.by,foe:KEEP[S.by]&&T(KEEP[S.by].foe),out:S.pals.map(p=>p.down>0),quip:o.won&&S.eve?T('Happy New Year!'):quip(o.won),name:me,score:o.score,num,top:o.top,km:Math.min(UB.ROUTES[S.stage].km,gone()),all:UB.ROUTES[S.stage].km,kills:S.kills,armName:T(S.w[arm].lv===6?W[arm].evo:W[arm].name),tags:[S.eve?T("New Year's Eve"):'',S.duo?T('Two players'):''].filter(Boolean)});
  const phone=thumbs(),list=[...(sends()?[['psend','Share']]:[]),...(copies()?[['pcopy','Copy picture']]:[]),['psave','Save picture'],['plink','Copy link'],['close','Close']];
- show(`<h2>${T('Share your walk')}</h2><img id="pic" width="${c.width}" height="${c.height}" alt="${esc(T(o.won?'You got it home':'You put the box down')+'. '+num(o.score)+' '+T('points')+'. '+km(Math.min(KM,gone()))+'.')}"><p class="note" id="picSay" aria-live="polite">${phone?T('You can also hold your finger on the picture to save it.'):''}</p><div class="row">${list.map(([d,n],i)=>`<button${i?'':' class="go"'} data-do="${d}">${T(n)}</button>`).join('')}</div>`,'notes');
+ show(`<h2>${T('Share your walk')}</h2><img id="pic" width="${c.width}" height="${c.height}" alt="${esc(T(o.won?course().won:'You put the box down')+'. '+num(o.score)+' '+T('points')+'. '+km(Math.min(UB.ROUTES[S.stage].km,gone()))+'.')}"><p class="note" id="picSay" aria-live="polite">${phone?T('You can also hold your finger on the picture to save it.'):''}</p><div class="row">${list.map(([d,n],i)=>`<button${i?'':' class="go"'} data-do="${d}">${T(n)}</button>`).join('')}</div>`,'notes');
  back=()=>{pic=null;show(h,'over');$('box').querySelector('[data-do=pic]').focus({preventScroll:true})};
  const p=pic={c,name:`cheaper-to-walk-${o.score}.jpg`,file:null};$('pic').src=c.toDataURL('image/jpeg',.92);$('box').querySelector('.go').focus({preventScroll:true});
  Share.file(c,'image/jpeg',.92).then(b=>{p.file=new File([b],p.name,{type:'image/jpeg'})}).catch(()=>{});
@@ -1748,7 +1942,7 @@ function leave(){const m=$('menu');m.inert=true;m.classList.add('leave');clearTi
 const thumbs=()=>matchMedia('(hover: none) and (pointer: coarse)').matches;
 function begin(run,eve=0,on=0){            // on: you are going on with a walk that was kept, so everybody stays where they are
  Sound.wake();Sound.songs(false);tally();if(!on)dropWalk();keptT=0;sky.length=0;S=run||newRun(eve?1:0,duo&&!thumbs()?1:0);recalc();fx=[];nums=[];fallen=[];chips=[];prints=[];powder=[];air=[];feet=[];cam.sh=0;acc=0;thumb=padAim=null;$('shout').textContent='';for(const k in seen)delete seen[k];
- if(!on)line(S.p.x,S.p.y);aim=null;aimT=0;if(!$('menu').hidden)leave();$('hud').hidden=false;$('hud').classList.toggle('day',!!S.day);zoomTo=ZOOM.play;hide();if(!run&&full())S.silk=1;
+ if(!on)line(S.p.x,S.p.y);aim=null;aimT=0;if(!$('menu').hidden)leave();$('hud').hidden=false;$('hud').classList.toggle('day',!!S.day);$('wave').hidden=true;flagT=0;juice=S.dark>0?0:1;fume=0;pinned=null;$('pin').hidden=true;zoomTo=ZOOM.play;hide();if(!run&&full())S.silk=1;
 }
 /* everything written on the title screen, in the language you picked */
 function words(){
@@ -1757,7 +1951,7 @@ function words(){
  for(const[k,s]of[['mute','Toggle sound'],['pause','Pause'],['view','A winter street in Ulaanbaatar']])$(k).setAttribute('aria-label',T(s));
  $('two').textContent=(duo?'[x] ':'[ ] ')+T('Two players');$('two').setAttribute('aria-pressed',String(duo));$('menu').classList.toggle('duo',duo);
  $('lang').textContent=lang==='mn'?'English':'\u041c\u043e\u043d\u0433\u043e\u043b';$('lang').lang=lang==='mn'?'en':'mn';
- const g=kept();$('goon').hidden=!g;$('menu').classList.toggle('has',!!g);mid();if(g)$('left').textContent=T('Level {}, {} to go',g.lv,km(g.km));
+ const g=kept();$('goon').hidden=!g;$('menu').classList.toggle('has',!!g);mid();if(g)$('left').textContent=(g.stage&&g.stage!=='home'?T(STAGE[g.stage].name)+'. ':'')+T('Level {}, {} to go',g.lv,km(g.km));
  hint();padHint();const b=store('best');$('high').hidden=!(b&&b.score);if(b&&b.score)$('high').textContent=(me?me+'  ':'')+T('High score {}',num(b.score));
  tale.s=$('story').textContent.split(/(?<=\.)\s+/);tale.i=0;tale.t=0;$('tale').textContent='';
  $('best').hidden=!b;if(b)$('best').textContent=(b.wins?T(b.wins===1?'Got it home once.':'Got it home {} times.',b.wins):T('Longest walk: {}.',km(farthest(b))))+' '+T('Most left behind: {}.',b.kills);
@@ -1765,7 +1959,7 @@ function words(){
 /* on the night itself, that walk is the first choice */
 const tonight=()=>{const d=new Date(),n=d.getMonth()*100+d.getDate();return n===1131||n===1};
 function toMenu(){
- back=null;tally();keepWalk();S=null;line(demo.x,demo.y);zoomTo=ZOOM.menu;keys.clear();stick=null;cv.style.cursor='';mode='menu';$('veil').hidden=true;$('hud').hidden=true;clearTimeout(leaving);$('menu').classList.remove('leave');$('menu').inert=false;$('menu').hidden=false;
+ back=null;pinned=null;$('pin').hidden=true;$('wave').hidden=true;tally();keepWalk();S=null;line(demo.x,demo.y);zoomTo=ZOOM.menu;keys.clear();stick=null;cv.style.cursor='';mode='menu';$('veil').hidden=true;$('hud').hidden=true;clearTimeout(leaving);$('menu').classList.remove('leave');$('menu').inert=false;$('menu').hidden=false;
  words();dress();Sound.songs(true);Logo.enter();mid();
  const b=$($('goon').hidden?tonight()?'eve':'start':'goon');for(const x of $('pick').querySelectorAll('button'))x.classList.toggle('on',x===b);b.focus({preventScroll:true});
 }
@@ -1782,6 +1976,20 @@ const steer=()=>bot?bot(S):stick?[stick.dx,stick.dy]:padMove(1)||held(S&&S.duo?1
 const ready=()=>performance.now()-openAt>300;     // ignore presses meant for the fight
 const setMute=()=>{$('mute').style.textDecoration=mute?'line-through':'none';$('mute').setAttribute('aria-pressed',String(mute));const b=$('box').querySelector('[data-do=mute]');if(b)b.textContent=T(mute?'Turn the sound on':'Turn the sound off')};
 const toggleMute=()=>{mute=!mute;store('mute',mute);Sound.mute(mute);setMute()};
+/* Arrows and a pad's cross go where they point. Left and right stay in the row and go round in it; up and down go to the nearest row, to
+   whatever is closest to the column you came from (lane). In the book you stay on your page, and left and right change pages. */
+let lane={b:null,x:0};
+function toward(list,at,[dx,dy],round){
+ const all=list.map(b=>{const r=b.getBoundingClientRect(),low=b.closest('.stay')?1e5:0;return{b,l:r.left,r:r.right,t:r.top+low,d:r.bottom+low,x:(r.left+r.right)/2,y:(r.top+r.bottom)/2+low,pg:b.closest('.pg')}}),me=all.find(q=>q.b===at);
+ if(!me)return list[dx+dy>0?0:list.length-1];
+ const by=(a,f)=>a.reduce((m,q)=>m&&f(m)<=f(q)?m:q,null),level=(p,q)=>Math.min(p.d,q.d)-Math.max(p.t,q.t)>.5*Math.min(p.d-p.t,q.d-q.t);
+ if(dx){
+  const row=all.filter(q=>q!==me&&level(q,me)),on=row.filter(q=>(q.x-me.x)*dx>0),leaf=all.filter(q=>me.pg&&q.pg&&q.pg!==me.pg&&(q.x-me.x)*dx>0);
+  return(by(on,q=>Math.abs(q.x-me.x))||by(leaf,q=>Math.abs(q.y-me.y))||by(row,q=>q.x*dx))?.b}
+ const x=lane.b===at?lane.x:me.x,rest=all.filter(q=>q!==me&&!level(q,me));let a=round?rest:rest.filter(q=>(q.y-me.y)*dy>0);
+ if(!round){if(me.pg){const own=a.filter(q=>q.pg===me.pg);a=own.length?own:a.filter(q=>!q.pg)}else{const near=a.filter(q=>{const r=q.pg&&q.pg.getBoundingClientRect();return!r||(x>=r.left&&x<=r.right)});if(near.length)a=near}}
+ const first=by(a,q=>dy>0?q.t:-q.d),to=first&&by(a.filter(q=>q===first||level(q,first)),q=>Math.max(q.l-x,x-q.r,0)*1e3+Math.abs(q.x-x));
+ if(to)lane={b:to.b,x};return to?.b}
 addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  const c=e.code;if(e.isTrusted)padOn(0);
@@ -1791,18 +1999,20 @@ addEventListener('keydown',e=>{
  if(mode==='home'){if(['Enter','Space','Escape'].includes(c)){e.preventDefault();if(!e.repeat)Ending.skip()}return}
  if(DIR[c]&&S)keys.add(c);                        // tracked in panels too, so a held key keeps you walking
  if(mode==='menu'){                               // the list: arrows move the box, Enter opens
-  const b=[...$('pick').querySelectorAll('button')].filter(x=>x.offsetParent),i=b.findIndex(x=>x.classList.contains('on')),d=DIR[c]&&DIR[c][0]+DIR[c][1];
-  if(d){e.preventDefault();b[(i+d+b.length)%b.length].focus({preventScroll:true});play('click')}
+  const b=[...$('pick').querySelectorAll('button')].filter(x=>x.offsetParent),i=b.findIndex(x=>x.classList.contains('on')),d=DIR[c];
+  if(d){e.preventDefault();const to=toward(b,b[i],d)||toward(b,b[i],d,1);if(to){to.focus({preventScroll:true});play('click')}}
   else if((c==='Enter'||c==='Space')&&!e.repeat&&!$('pick').contains(document.activeElement)){e.preventDefault();b[i].click()}
   return}
  if(mode==='play'){if(DIR[c]||c==='Space')e.preventDefault();if(c==='Space'&&!e.repeat)brace();if((c==='Enter'||c==='NumpadEnter')&&S.duo){e.preventDefault();if(!e.repeat)shove()}if((c==='KeyP'||c==='Escape')&&!e.repeat)pause();return}
  if(DIR[c]&&!$('veil').hidden){                   // arrows move between buttons in panels, and left and right move a slider
   const a=document.activeElement;if(a&&a.type==='range'&&DIR[c][0]){if(c[0]==='K'){a.value=+a.value+DIR[c][0]*5;a.dispatchEvent(new Event('input',{bubbles:true}))}return}
-  e.preventDefault();if(e.repeat)return;const b=[...$('box').querySelectorAll('button:enabled:not([hidden]),input')],i=b.indexOf(document.activeElement),d=DIR[c][0]+DIR[c][1];if(b.length)b[(i+d+b.length)%b.length].focus();return}
+  e.preventDefault();if(e.repeat)return;const b=[...$('box').querySelectorAll('button:enabled:not([hidden]),input')].filter(x=>x.offsetParent),d=DIR[c],v=$('veil'),left=d[1]>0?v.scrollHeight-v.clientHeight-v.scrollTop:v.scrollTop;if(!b.length)return;
+  let to=toward(b,a,d);if(!to&&d[1]&&left>1){v.scrollBy({top:d[1]*v.clientHeight*.4,behavior:calm?'auto':'smooth'});return}      // nothing more that way, but the page goes on
+  to=to||toward(b,a,d,1);if(to)to.focus();return}
  if(e.repeat){if(c==='Enter'||c==='Space')e.preventDefault();return}
  if(mode==='level'&&ready()){const n=/^(?:Digit|Numpad)([1-4])$/.exec(c);if(n)choose(n[1]-1);if(c==='KeyR')reroll()}
  if(mode==='shop'&&ready()){const n=/^(?:Digit|Numpad)([1-9])$/.exec(c),o=n&&goods()[n[1]-1];if(o)buy(SHOP.indexOf(o));else if(c==='Escape')hide()}
- if((mode==='swap'||mode==='more')&&c==='Escape')openShop(true);if(mode==='more'&&ready()){const n=/^(?:Digit|Numpad)([1-3])$/.exec(c);if(n)raise1(n[1]-1)}
+ if((mode==='swap'||mode==='more')&&c==='Escape')openShop(true,SHOP.indexOf(GOODS[mode]));if(mode==='more'&&ready()){const n=/^(?:Digit|Numpad)([1-3])$/.exec(c);if(n)raise1(n[1]-1)}
  if(mode==='pause'&&(c==='KeyP'||c==='Escape'))hide();
  if(mode==='notes'&&c==='Escape')$('box').querySelector('[data-do=close]').click();
 });
@@ -1815,7 +2025,7 @@ cv.addEventListener('pointerdown',e=>{if(mode!=='play')return;
  if(stick){brace();return}stick={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};try{cv.setPointerCapture(e.pointerId)}catch{}});
 cv.addEventListener('pointermove',e=>{if(thumb&&e.pointerId===thumb.id){const x=e.clientX-thumb.x,y=e.clientY-thumb.y,d=Math.min(1,Math.hypot(x,y)/46);if(d>.25){thumb.a=Math.atan2(y,x);thumb.d=d;thumb.moved=1}return}if(!stick||e.pointerId!==stick.id)return;let x=(e.clientX-stick.x)/46,y=(e.clientY-stick.y)/46;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}stick.dx=x;stick.dy=y});
 for(const n of['pointerup','pointercancel'])cv.addEventListener(n,e=>{if(thumb&&e.pointerId===thumb.id){thumb.id=null;if(n==='pointerup'&&!thumb.moved&&performance.now()-thumb.at<300&&mode==='play')brace();return}if(stick&&e.pointerId===stick.id)stick=null});
-$('start').onclick=()=>openPick(0);$('goon').onclick=()=>goOn();
+$('start').onclick=()=>openWhere();$('sticks').onclick=()=>openStickers();$('goon').onclick=()=>goOn();
 $('pick').addEventListener('focusin',e=>{for(const b of $('pick').querySelectorAll('button'))b.classList.toggle('on',b===e.target)});
 $('pick').addEventListener('pointerover',e=>{const b=e.target.closest('button');if(b&&e.pointerType==='mouse')b.focus({preventScroll:true})});
 /* a button under the mouse. A panel that opens under a mouse at rest stays quiet. */
@@ -1851,14 +2061,15 @@ $('box').addEventListener('click',e=>{
  if(d==='pic'){openPic();return}if(d&&/^p(send|copy|save|link)$/.test(d)){givePic(d);return}
  if(d==='close'&&back){const f=back;back=null;f();return}
  if(d==='rename'){askName(openBoard);return}
- if(d==='walk'){begin(0,night);return}if(d==='again'){const e=S.eve;toMenu();openPick(e);return}
+ if(d==='walk'){back=null;begin(0,night);return}if(d==='again'){const e=S.eve,k=S.stage;toMenu();if(!e)store('stage',k);openPick(e);return}
+ if(b.dataset.trip){if(b.getAttribute('aria-disabled')){play('block');return}store('stage',b.dataset.trip);if(d==='next')toMenu();openPick(0);return}
  if(b.dataset.arm&&mode==='swap'){if(ready())trade(b.dataset.arm);return}if(b.dataset.who||b.dataset.arm||b.dataset.when){pick1(b);return}
- if(d==='shop'){openShop(true);return}if(d==='mute')toggleMute();if(d==='shake'){shaking=!shaking;store('shake',shaking);b.textContent=T(shaking?'Turn the screen shake off':'Turn the screen shake on');return}if(d==='buzz'){buzzing=!buzzing;store('buzz',buzzing);b.textContent=T(buzzing?'Turn the buzz off':'Turn the buzz on');buzz('hit');return}if(d==='restart')begin(0,S.eve);if(d==='menu')toMenu();if(d==='close'){$('veil').hidden=true;lib=null;mode='menu';$(from).focus();from='notes'}
+ if(d==='shop'){openShop(true,SHOP.indexOf(GOODS[mode]));return}if(d==='mute')toggleMute();if(d==='shake'){shaking=!shaking;store('shake',shaking);b.textContent=T(shaking?'Turn the screen shake off':'Turn the screen shake on');return}if(d==='buzz'){buzzing=!buzzing;store('buzz',buzzing);b.textContent=T(buzzing?'Turn the buzz off':'Turn the buzz on');buzz('shove');return}if(d==='restart'){if(!S.eve)store('stage',S.stage);begin(0,S.eve)}if(d==='menu')toMenu();if(d==='close'){$('veil').hidden=true;lib=null;mode='menu';$(from).focus();from='notes'}
 });
 addEventListener('pagehide',()=>{tally();keepWalk()});
 addEventListener('blur',()=>{keys.clear();stick=null;if(thumb)thumb.id=null;pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();keepWalk()}});
-let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(resize,80)});
+let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{resize();fit()},80)});
 
 /* ---- Gamepads and the buzz. A pad counts once you press something on it. Alone, you may use any of them. With two players, one pad is
    Monitor's and the keyboard is yours; with two pads, whoever pressed first is player one. In the panels a pad presses the same keys
@@ -1905,12 +2116,13 @@ function padStep(now,dt){
 }
 addEventListener('gamepadconnected',()=>{padAny++});
 addEventListener('gamepaddisconnected',e=>{const i=e.gamepad.index,k=pads.indexOf(i);padAny=Math.max(0,padAny-1);delete padSeen[i];if(padLast===i)padLast=null;if(k>=0){pads.splice(k,1);padHint();padAim=null;pause()}});
-/* a phone shakes in your hand, a pad in yours or Monitor's. Milliseconds on and off, then how hard the heavy and the light motor of a pad turn */
-const BUZZ={hit:[[60],.7,.4],block:[[16,36,16],.15,.6],fall:[[110,60,240],1,.8]};let buzzing=store('buzz')??!calm;
+/* a phone shakes in your hand, a pad in yours or Monitor's. For a phone: milliseconds on and off. For a pad: how long, how hard the heavy
+   and the light motor turn, and a pause before it. A shove is both motors at full; a clean block cuts it off and rings the light one once. */
+const BUZZ={hit:[[60],60,.7,.4],shove:[[70],170,1,1],ding:[[0,45,40],130,.1,1,45],fall:[[110,60,240],410,1,.8]};let buzzing=store('buzz')??!calm;
 const shakes=()=>thumbs()&&'vibrate'in navigator;
 function buzz(k,who=1){
- if(!buzzing)return;const[ms,strong,weak]=BUZZ[k];if(shakes())navigator.vibrate(ms);
- const i=padOf(who),g=i===undefined?null:navigator.getGamepads()[i],m=g&&g.vibrationActuator;if(m&&m.playEffect)m.playEffect('dual-rumble',{duration:ms.reduce((a,b)=>a+b),strongMagnitude:strong,weakMagnitude:weak}).catch(()=>{});
+ if(!buzzing)return;const[ms,duration,strongMagnitude,weakMagnitude,startDelay=0]=BUZZ[k];if(shakes())navigator.vibrate(ms);
+ const i=padOf(who),g=i===undefined?null:navigator.getGamepads()[i],m=g&&g.vibrationActuator;if(m&&m.playEffect)m.playEffect('dual-rumble',{duration,startDelay,strongMagnitude,weakMagnitude}).catch(()=>{});
 }
 const DT=1/60;
 function frame(now){

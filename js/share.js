@@ -27,19 +27,20 @@ function backdrop(g,W,H,view,top,low,soft=5){
    {view: the picture of the game, who, free: without the box, by, foe, out:[Monitor, Keyboard] left behind}, for one that ended at home {home: what Ending.play got} */
 function card(o){
  const W=1080,H=1350,c=page(W,H),g=c.getContext('2d'),T=o.T,mid=W/2;
- if(o.won){g.fillStyle='#070a14';g.fillRect(0,0,W,H);g.drawImage(Ending.still(o.home,W,520,13),0,316)}else backdrop(g,W,H,o.view,.88,.88);
- const l=Logo.poster(o.lang,760);g.drawImage(l,mid-l.width/2,o.won?28:40);
+ if(o.won&&o.home){g.fillStyle='#070a14';g.fillRect(0,0,W,H);g.drawImage(Ending.still(o.home,W,520,13),0,316)}else backdrop(g,W,H,o.view,.88,.88);
+ const l=Logo.poster(o.lang,760);g.drawImage(l,mid-l.width/2,o.won&&o.home?28:40);
  /* who is in the picture */
  const y=800,me=(o.free?'manfree':'man')+(o.who==='hood'?'':'_'+o.who),glow=(x,w,color)=>{const r=g.createRadialGradient(x,y-10,0,x,y-10,w);r.addColorStop(0,color);r.addColorStop(1,'rgba(0,0,0,0)');g.save();g.translate(0,(y-10)*.72);g.scale(1,.28);g.fillStyle=r;g.fillRect(x-w,y-10-w,w*2,w*2);g.restore()};
+ if(o.won&&!o.home){glow(mid,540,'rgba(255,207,90,.42)');o.out.forEach((down,i)=>{const n='pal'+(i+1);stand(g,down?n+'down':n,mid+[-330,330][i],y-4,down?120:250,down?30:24,down?12:26,{k:.9})});stand(g,'man'+(o.who==='hood'?'':'_'+o.who),mid,y+10,390,30,34)}
  if(!o.won){
-  const foe=o.by&&Models.sheet[o.by]?o.by:null,wide=foe==='hound'||foe==='knight';
+  const foe=o.by&&Models.sheet[o.by]?o.by:null,wide=foe==='hound'||foe==='knight'||foe==='meter';
   glow(mid,540,'rgba(240,80,92,.42)');
   if(foe)stand(g,foe,mid+(wide?200:250),y+6,wide?330:430,wide?62:44,wide?28:44,{flip:!wide});
   o.out.forEach((down,i)=>{const n='pal'+(i+1);stand(g,down?n+'down':n,foe?mid-[420,275][i]:mid+[-330,330][i],y-4,down?120:250,down?30:24,down?12:26,{k:.8})});
   stand(g,me,mid-(foe?85:0),y+10,foe?330:390,30,34);
  }
  /* what happened */
- write(g,T(o.won?'You got it home':'You put the box down'),mid,866,46,C.bone,{max:960});write(g,o.quip,mid,912,27,C.dim,{weight:500,max:1000});
+ write(g,T(o.won?o.title||'You got it home':'You put the box down')+(o.place?'. '+o.place:''),mid,866,46,C.bone,{max:960});write(g,o.quip,mid,912,27,C.dim,{weight:500,max:1000});
  /* the score, with your initials */
  const n=o.num(o.score),big=`600 176px ${BIG}`,ini=`600 104px ${BIG}`;g.font=big;const a=g.measureText(n).width;g.font=ini;const b=o.name?g.measureText(o.name).width+34:0,x0=mid-(a+b)/2;
  if(o.name)write(g,o.name,x0,1060,104,C.good,{font:BIG,weight:600,align:'left'});write(g,n,x0+b,1064,176,C.gold,{font:BIG,weight:600,align:'left'});

@@ -29,14 +29,15 @@ class Clay{
 const rot=o=>o.rz||o.rx||o.ry?mul(RY(o.ry||0),mul(RZ(o.rz||0),RX(o.rx||0))):ID;
 
 /* ---------- the picture atlas ---------- */
-const SIZE=3072,A=new Uint8Array(SIZE*SIZE*4),N=new Uint8Array(SIZE*SIZE*4);
+const SIZE=3072,TALL=3392,A=new Uint8Array(SIZE*TALL*4),N=new Uint8Array(SIZE*TALL*4);
 /* where the next picture goes: the highest free place on the sheet it fits in. sky: how far down each 4-pixel column is taken */
 const sky=new Uint16Array(SIZE>>2);
 function place(w,h){
  const n=Math.ceil((w+3)/4);let b=1e9,at=0;for(let x=0;x+n<=sky.length;x++){let m=0;for(let i=0;i<n&&m<b;i++)if(sky[x+i]>m)m=sky[x+i];if(m<b){b=m;at=x}}
- if(b+h+3>SIZE)throw Error('atlas full');sky.fill(b+h+3,at,at+n);return[at*4+2,b+2];
+ if(b+h+3>TALL)throw Error('atlas full');sky.fill(b+h+3,at,at+n);return[at*4+2,b+2];
 }
-function bake(clay,yaw,scale=1){
+/* into: a place on the sheet it already has, to draw it there again. What is marked ghost only keeps room: it is not drawn */
+function bake(clay,yaw,scale=1,into=null){
  const Y=mul(RY(yaw),[scale,0,0,0,scale,0,0,0,scale]),ry=RY(yaw);
  const P=clay.p.map(p=>{const c=app(Y,p.c),m=mul(ry,p.m),r=p.r.map(v=>v*scale);
   const R=p.box?Math.hypot(...r):Math.max(...r);return{...p,c,m,r,R,sx:c[0],sy:c[1]*CP-c[2]*SP}});
@@ -44,8 +45,10 @@ function bake(clay,yaw,scale=1){
  for(const p of P){const q=i=>p.box?Math.abs(p.m[i])*p.r[0]+Math.abs(p.m[i+1])*p.r[1]+Math.abs(p.m[i+2])*p.r[2]:p.R,X=q(0),Y=p.box?q(3)*CP+q(6)*SP:p.R;p.X=p.box?X:Math.hypot(p.m[0]*p.r[0],p.m[1]*p.r[1],p.m[2]*p.r[2])+.01;p.Y=p.box?Y:Math.hypot(...[0,1,2].map(i=>(p.m[3+i]*CP-p.m[6+i]*SP)*p.r[i]))+.01;x0=Math.min(x0,p.sx-X);x1=Math.max(x1,p.sx+X);y0=Math.min(y0,p.sy-Y);y1=Math.max(y1,p.sy+Y)}
  x0-=1;y0-=1;x1+=1;y1+=1;
  const w=Math.ceil((x1-x0)*TPU),h=Math.ceil((y1-y0)*TPU);
- const depth=new Float32Array(w*h).fill(1e9),[X0,Y0]=place(w,h);
+ const depth=new Float32Array(w*h).fill(1e9),[X0,Y0]=into||place(w,h);
+ if(into)for(let y=0;y<h;y++){const j=((Y0+y)*SIZE+X0)*4;A.fill(0,j,j+w*4);N.fill(0,j,j+w*4)}
  for(const p of P){
+  if(p.ghost)continue;
   const m=p.m,r=p.r,loc=v=>[(m[0]*v[0]+m[3]*v[1]+m[6]*v[2])/r[0],(m[1]*v[0]+m[4]*v[1]+m[7]*v[2])/r[1],(m[2]*v[0]+m[5]*v[1]+m[8]*v[2])/r[2]];
   const o=[0,0,0],d=loc([0,-SP,-CP]),dd=d[0]*d[0]+d[1]*d[1]+d[2]*d[2];
   const tx0=Math.max(0,Math.floor((p.sx-p.X-x0)*TPU)),tx1=Math.min(w-1,Math.ceil((p.sx+p.X-x0)*TPU)),ty0=Math.max(0,Math.floor((y1-p.sy-p.Y)*TPU)),ty1=Math.min(h-1,Math.ceil((y1-p.sy+p.Y)*TPU));
@@ -99,6 +102,16 @@ const M={};
 /* a carton with black stripes on the side that faces forward */
 const carton=(s,x,y,hx,hy,hz,c)=>{s.box(x,y,0,hx,hy,hz,c).box(x,y+hy+.1,0,hx,.25,hz*.13,hex('#e4c796'));for(let i=0;i<4;i++)s.box(x+hx+.1,y+hy*.58,-hz*.72+i*hz*.36,.25,hy*.30,hz*.09,K.black,{rx:.55});
  for(let i=0;i<3;i++)s.box(x+hx+.1,y-hy*(.05+i*.24),hz*.12,.25,hy*.05,hz*.62,hex('#6b4a28'));return s};
+/* The stickers you have earned, on the front of your box and the newest three on its edges. Those you do not have yet still take up their
+   room in the picture, so it stays the same size when you get one. */
+const STICKER={gandan:'#ffcf5a',square:'#58a8ff',granny:'#ff9fb0',third:'#79f0dc',home:'#ff4a55',eve:'#7fe08a',clean:'#f4f6ff',upright:'#ff8a3c',three:'#b98cff',ten:'#ffe36a',night:'#5566d8',fragile:'#ff6bd0'};
+const stuck=()=>{try{return JSON.parse(localStorage.getItem('walk-stickers'))||{}}catch{return{}}};
+const stickers=(s,x,y,hx,hy,hz)=>{
+ const got=stuck(),put=(on,...a)=>{s.box(...a);if(!on)s.p[s.p.length-1].ghost=1};
+ Object.entries(STICKER).forEach(([k,c],i)=>{const on=!!got[k],z=(-.69+(i%4)*.46+(hash(i,3)-.5)*.10)*hz,v=y+(.70-(i>>2)*.66+(hash(i,5)-.5)*.10)*hy,o={rx:(hash(i,7)-.5)*.8};put(on,x+hx+.35,v,z,.2,hy*.21,hz*.185,hex('#ffffff'),{...o,em:.12});put(on,x+hx+.6,v,z,.2,hy*.155,hz*.135,hex(c),{...o,em:.32})});
+ const l=Object.keys(got).filter(k=>STICKER[k]).sort((a,b)=>got[b]-got[a]);for(const e of[-1,1])for(let i=0;i<3;i++){const c=STICKER[l[i]],v=y+(.62-i*.6)*hy;put(!!c,x,v,e*(hz+.3),hx*.72,hy*.19,.2,hex('#ffffff'),{em:.12});put(!!c,x,v,e*(hz+.55),hx*.5,hy*.135,.2,hex(c||'#ffffff'),{em:.32})}
+ return s};
+
 const puffer=(s,c,c2)=>{for(let i=0;i<4;i++)s.e(s.cx-.4,s.cy-6+i*4.2,0,5.9,2.6,7.3,i%2?c:c2);return s};
 /* Jackets. Whoever you play carries the case; the friends wear what is left. head: what is on it */
 const WEAR={
@@ -116,10 +129,10 @@ const ROUND=[TAU/4,.62,0,-.62,-TAU/4];
 const you=(w,held)=>({yaws:ROUND,n:held?8:6,scale:1.12,make(t){
  const s=puffer(body({leg:w.leg,boot:w.boot,body:w.j,skin:w.skin,stride:.5},t),w.j,w.j2);w.head(s);s.e(s.cx-6.6,s.cy+1,0,3.5,7,5.2,w.pack);
  for(const k of[-1,1])arm(s,k,held?[s.cx+11,s.cy-4,k*11]:[s.cx+3+sin(t*TAU)*k*7,s.cy-8,k*10],w.j,w.skin,2.3);
- return held?carton(s,s.cx+12,s.cy-3.4,3.7,10.6,11.6,hex('#cfa066')).e(s.cx+15.8,s.cy+8.4,8,1.6,1.6,1.6,K.lamp,{em:1}):s}});
+ return held?stickers(carton(s,s.cx+12,s.cy-3.4,3.7,10.6,11.6,hex('#cfa066')),s.cx+12,s.cy-3.4,3.7,10.6,11.6).e(s.cx+15.8,s.cy+8.4,8,1.6,1.6,1.6,K.lamp,{em:1}):s}});
 /* a small dog, with the same box tied to its back */
 const pup=held=>({yaws:ROUND,n:held?8:6,scale:1.62,make(t){const s=dog(t,5.4,8,4,hex('#d8a86c'),hex('#7d5c3c'),K.lamp);s.e(5.6,12.6,0,1.6,3.2,3.6,K.red);
- return held?carton(s,-1.6,20.6,4.6,6.6,7.6,hex('#cfa066')).box(-1.6,13.6,0,.8,5.4,4.7,K.red).box(-1.6,20.6,0,.8,6.9,7.9,K.red).e(3.4,26.4,5,1.1,1.1,1.1,K.lamp,{em:1}):s}});
+ return held?stickers(carton(s,-1.6,20.6,4.6,6.6,7.6,hex('#cfa066')),-1.6,20.6,4.6,6.6,7.6).box(-1.6,13.6,0,.8,5.4,4.7,K.red).box(-1.6,20.6,0,.8,6.9,7.9,K.red).e(3.4,26.4,5,1.1,1.1,1.1,K.lamp,{em:1}):s}});
 /* with the box, and after it was knocked out of your hands */
 M.man=you(WEAR.hood,1);M.manfree=you(WEAR.hood,0);for(const k of['hat','coat','four']){M['man_'+k]=you(WEAR[k],1);M['manfree_'+k]=you(WEAR[k],0)}M.man_dog=pup(1);M.manfree_dog=pup(0);
 /* Monitor and Keyboard, who walk behind you */
@@ -206,6 +219,14 @@ M.count={yaws:[.5,-.5],n:8,scale:1.95,make(t){const c=hex('#c29a68'),c2=hex('#a9
  s.e(s.cx+4.6,s.cy+6,0,1.6,3.4,2.4,hex('#a32a3a')).e(s.hx,s.hy+3.8,0,8,1.1,8,hex('#3d3742')).e(s.hx-.2,s.hy+6.4,0,5,3.6,5,hex('#4a4350')).e(s.hx-.1,s.hy+4.8,0,5.2,.9,5.2,hex('#a32a3a'));
  return eyes(s,K.lamp,3.9,.2,1.7,.75)}};
 
+/* the photographer from the square: an old camera on three wooden legs that walks by itself, with somebody under the cloth */
+M.snap={yaws:[.5,-.5],n:6,scale:1.62,make(t){const s=new Clay(),a=t*TAU,b=Math.abs(cos(a))*1.2,w=hex('#a8743c'),w2=hex('#7a5028'),c=hex('#4a2f52'),c2=hex('#5e3d68'),y=40+b;
+ for(let i=0;i<3;i++){const q=[.2,2.5,-2.1][i],l=sin(a+i*2.1),x=cos(q)*11+l*3.4,z=sin(q)*9,u=Math.max(0,cos(a+i*2.1))*2.6;s.cap([cos(q)*2.4+3,y-7,sin(q)*2.2],[x+3,1.2+u,z],1.25,.9,w).e(x+3,1.2+u,z,1.6,1.2,1.6,K.black).e((cos(q)*2.4+x)/2+3,(y-7)/2,(sin(q)*2.2+z)/2,1.9,1.3,1.9,hex('#d9b04a'),{em:.2})}
+ for(const k of[-1,1]){const q=sin(a)*k*.45;s.cap([-8,17+b,k*3.4],[-8+sin(q)*13,2.2+Math.max(0,cos(a)*k)*2.4,k*3.6],2.6,2,hex('#2f3040')).e(-6+sin(q)*13,1.6,k*3.6,3.8,1.7,2.3,K.black)}
+ for(let i=0;i<9;i++){const f=i/8;s.e(-9+f*4+sin(a+f*4)*.5,15+f*29+b,0,8.4-Math.abs(f-.45)*4.4,3.1,8.2-Math.abs(f-.5)*3.4,i%2?c:c2)}
+ s.cap([-8,42+b,0],[4,y+7,0],7.6,7,c).e(-2,y+8,0,8,4.4,7.6,c2);
+ s.box(7,y+1,0,5.6,6.6,6.4,w2).box(12.2,y+1,0,.6,7,6.8,hex('#d9b04a'),{em:.12}).cap([13,y+1,0],[19,y+1,0],3.9,3.5,hex('#30303c')).e(19.6,y+1,0,1.4,3.5,3.5,hex('#d9b04a'),{em:.2}).e(20.6,y+1,0,1.1,2.6,2.6,hex('#dff2ff'),{em:1});
+ arm(Object.assign(s,{cx:-6,cy:32+b,hx:0,hy:0}),1,[9,y+10+sin(a)*1.2,12],c2,hex('#e6cdb8'),2);s.cap([9,y+10+sin(a)*1.2,12],[9,y+17,12],.9,.9,K.iron).box(9,y+20,12,1.2,2.6,5.4,hex('#c5cede')).e(9.6,y+20.4,12,1.4,1.8,4.2,hex('#fff6d8'),{em:.9});return s}};
 /* ---------- things on the ground ---------- */
 const still=(make,scale=1,yaws=[0])=>({yaws,n:1,scale,make});
 const SNOW=hex('#eef3fc'),SNOW2=hex('#c9d4ea');
@@ -213,7 +234,7 @@ M.urn=still(()=>{const s=new Clay();for(let i=0;i<22;i++){const q=hash(i,3)*TAU,
 /* a friend who got knocked over: the same figure, flat on its back in the snow */
 const lay=s=>{const R=RZ(TAU/4*.96);for(const p of s.p){p.c=app(R,p.c);p.c[0]+=22;p.c[1]+=6.5;p.m=mul(R,p.m)}return s.e(0,.6,0,30,1.6,13,SNOW2)};
 for(const k of['pal1','pal2','pal1_hood','pal2_hood'])M[k+'down']=still(()=>lay(M[k].make(0)),1.08,[.32]);
-M.pcbox=still(()=>carton(new Clay(),0,10.8,3.9,10.6,11.6,hex('#cfa066')),1.12,[.75]);
+M.pcbox=still(()=>stickers(carton(new Clay(),0,10.8,3.9,10.6,11.6,hex('#cfa066')),0,10.8,3.9,10.6,11.6),1.12,[.75]);
 M.chest=still(()=>{const s=new Clay().box(0,6.5,0,11,6.5,8,hex('#cfa066')).box(0,12.4,0,9.6,.6,6.6,K.lamp,{em:1});for(const k of[-1,1])s.box(0,15,k*10,11,.5,3.4,hex('#e0b880'),{rx:-k*.7}).box(k*13.4,15,0,3.4,.5,8,hex('#e0b880'),{rz:k*.7});return s.box(0,6.5,8.1,1.6,6.4,.2,hex('#ecd5a8')).box(-6,8,8.1,2.6,1.4,.2,K.black)},1.25,[.35]);
 M.soup=still(()=>{const s=new Clay().e(0,2.4,0,11.5,2,9.5,hex('#dfe6f2'));for(const[x,z,r]of[[-4,1,.3],[4.4,-1.6,-.4]]){s.e(x,6,z,6.8,2.7,4.3,hex('#dd9a3c'),{ry:r,em:.14});for(let i=0;i<6;i++){const q=-1.2+i*.48;s.e(x+sin(q)*6.6,5.4,z+cos(q)*4.2,1.3,1.3,1.1,hex('#f0bd62'),{em:.18})}}return s},1.05);
 M.magnet=still(()=>{const s=new Clay().box(0,12,0,5.6,10.5,1.2,hex('#39415c')).box(0,12.4,1.3,4.7,8.8,.3,hex('#79c8ff'),{em:.9});for(let i=0;i<4;i++)s.box(-3+i*2,9+i*1,1.8,.7,1.6+i*1.1,.3,K.bone,{em:1});return s},1.1);
@@ -276,7 +297,9 @@ M.k_ghoul=find(s=>{for(let i=0;i<64;i++){const f=i/63,q=f*TAU*3.2,r=11-f*5.6;s.e
 M.k_knight=find(s=>{s.box(0,8.6,0,13,8,4,hex('#30364c')).box(0,17.2,0,13,.7,4.2,hex('#7683a8')).box(0,9.6,4.2,10.6,5,.3,K.black);const o={em:1},c=hex('#ff4a3c');s.box(4.6,13.4,4.7,2.4,.6,.3,c,o).box(4.6,5.8,4.7,2.4,.6,.3,c,o);for(const k of[-1,1])s.box(4.6+k*2.6,9.6,4.7,.6,3.2,.3,c,o);return s.box(-4.4,5.8,4.7,3,.45,.3,hex('#8e2b26'),{em:.7}).box(-8.8,2.6,4.6,1.2,.7,.3,hex('#58e08c'),o)});
 M.k_vampire=find(s=>{for(let i=0;i<11;i++)s.e(0,1.4+i*1.35,0,1.4+Math.min(i,3)*.5+(i%2?0:.9),.9,1.4+Math.min(i,3)*.5+(i%2?0:.9),i%2?hex('#77819a'):hex('#cfd8e6'));return s.e(0,18.6,0,7.4,3.2,6.4,hex('#dfe6f0')).box(0,21.4,0,4.6,.7,.9,K.black).box(0,21.4,0,.9,.7,4,K.black)});
 M.k_hound=find(s=>{s.box(0,11.6,0,8,11.2,.7,hex('#f1e7c8'),{rz:-.16});for(let i=0;i<4;i++)s.box(.9-i*.55+(i%2)*.8,16-i*3.6,.9,5-(i%3),.6,.25,hex('#7a6a4c'),{rz:-.16});return s.e(-1.8,3.4,.9,1.8,1.8,.4,K.black).box(2.2,20.4,.9,6.4,1.4,.3,hex('#2f6fc0'),{rz:-.16})});
+M.k_snap=find(s=>{const r={rz:-.1};s.box(0,11,0,10.4,11,.7,hex('#f3ead2'),{em:.12,...r}).box(.4,12.8,.9,8.6,7.6,.3,hex('#6f86a8'),{em:.2,...r}).box(.1,8,1.2,8.6,2.6,.3,hex('#dfe6f0'),{em:.15,...r});for(let i=0;i<4;i++){const c=['#337a60','#4568ae','#c9932f','#aebbdc'].map(hex)[i];s.e(-5.6+i*3.8,11-i*.36,1.8,1.4,2.8,.6,c,{em:i>2?.75:.15}).e(-5.6+i*3.8,14.4-i*.36,1.8,1.2,1.3,.6,i>2?K.pale:K.skin,{em:i>2?.75:.1})}return s.box(6.4,17,1.4,1.5,2,.3,hex('#4a4f66'),r)});
 M.k_widow=find(s=>{s.box(0,6,0,12.5,6,6.6,hex('#b2543f'));for(let i=0;i<3;i++)s.e(-7.4+i*7.4,6,6.5,2.3,2.6,.7,hex('#ffb13d'),{em:.95});for(let i=0;i<7;i++)s.e(-9+i*3,12.2+(i%2),-1+(i%3),2.4,1.1,2.4,i%3?hex('#3b3230'):hex('#ff8a3c'),i%3?{}:{em:.8});return s.e(-9,17,0,1,1.8,1,hex('#b9ada0')).e(4,18.4,0,1,2,1,hex('#b9ada0'))});
+M.k_meter=find(s=>{s.box(0,2.2,0,12.4,2.2,6.4,hex('#2c3042')).box(0,10,0,11.4,5.8,4.4,hex('#ffe08a'),{em:.8}).box(0,16.4,0,9.6,.9,3.6,hex('#c99a2e'));for(let i=0;i<4;i++)s.box(-6.6+i*4.4,10,4.6,1.5,3.4,.3,hex('#2a2f45'));return s.cap([-8,2,5],[-14,1,8],.9,.8,K.iron).cap([-14,1,8],[-17,3,9],.8,.7,K.iron).e(-17.6,3.6,9.2,1.3,1.3,1.3,hex('#d9b04a'))});
 M.k_count=find(s=>{const c=hex('#7a4a33'),d=hex('#96603f');s.box(0,3,0,5.6,3,3.4,hex('#5c4638')).e(0,10,0,6.2,6,3.2,c);for(let i=0;i<4;i++){const x=-4.4+i*2.95,h=20.6-Math.abs(i-1.4)*1.5;s.cap([x,12,0],[x*1.3,h,.4],1.7,1.4,i%2?c:d)}return s.cap([5,8,.6],[10.6,13.4,1.4],1.8,1.5,d).e(0,9.4,3,2.2,2.2,.5,d)});
 
 /* ---------- what you can hold: a_ for the choice screen, then what flies ---------- */
@@ -316,6 +339,13 @@ M.sit_four=sat(hex('#4b5578'),hex('#3b4463'),s=>s.e(1.4,46.4,0,6,6.6,6,hex('#6a7
 M.sit_dog=still(()=>{const s=new Clay(),c=hex('#d8a86c'),d=hex('#7d5c3c');s.e(1,24,0,6,9,6.4,c).e(2,32.4,0,4.4,2,4.8,K.red).e(2.6,38,0,5,5,5.2,c);for(const k of[-1,1])s.e(2.4,43.4,k*3.4,1.5,3.4,1.5,d).e(3,18,k*4,5,2.4,2.4,c);return chair(s.cap([-5,19,2],[-9,28,5],1.5,1.1,d))},1.15,[-TAU/4]);
 M.chair=still(()=>chair(new Clay()),1.15,[-TAU/4]);
 
+/* the ovoo on Tasgan Hill: stones people brought one at a time, a branch, and blue scarves */
+M.ovoo=still(()=>{const s=new Clay(),st=['#9aa3b8','#7f889e','#b7bfd0','#6d758a'].map(hex),bl=hex('#3f8fe8'),bl2=hex('#7fbcff');
+ for(let i=0;i<150;i++){const f=Math.pow(i/150,.8),r=(1-f)*33+1.5,q=hash(i,2,5)*TAU,d=r*Math.sqrt(hash(i,4,5)),k=4.8-f*2+hash(i,6,5)*1.8;s.e(cos(q)*d,2+f*30+hash(i,7,5)*2,sin(q)*d*.86,k,k*.72,k*.86,i%9===0?SNOW:st[i%4],{ry:q,rz:(hash(i,8,5)-.5)*.6})}
+ s.cap([0,28,0],[1,74,0],1.9,1.2,K.wood);for(const[a,b,l,r]of[[46,1,16,.7],[54,-1,15,.9],[62,1,11,.8],[38,-1,18,.5]])s.cap([.6,a,0],[b*l,a+l*r,b*2],1.1,.6,K.wood);
+ for(let k=0;k<9;k++){const y=34+k*4.6,q=k*2.2;s.e(.5,y,0,2.7,1.5,2.7,k%2?bl:bl2,{em:.3});for(let i=0;i<8;i++)s.e(1+cos(q)*(2+i*2.1),y-i*1.5+sin(i*.9+k)*1.3,sin(q)*(2+i*1.7),2,1.15,.9,i%3?bl:bl2,{em:.3})}
+ for(const[a,b,l,r]of[[46,1,16,.7],[54,-1,15,.9],[38,-1,18,.5]])for(let i=0;i<7;i++)s.e(b*l*.9-b*i*.3,a+l*r-2-i*2.2,b*2+sin(i)*.8,1.3,1.5,.8,i%2?bl:bl2,{em:.35});
+ return s.e(0,.8,6,38,1.8,14,SNOW)},1.3);
 UB.pieces(M,{Clay,still,hex});
 
 /* The decoy and its evolved form, and what else lies in the snow piles */
@@ -403,5 +433,10 @@ M.x_bless=good(s=>{s.box(0,2,0,8.4,1.4,6,hex('#8f5140')).cap([0,4,0],[0,28,0],1.
 /* Bake everything. Returns name -> {n, yaws, frames:[yaw][frame]} */
 const out={};
 for(const k in M){const m=M[k];out[k]={n:m.n,yaws:m.yaws,scale:m.scale,frames:m.yaws.map(y=>Array.from({length:m.n},(_,i)=>bake(m.make(i/m.n),y,m.scale)))}}
-return{SIZE,A,N,TPU,sheet:out,hash,used:()=>Math.max(...sky)};
+out.meter=out.knight;                            // the big taxi is the empty taxi, seen larger
+/* a new sticker: every picture with your box in it is made again, where it already is. Returns the places that changed, for render.js */
+function restick(){
+ const list=[];for(const k in M)if(/^man(_|$)|^pcbox$/.test(k)){const m=M[k];m.yaws.forEach((y,a)=>{for(let i=0;i<m.n;i++){const f=out[k].frames[a][i];bake(m.make(i/m.n),y,m.scale,[f.x,f.y]);list.push([f.x,f.y,Math.round(f.w*TPU),Math.round(f.h*TPU)])}})}
+ return list}
+return{SIZE,TALL,A,N,TPU,sheet:out,hash,STICKER,stuck,restick,used:()=>Math.max(...sky)};
 })();
