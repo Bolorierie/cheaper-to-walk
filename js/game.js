@@ -522,7 +522,7 @@ let aim=null,aimT=0,aimA=0;
 const atGoal=p=>{const o=goal();return o.k==='arch'?Math.abs(p.x-ARCH.x)<70&&Math.abs(p.y-ARCH.y)<90:Math.hypot(p.x-o.x,(p.y-o.y)*1.15)<GOAL},GOAL=82,home=()=>S.stop===lastStop()&&atGoal(S.p);
 function wayhome(dt){
  jobs(dt);if((aimT-=dt)>0)return;aimT=.15;const p=S.p,along=S.job&&task().follows?1:0,h=S.eve&&!S.stop?UB.guide(p,S):UB.track(p,S.stop+along,1);S.km=h.km;S.near=Math.min(S.near,h.km);aim=S.job?task().aim(S.job,p,UB.stops[S.stop]):h;
- const said=course().lines||WALK;while(S.line<said.length&&S.near<=said[S.line].km){const s=said[S.line++].say;if(s)say(s,3.4)}
+ const said=course().lines||WALK;while(S.line<said.length&&S.near<=said[S.line].km){const s=said[S.line++].say;if(s&&!(S.offT>0))say(s,3.4)}          // what you rode past is not said
  if(S.t>=S.due&&!S.lamp){S.lamp=1;say(course().open,4);if(S.stage!=='home')play('level')}
  if(S.stop<lastStop()){if(atGoal(p)&&(S.stage==='home'||!S.job)&&S.t>(S.nag||0)){S.nag=S.t+12;say(along?'The car is still beside you.\nDon\'t get in.':'Something is still missing.\nFollow the arrow back.',4)}return}
  if(S.t<S.due&&h.home&&!S.early){S.early=S.t;S.due=S.stage!=='home'?S.t+WAVE.hold:S.eve?S.t+JOB.arch:Math.min(SHIFT,S.t+JOB.arch);say(S.eve?'The arch. One minute to midnight.\nHold on.':course().wait,4)}
