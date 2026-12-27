@@ -14,8 +14,12 @@ const MIX={rain:[.10,0,0],thunder:[.30,.10,900],swing:[.20,.12,90],hit:[.16,.18,
  yard:[.17,.02,3800],cab:[.11,.10,4500],smog:[.10,.10,400],drop:[.13,.14,220],sheet:[.09,.16,260],lash:[.20,.12,90],bones:[.34,.12,90],pop:[.20,.10,300],burst:[.28,.12,140],laser:[.11,.08,200],ting:[.20,.10,110],yelp:[.40,.06,260],
  click:[.55,.08,40],hover:[.20,.04,45],bats:[.40,.12,600],groan:[.52,.07,600],hound:[.70,.03,0],widow:[.72,.03,0],count:[.72,.03,0],boss:[.75,.05,0],over:[.70,0,0],dawn:[.62,0,0],
  open:[.44,.04,0],page:[.75,.08,60],shut:[.28,.04,0],coins:[.65,.04,400],chop:[.20,.12,1100],moo:[.42,.10,3500],vest:[.45,.06,200],tag:[.40,.03,200],
- cpu:[.80,.04,0],cool:[.60,.04,0],psu:[.50,.04,0],paste:[.55,.06,0],tower:[.34,.04,0],ssd:[.60,.04,0],wifi:[.34,.02,0],ram:[.75,.04,0]};      // the parts: named like their entries in RIG
-const SAME={cab:'taxi',smog:'salt',drop:'glass',sheet:'page'};      // quieter uses of a recording that is already here
+ cpu:[.80,.04,0],cool:[.60,.04,0],psu:[.50,.04,0],paste:[.55,.06,0],tower:[.34,.04,0],ssd:[.60,.04,0],wifi:[.34,.02,0],ram:[.75,.04,0],macro:[.6,.04,0],pass:[.5,.04,0],screen:[.5,.04,0],charm:[.35,.04,0],fibre:[.5,.04,0],hub:[.34,.02,0]};      // the parts: named like their entries in RIG
+const SAME={cab:'taxi',smog:'salt',drop:'glass',sheet:'page',macro:'cpu',pass:'coins',screen:'cool',charm:'gandan',fibre:'ssd',hub:'wifi'};      // quieter uses of a recording that is already here
+/* The speaker of a phone plays almost nothing below 400 Hz. There these get their middle lifted, by so many dB, so that you still hear them;
+   with earphones on a phone they are only a little crisper. A snowball is nothing but a thud, so on a phone a step in the snow lands with it. */
+const LIFT={block:18,over:12,chop:12,laser:12,urn:10,flare:8},WITH={salt:['step',.15]};
+const small=()=>matchMedia('(hover: none) and (pointer: coarse)').matches;
 const TURN={bell:0};                            // these play their clips one after another, so the car alarm never sounds the same twice in a row
 const VOL=2.8;                                  // everything together
 let ac=null,out=null,muted=false,street=null,fx=null,rainGain=null,rainLevel=.8;const buf={},last={};let voices=0;
@@ -54,8 +58,13 @@ function play(k,side=0){
  const m=MIX[k],b=(buf[SAME[k]||k]||[]).filter(Boolean);if(!ac||muted||!m||!b.length||ac.state!=='running'||voices>28)return;
  const n=performance.now(),since=n-(last[k]||-1e9);if(since<m[2])return;last[k]=n;
  let rate=1+(Math.random()*2-1)*m[1];if(k==='soul'){rung=since<SOON?(rung+1)%LADDER.length:0;rate=2**(LADDER[rung]/12)}
- const s=ac.createBufferSource(),g=ac.createGain(),p=ac.createStereoPanner();s.buffer=b[k in TURN?TURN[k]++%b.length:Math.floor(Math.random()*b.length)];s.playbackRate.value=rate;
- g.gain.value=m[0]*(.85+Math.random()*.3);p.pan.value=Math.max(-.8,Math.min(.8,side*.8));s.connect(g).connect(p).connect(fx);voices++;s.onended=()=>voices--;s.start();
+ const tiny=small(),also=tiny&&WITH[k],c=also&&(buf[also[0]]||[]).filter(Boolean);
+ one(b[k in TURN?TURN[k]++%b.length:Math.floor(Math.random()*b.length)],m[0],rate,side,tiny&&LIFT[k]);if(c&&c.length)one(c[Math.floor(Math.random()*c.length)],also[1],rate,side);
+}
+function one(b,v,rate,side,lift){
+ const s=ac.createBufferSource(),g=ac.createGain(),p=ac.createStereoPanner();s.buffer=b;s.playbackRate.value=rate;let from=s;
+ if(lift){from=ac.createBiquadFilter();from.type='highshelf';from.frequency.value=500;from.gain.value=lift;s.connect(from)}
+ g.gain.value=v*(.85+Math.random()*.3);p.pan.value=Math.max(-.8,Math.min(.8,side*.8));from.connect(g).connect(p).connect(fx);voices++;s.onended=()=>voices--;s.start();
 }
 /* k: street, fx or song, v: 0 to 1 */
 const level=(k,v)=>{loud[k]=v;if(k==='song'){sing();return}const n=k==='fx'?fx:street;if(n)n.gain.setTargetAtTime(v*v,ac.currentTime,.03)};
