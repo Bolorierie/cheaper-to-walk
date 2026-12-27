@@ -522,7 +522,7 @@ let aim=null,aimT=0,aimA=0;
 const atGoal=p=>{const o=goal();return o.k==='arch'?Math.abs(p.x-ARCH.x)<70&&Math.abs(p.y-ARCH.y)<90:Math.hypot(p.x-o.x,(p.y-o.y)*1.15)<GOAL},GOAL=82,home=()=>S.stop===lastStop()&&atGoal(S.p);
 function wayhome(dt){
  jobs(dt);if((aimT-=dt)>0)return;aimT=.15;const p=S.p,along=S.job&&task().follows?1:0,h=S.eve&&!S.stop?UB.guide(p,S):UB.track(p,S.stop+along,1);S.km=h.km;S.near=Math.min(S.near,h.km);aim=S.job?task().aim(S.job,p,UB.stops[S.stop]):h;
- const said=course().lines||WALK;while(S.line<said.length&&S.near<=said[S.line].km){const s=said[S.line++].say;if(s&&!(S.offT>0))say(s,3.4)}          // what you rode past is not said
+ const said=course().lines||WALK;while(S.line<said.length&&S.near<=said[S.line].km){const s=said[S.line++].say;if(s&&!S.rodeBy)say(s,3.4)}S.rodeBy=0;          // what you rode past is not said
  if(S.t>=S.due&&!S.lamp){S.lamp=1;say(course().open,4);if(S.stage!=='home')play('level')}
  if(S.stop<lastStop()){if(atGoal(p)&&(S.stage==='home'||!S.job)&&S.t>(S.nag||0)){S.nag=S.t+12;say(along?'The car is still beside you.\nDon\'t get in.':'Something is still missing.\nFollow the arrow back.',4)}return}
  if(S.t<S.due&&h.home&&!S.early){S.early=S.t;S.due=S.stage!=='home'?S.t+WAVE.hold:S.eve?S.t+JOB.arch:Math.min(SHIFT,S.t+JOB.arch);say(S.eve?'The arch. One minute to midnight.\nHold on.':course().wait,4)}
@@ -1295,7 +1295,7 @@ function rounds(dt){
 function braking(dt){const b=S.bus;if(!(b.warn>0)||b.st==='go'||(b.warn-=dt)>0)return;if(b.v<150){b.warn=1;return}b.warn=b.st==='boss'?rnd(11,8):0;b.brake=.75;say('He is braking!',1.1);play('taxi')}
 function alight(){
  const b=S.bus,p=S.p,[x,y]=b.to,got=[...b.bag,...S.items],g=S.gems.reduce((n,o)=>n+o.v,0);clearAway();S.bus=null;S.items=b.left;p.x=x;p.y=y;p.vx=p.vy=p.kx=0;p.wait=p.guard=p.shove=p.hitT=0;p.inv=Math.max(p.inv,2);line(x,y);if(g)note(g);
- got.forEach((i,n)=>{const a=n*2.4+.6;i.x=x+Math.cos(a)*46;i.y=y+Math.sin(a)*38;delete i.bag;S.items.push(i)});S.offT=.8;S.spawnT=2.2;S.urnT=3;aim=null;aimT=0;fade=0;regrid();play('step');
+ got.forEach((i,n)=>{const a=n*2.4+.6;i.x=x+Math.cos(a)*46;i.y=y+Math.sin(a)*38;delete i.bag;S.items.push(i)});S.offT=.8;S.rodeBy=1;S.spawnT=2.2;S.urnT=3;aim=null;aimT=0;fade=0;regrid();play('step');
  say(b.won?'You get off.\nThe driver never looked round.':'You get off.\nThe doors close behind you.',3)}
 
 /* Ice. You, the dogs and the drunk guys keep sliding the way you were going; off the ice, feet hold at once. */
