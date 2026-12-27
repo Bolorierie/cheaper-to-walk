@@ -188,9 +188,9 @@ void main(){
  vec4 q2=rnd(id+vec2(31.+vLook.z*50.,117.));float s2=uT*(1.3+q2.y)+q2.z*9.;vec4 z2=rnd(id+vec2(floor(s2)*11.,floor(s2)*3.));
  if(z2.x<.018*uRain&&fract(s2)<.3)col+=vec3(.75,.82,.95)*glyph(fract(s2)<.12?46:111,f,px).r*(.25+C*.6);
  col=mix(col,vec3(1.15,1.1,1.05),vLook.x*.78);col=mix(col,vTint.rgb*(.4+lum),vTint.a);
- /* a thin edge, so that people and pickups stand out from the street without their colour too: dark by day, a rim of moonlight at night. Below 0: by day only */
- if(uMode==0&&vLook.w!=0.){float r=${f1(LOOK.edge)}/sc,m=min(min(pic(l+vec2(r,0.)).a,pic(l-vec2(r,0.)).a),min(pic(l+vec2(0.,r)).a,pic(l-vec2(0.,r)).a));
-  m=max(m,min(1.,vFall.z*4.));if(m<.5){col=mix(col,vec3(.020,.026,.050),abs(vLook.w)*uDay*.85);col=mix(col,vec3(.74,.84,1.05)*(.75+.5*nn.y),max(0.,vLook.w)*(1.-uDay)*.72);}}
+ /* a thin edge, so that people and pickups stand out from the street without their colour too: dark by day, at night a soft rim in its own colour, brighter where the light falls. Below 0: by day only */
+ if(uMode==0&&vLook.w!=0.){float r=mix(1.4,${f1(LOOK.edge)},uDay)/sc,m=min(min(pic(l+vec2(r,0.)).a,pic(l-vec2(r,0.)).a),min(pic(l+vec2(0.,r)).a,pic(l-vec2(0.,r)).a));
+  m=max(m,min(1.,vFall.z*4.));if(m<.5){col=mix(col,vec3(.020,.026,.050),abs(vLook.w)*uDay*.85);float lit=smoothstep(-.45,.75,dot(n.xy,vec2(-.75,.66))),k=max(0.,vLook.w)*(1.-uDay);col=mix(col,(alb*vec3(.55,.60,.70)+vec3(.32,.38,.51))*(.75+.5*nn.y),k*mix(.40,.74,lit));}}
  if(uMode==2){float dirt=dirtAt(vWorld),wet=wetAt(vWorld,dirt);al*=wet*.52;if(al<.02)discard;col*=vec3(.75,.85,1.05);}
  col=fin(col,gl_FragCoord.xy);o=vec4(col*al,al);
 }`;
