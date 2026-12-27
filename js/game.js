@@ -1134,11 +1134,13 @@ function busStops(){
   const side=Math.abs(c)>.75?1:s,x=b.x-n*s*o,y=b.y+c*s*o;return{i,x,y,a,c,n,dx:x-n*side*40+c*20,dy:y+c*side*36+n*20,to}}).filter(Boolean)}
 /* you cannot walk through it */
 function bodywork(o,b){const x=o.x-b.x,y=o.y-b.y,u=x*b.c+y*b.n,v=-x*b.n+y*b.c,a=78-Math.abs(u),e=24-Math.abs(v);if(a<=0||e<=0)return;if(e<a){const q=(v<0?-1:1)*e;o.x-=b.n*q;o.y+=b.c*q}else{const q=(u<0?-1:1)*a;o.x+=b.c*q;o.y+=b.n*q}}
+/* the trolleybus takes you to the next stop, so never past one that is not finished. -1: not yet, 1: get on, 0: no longer */
+const letOn=b=>S.stop<b.i?-1:S.stop>b.i||S.job||S.early?0:1;
 let paying=0,stoodX=0,stoodY=0;
 function stand(p,dt){
  const still=Math.hypot(p.x-stoodX,p.y-stoodY)<40*dt;stoodX=p.x;stoodY=p.y;let at=null;for(const b of busStops()){if(S.rode[b.i]||off(b,p.x,p.y)>700)continue;bodywork(p,b);if(S.duo)bodywork(S.pals[0],b);if(Math.hypot(p.x-b.dx,p.y-b.dy)<BUS.near)at=b}
- if(!at||riding()||S.warm||S.box||S.job||S.t<0||S.early){paying=0;return}
- const f=fare(),no=S.dark>0?'No electricity, no trolleybus.':S.en.some(e=>E[e.k].boss&&!e.dead)?'The driver sees who is behind you\nand keeps the doors shut.':S.cash<f?T('The trolleybus is {}. You have {}.',tug(f),tug(S.cash)):'';
+ if(!at||riding()||S.warm||S.box||S.t<0||!letOn(at)){paying=0;return}
+ const f=fare(),no=letOn(at)<0?T('First finish at {}.\nThen the driver opens the doors.',T(UB.stops[S.stop].n)):S.dark>0?'No electricity, no trolleybus.':S.en.some(e=>E[e.k].boss&&!e.dead)?'The driver sees who is behind you\nand keeps the doors shut.':S.cash<f?T('The trolleybus is {}. You have {}.',tug(f),tug(S.cash)):'';
  if(no){paying=0;if(!(S.shutT>S.t)){S.shutT=S.t+7;say(no,2.4);play('block')}return}
  if(!still){paying=Math.max(0,paying-dt*2);return}     // only for somebody who stops for it, not for a fight that passes the door
  if((paying+=dt)>=BUS.pay){paying=0;getOn(at)}
@@ -1600,10 +1602,11 @@ function downed(f){
 /* the trolleybus in the street, with what it costs over the door, and a bar while you pay */
 function standing(t){
  const R=Render;for(const b of busStops()){
-  if(S.rode[b.i]||Math.abs(b.x-S.p.x)>vw/2+130||Math.abs(b.y-S.p.y)>vh/2+140)continue;const on=!(S.dark>0),k=paying/BUS.pay,n=8;
-  R.figure('trolley',b.x,b.y,{yaw:b.a,seed:.3,sort:inFront(b.x,b.y)+4,tint:on?undefined:[.04,.05,.09,.55]});R.light(b.x,b.y+4,120,[0,0,0],0,.35);
-  if(on){R.light(b.dx,b.dy,95,C.lamp,.62);R.halo(b.x+b.c*66,b.y+b.n*50-10,18,C.lamp,.5);for(let i=1;i<4;i++)R.light(b.x+b.c*(66+i*34),b.y+b.n*(56+i*30),30+i*15,C.lamp,.34-.07*i)}
-  if(S.job||S.early)continue;ringOf(b.dx,b.dy,24,on?C.gold:C.stone,on?.8:.35,t*.4);R.text(num(fare())+' T',b.dx,b.dy-58,17,on?C.gold:C.stone);
+  if(S.rode[b.i]||Math.abs(b.x-S.p.x)>vw/2+130||Math.abs(b.y-S.p.y)>vh/2+140)continue;const lit=!(S.dark>0),go=letOn(b),on=lit&&go>0,k=paying/BUS.pay,n=8;
+  R.figure('trolley',b.x,b.y,{yaw:b.a,seed:.3,sort:inFront(b.x,b.y)+4,tint:lit?undefined:[.04,.05,.09,.55]});R.light(b.x,b.y+4,120,[0,0,0],0,.35);
+  if(on)R.light(b.dx,b.dy,95,C.lamp,.62);
+  if(lit){R.halo(b.x+b.c*66,b.y+b.n*50-10,18,C.lamp,.5);for(let i=1;i<4;i++)R.light(b.x+b.c*(66+i*34),b.y+b.n*(56+i*30),30+i*15,C.lamp,.34-.07*i)}
+  if(!go)continue;ringOf(b.dx,b.dy,24,on?C.gold:C.stone,on?.8:.35,t*.4);if(go>0)R.text(num(fare())+' T',b.dx,b.dy-58,17,on?C.gold:C.stone);
   if(k>0){const v=Math.ceil(k*n);R.text('['+'='.repeat(v)+' '.repeat(n-v)+']',b.dx,b.dy-76,18,C.gold)}
  }
 }

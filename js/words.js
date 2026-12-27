@@ -578,5 +578,7 @@ window.WORDS_MN={
 "The tickets are still falling.":"Тасалбар хийссээр л байна.", "Fare dodger":"Зайц", "Hat with ears":"Чихтэй малгай", "One ear still turns when a bus goes by.":"Автобус өнгөрөхөд нэг чих нь эргэсээр байдаг.",
 "Ticket punch":"Тасалбар цоологч", "It clicks once at every stop. You are at home.":"Буудал болгон дээр нэг тасхийдэг. Чи гэртээ сууж байгаа.", "Got on in 1987 and never paid. The hat grew ears.":"1987 онд суугаад мөнгөө төлөөгүй. Малгайнаас нь чих ургачихсан.", "Hit first when you see the \"!\", then throw.":"\"!\" гарвал түрүүлж цохиод, дараа нь шид.",
 "Comes down the aisle when everybody else has gone out of the window.":"Бусдыг нь цонхоор гаргасны дараа салоноор алхаад ирдэг.", "Hit back at the last moment, and send the tickets back.":"Яг цохих гэхэд нь түрүүлж цохь. Тасалбарыг нь буцааж шид.", "Press {}. {} has an idea.":"{} дар. {} нэг юм бодоод олчихлоо.", "Your friends can help: tap the button below.":"Найзууд чинь тусалж чадна. Доорх товчийг дар.",
-"Trolleybus: {}":"Троллейбус: {}", "Trolleybus: {} of {}":"Троллейбус: {}/{}", "Hit":"Цохих", "Throw":"Шидэх",
+"Trolleybus: {}":"Троллейбус: {}", "Trolleybus: {} of {}":"Троллейбус: {}/{}", "First finish at {}.":"Эхлээд ажлаа дуусга: {}.", "West Crossroads":"Баруун дөрвөн зам",
+"Ger streets":"Гэр хороолол", "Fourth khoroolol":"4-р хороолол", "Then the driver opens the doors.":"Тэгвэл жолооч хаалгаа онгойлгоно.", "Hit":"Цохих",
+"Throw":"Шидэх",
 };
