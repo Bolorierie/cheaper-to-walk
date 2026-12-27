@@ -202,9 +202,9 @@ const EVENTS=[
 ];
 
 /* Points. metre: every metre walked. foe: times the enemy's own worth, 1 to 6. elite: a big red one. block: a clean block,
-   worth that much more for each one in a row, up to streak, until something hurts you. */
+   worth up to five times that in a long combo. */
 /* home: for getting there, friend: for each friend who got there too, whole: if the box was never dropped. */
-const POINTS={home:10000,friend:2500,whole:2500,metre:10,foe:1,elite:1000,block:250,streak:5,hound:5000,snap:6000,widow:10000,conductor:7000,strike:300,meter:14000,count:25000};
+const POINTS={home:10000,friend:2500,whole:2500,metre:10,foe:1,elite:1000,block:250,hound:5000,snap:6000,widow:10000,conductor:7000,strike:300,meter:14000,count:25000};
 
 /* THE WALKS. Each one is its own way through the real town: UB.ROUTES in ubmap.js has where it starts, where it stops and how far it is.
    ask: what can be waiting at each stop (JOBS), one of them is drawn. doors: open entrances on the way to each stop.
@@ -635,7 +635,7 @@ function route(k){if(UB.route===k)return;UB.go(k);porches=null;rest.length=0;cha
 const newRun=(eve=0,duo=0,{who,arm}=picked(),day=+(!eve&&byDay()),stage=eve?'home':going())=>(route(stage),{stage,eve,duo,day,pick:picks(stage),who,phone:100,cut:rnd(COLD.to,COLD.from),dead:0,doors:doors(STAGE[stage].doors),warm:null,fizz:0,dents:0,beat:{},t:eve?-EVE.lead:0,phase:'play',id:1,p:{x:(eve?UB.square:UB.start).x,y:(eve?UB.square:UB.start).y,vx:0,vy:0,hp:PLAYER.hp+(WHO[who].hp||0)+(rig.psu||0)*RIG.psu.by,fx:1,fy:0,face:1,walk:0,inv:0,guard:0,wait:-9,full:1,pop:0,shove:0,met:0,aim:0,tired:0},lv:1,xp:0,pend:0,rr:3+(WHO[who].rr||0)+(rig.ram||0),kills:0,rig:{...rig},
  stop:0,via:0,km:wayKm(eve,stage),near:99,far:wayKm(eve,stage),job:null,green:0,nag:0,gate:0,lamp:0,early:0,due:stage==='home'?SHIFT:1e6,line:0,by:'',wave:0,last:0,outs:0,dark:0,night:0,unlit:0,falls:0,blow:0,
  w:{[arm]:{lv:1+(rig.macro||0)*RIG.macro.by,t:.4}},cash:0,put:0,shut:{},at:null,tea:0,wheels:UB.wheels.map(w=>({x:w.x,y:w.y,on:0})),blessed:0,men:[],strip:[],numb:0,box:null,boxT:0,pals:crew(who),saved:0,sup:{},silk:rig.charm||0,bag:[],shone:0,fuse:0,bangs:[],kept:{},
- g:{},more:{},cabs:[],smog:[],ices:[],news:0,sausage:0,dealt:{},en:[],pr:[],sw:[],lash:[],beams:[],rings:[],fires:[],bolts:[],shots:[],gems:[],items:[],ev:0,spawnT:0,lobT:0,clash:[],hint:0,pts:{walk:0,foes:0,blocks:0,bosses:0,home:0},streak:0,urnT:3,chest:0,endT:0,move:1,turn:0,nope:0,glare:null,burst:null,kicks:[],kickT:1,rode:{},shutT:0,bus:null});
+ g:{},more:{},cabs:[],smog:[],ices:[],news:0,sausage:0,dealt:{},en:[],pr:[],sw:[],lash:[],beams:[],rings:[],fires:[],bolts:[],shots:[],gems:[],items:[],ev:0,spawnT:0,lobT:0,clash:[],hint:0,pts:{walk:0,foes:0,blocks:0,bosses:0,home:0},combo:0,comboT:0,comboTop:0,comboPay:0,comboPayT:0,comboEnd:null,urnT:3,chest:0,endT:0,move:1,turn:0,nope:0,glare:null,burst:null,kicks:[],kickT:1,rode:{},shutT:0,bus:null});
 
 function recalc(){const g=k=>S.g[k]||0,x=k=>(S.more?.[k]||0)*EXTRA[k].by,c=WHO[S.who],r=k=>(S.rig[k]||0)*RIG[k].by;
  B={block:(c.block||1)*(1-.08*g('strap'))*(1-r('tower')),last:1+.12*g('bank'),dodge:.06*g('scarf'),might:(1+.12*g('stone'))*(c.might||1)*(1+r('cpu'))*(1+x('hit')),extra:g('pockets'),more:r('hub'),thru:r('fibre'),area:1+.1*g('gloves'),regen:.4*g('lunch')+(S.blessed?1:0)+r('paste'),cool:(1-.07*g('coffee'))*(1-r('cool')),reach:PLAYER.reach*(1+.3*g('keys'))*(c.reach||1)*(1+r('wifi')),armor:g('coat'),maxhp:PLAYER.hp+(c.hp||0)+15*g('coat')+r('psu')+x('warm'),speed:PLAYER.speed*(1+.08*g('boots'))*(c.speed||1)*(1+r('ssd'))*(1+x('stride'))}}
@@ -775,9 +775,27 @@ function popped(p){
  S.clash.push({x:p.x,y:p.y,t:0,clean:s.lv===6});puff(p.x,p.y-14,['o','O','.','o'],C.ice,26,180,.6);near(p.x,p.y,r,e=>hurt(e,s.dmg,'wrap',360));return true}
 /* the newspaper took it */
 function padded(p){if(!(S.news>0))return false;S.news--;p.inv=.6;play('page');play('block');cam.sh=Math.max(cam.sh,3);puff(p.x,p.y-18,['=','-','#','='],C.bone,16,110,.7);nums.push({s:S.news?String(S.news):'0',x:p.x,y:p.y-40,l:.8});if(!S.news)say('The newspaper is in pieces.',1.8);return true}
+/* THE COMBO. Only what you do yourself: a shove that hits somebody, a clean block, everybody a kicked thing runs into, a hit on the
+   trolleybus, a friend's big move. What you carry fights on its own and does not count. It is gone when something hurts you, or when you
+   have done nothing for secs. from: when it is shown, worth: from here on points for clean blocks count double, three times and so on,
+   pays: money on the way, as a share of what a khuushuur costs, and again every hundred */
+const COMBO={secs:6,from:3,hit:1,clean:3,pal:5,worth:[5,12,25,50],pays:{10:.15,25:.4,50:.8,100:1.5}};
+const worth=()=>1+COMBO.worth.filter(n=>S.combo>=n).length;
+function chain(n){
+ const was=S.combo;S.combo+=n;S.comboT=COMBO.secs;S.comboTop=Math.max(S.comboTop,S.combo);
+ for(let k=was+1;k<=S.combo;k++){const pay=COMBO.pays[k]||(k%100?0:COMBO.pays[100]);if(!pay)continue;
+  const v=Math.max(50,Math.round(price(SHOP[0])*pay/50)*50);S.cash+=v;S.comboPay=v;S.comboPayT=1.6;play('coins');if(k>=25){slowly(.26,.4);buzz('ding')}}
+ if(S.combo>=6&&shoutT<=0&&!store('combo')){store('combo',1);say('Combo! Block, kick and hit to keep it going.\nIf you get hurt, it is gone.',3.6)}
+}
+/* how: 1 it was knocked out of you, 0 you let it run out */
+function unchain(how){if(S.combo>=COMBO.from)S.comboEnd={n:S.combo,t:how?.9:.5,how};S.combo=S.comboT=0}
+/* it waits while there is nobody to hit: in a doorway, and between two lots of passengers */
+function chaining(dt){
+ if(S.comboPayT>0)S.comboPayT-=dt;if(S.comboEnd&&(S.comboEnd.t-=dt)<=0)S.comboEnd=null;
+ if(S.combo&&!S.warm&&!(S.bus&&!stood().length)&&(S.comboT-=dt)<=0)unchain(0)}
 function wound(d,by){
  const p=S.p;if(p.inv>0||S.phase!=='play'||(B.dodge&&Math.random()<B.dodge&&woolly(p))||covered(by)||padded(p)||popped(p))return;
- S.streak=S.row=0;S.hurtAt=S.t;d=Math.max(1,d-B.armor);p.hp-=d;p.inv=.55;S.by=by;buzz(p.hp<=0&&!S.silk?'fall':'hit');cam.sh=Math.max(cam.sh,5);play(S.who==='dog'?'yelp':'hurt');
+ S.row=0;unchain(1);S.hurtAt=S.t;d=Math.max(1,d-B.armor);p.hp-=d;p.inv=.55;S.by=by;buzz(p.hp<=0&&!S.silk?'fall':'hit');cam.sh=Math.max(cam.sh,5);play(S.who==='dog'?'yelp':'hurt');
  puff(p.x,p.y-16,['*','.',"'"],C.blood,9,90);
  if(p.hp<=0&&S.silk)rise();
  else if(p.hp<=0){p.hp=0;S.phase='dead';S.endT=0;play('over');puff(p.x,p.y-12,['*','+','.','x'],C.blood,40,150,1)}
@@ -850,7 +868,7 @@ function keepIt(k){
 const wears=(n,who)=>who===(n==='pal1'?'hat':'coat')?n+'_hood':n;      // the one whose jacket you took wears the cream hood
 const crew=who=>[['pal1','Monitor',38],['pal2','Keyboard',34]].map(([n,name,k])=>({n,name,k,look:wears(n,who),x:0,y:0,a:0,w:0,hearts:PAL.hearts,down:0,help:0,rest:0,mend:0,inv:0,dash:0,aim:0,wait:0,full:1,guard:0,shove:0,met:0,vx:0,vy:0}));
 function knock(f,n){
- f.inv=PAL.safe;f.mend=0;f.hearts-=n;play('hit',f.x);puff(f.x,f.y-16,['*','.',"'"],C.bone,7,80);if(f.hearts>0)return;
+ if(S.duo&&f===S.pals[0])unchain(1);f.inv=PAL.safe;f.mend=0;f.hearts-=n;play('hit',f.x);puff(f.x,f.y-16,['*','.',"'"],C.bone,7,80);if(f.hearts>0)return;
  f.hearts=f.help=f.dash=0;f.down=.01;S.falls++;for(let i=0;i<12&&UB.inside(f.x,f.y,8);i++){f.x+=(S.p.x-f.x)*.3;f.y+=(S.p.y-f.y)*.3}for(let i=0;i<4;i++)blockers(f);say(T('{} is down! Go back.',T(f.name)),2.4);play('groan',f.x);
 }
 /* Monitor steps in front of you and takes the hit. A boss costs two hearts. */
@@ -893,8 +911,8 @@ function second(f,dt){
  if(f.guard>0&&!f.met){                       // the shove: charging ones are stunned, thrown things go back
   let clean=false,hit=0;for(const s of S.shots)if(s.l>0&&off(s,f.x,f.y)<44){fling(s,'pals');clean=true;hit++}
   near(f.x,f.y,20,e=>{if(E[e.k].still)return;hit++;if(e.strike&&!(e.stun>0)){clean=true;e.stun=E[e.k].boss?2.4:1.6;e.strike=e.warn=e.ai=0;hurt(e,e.max*(E[e.k].boss?.04:.11),'pals',900,f.x,f.y)}});
-  if(hit){f.met=clean?2:1;f.inv=Math.max(f.inv,.5);f.full=f.wait=clean?PARRY.clean:PARRY.crowd;near(f.x,f.y,TWO.reach,e=>hurt(e,12+age()*.08,'pals',PARRY.push*Math.sqrt(E[e.k].m),f.x,f.y));
-   S.clash.push({x:f.x+Math.cos(f.aim)*20,y:f.y+Math.sin(f.aim)*20,t:0,clean});play(clean?'parry':'block',f.x);cam.sh=Math.max(cam.sh,clean?6:3);if(clean){hold=.05;buzz('ding',2);points('blocks',POINTS.block,f.x,f.y-52)}}
+  if(hit){chain(clean?COMBO.clean:COMBO.hit);f.met=clean?2:1;f.inv=Math.max(f.inv,.5);f.full=f.wait=clean?PARRY.clean:PARRY.crowd;near(f.x,f.y,TWO.reach,e=>hurt(e,12+age()*.08,'pals',PARRY.push*Math.sqrt(E[e.k].m),f.x,f.y));
+   S.clash.push({x:f.x+Math.cos(f.aim)*20,y:f.y+Math.sin(f.aim)*20,t:0,clean});play(clean?'parry':'block',f.x);cam.sh=Math.max(cam.sh,clean?6:3);if(clean){hold=.05;buzz('ding',2);points('blocks',POINTS.block*worth(),f.x,f.y-52)}}
  }
  if(f.inv<=0){let by=null;near(f.x,f.y,5,e=>{if(!E[e.k].still&&!(e.stun>0))by=e});if(by){knock(f,1);buzz('hit',2);if(!f.down)f.inv=TWO.safe}}
 }
@@ -912,7 +930,7 @@ function brace(){
 }
 function clash(x,y,clean){
  const p=S.p,a=Math.atan2(y-p.y,x-p.x),n=clean?2:1;p.aim=a;p.inv=Math.max(p.inv,clean?.6:.35);const w=(clean?PARRY.clean:PARRY.crowd+PARRY.tired*p.tired)*B.block;if(w<p.wait)p.full=p.wait=w;
- if(p.met>=n)return;p.met=n;if(clean){S.streak=Math.min(POINTS.streak,S.streak+1);if((S.row=(S.row||0)+1)===10)award('ten');points('blocks',POINTS.block*S.streak,p.x,p.y-52)}if(!knows){knows=true;store('blocked',1)}
+ if(p.met>=n)return;chain(clean?COMBO.clean-(p.met?COMBO.hit:0):COMBO.hit);p.met=n;if(clean){if((S.row=(S.row||0)+1)===10)award('ten');points('blocks',POINTS.block*worth(),p.x,p.y-52)}if(!knows){knows=true;store('blocked',1)}
  S.clash.push({x:p.x+Math.cos(a)*22,y:p.y+Math.sin(a)*22,t:0,clean});cam.sh=Math.max(cam.sh,clean?7:3);play(clean?'parry':'block');if(clean){hold=.07;buzz('ding');p.hp=Math.min(B.maxhp,p.hp+PARRY.heal)}
  puff(p.x+Math.cos(a)*24,p.y-10+Math.sin(a)*24,clean?['*','#','+','[',']']:['#','.','-'],clean?C.lamp:C.bone,clean?22:8,clean?170:90,.45);
  if(Render.ice(p.x,p.y)>.3){p.vx-=Math.cos(a)*210;p.vy-=Math.sin(a)*210}      // on ice the shove sends you backwards
@@ -1067,7 +1085,7 @@ function helpOut(){
  if(!S||mode!=='play'||S.phase!=='play'||S.warm||cue||(S.bus&&S.bus.st==='end'))return;
  if(!S.move){if(!(S.nope>S.t)){S.nope=S.t+3;play('block');say('They need a rest until the next wave.',1.4)}return}
  const f=helper();if(!f){say('Nobody is standing. Go and help them up.',1.8);return}
- const i=S.pals.indexOf(f),o=riding()?S.p:f;S.move=0;S.turn=1-i;store('helped',1);cam.sh=Math.max(cam.sh,8);buzz('shove');regrid();
+ const i=S.pals.indexOf(f),o=riding()?S.p:f;S.move=0;S.turn=1-i;store('helped',1);chain(COMBO.pal);cam.sh=Math.max(cam.sh,8);buzz('shove');regrid();
  if(i){S.burst={x:o.x,y:o.y,t:0,h:{}};play('type');say('Every key at once!',1.3);return}
  S.glare={x:o.x,y:o.y-22,t:0};strike(1.3);play('glare');say('Full brightness!',1.3);for(const s of S.shots)puff(s.x,s.y-10,['*','.'],C.white,3,60,.4);S.shots=[];
  for(const e of S.en){const d=E[e.k];if(e.dead||d.still||(!S.bus&&(Math.abs(e.x-S.p.x)>vw/2+20||Math.abs(e.y-S.p.y)>vh/2+20)))continue;if(e.st){if(e.st!=='sit'&&e.st!=='fly')e.stun=Math.max(e.stun||0,d.boss?1.6:3);continue}
@@ -1101,7 +1119,7 @@ function kicks(dt){
   if(UB.inside(nx,o.y,d.r*.7)){o.vx*=-d.back;wall=1}else o.x=nx;if(UB.inside(o.x,ny,d.r*.7)){o.vy*=-d.back;wall=1}else o.y=ny;
   if(wall){if(d.cold&&v>120){shatter(o);continue}if(v>90){play(o.k,o.x);puff(o.x,o.y-8,['*','.'],C.bone,5,70,.35)}o.h={}}
   if(v>80)near(o.x,o.y,d.r,e=>{
-   if(o.h[e.id]||o.gone)return;o.h[e.id]=1;const s=E[e.k];if(s.still){hurt(e,999,'kick');return}
+   if(o.h[e.id]||o.gone)return;o.h[e.id]=1;const s=E[e.k];if(s.still){hurt(e,999,'kick');return}chain(COMBO.hit);
    if(!o.n)hold=Math.max(hold,.035);o.n++;bash(e,d.share*Math.min(1.3,v/d.v),d.push,o.x-o.vx*.05,o.y-o.vy*.05,'kick');play('bones',e.x);cam.sh=Math.max(cam.sh,3);puff(e.x,e.y-14,['*','#','.'],C.lamp,4,90,.35);
    if(!e.dead)e.stun=Math.max(e.stun||0,s.boss?.7:d.cold?1.8:.6);if(s.boss||e.elite){o.vx*=-.4;o.vy*=-.4}else{o.vx*=.97;o.vy*=.97}
    if(o.n===KICK.strike){say('Strike!',1.4);play('level');slowly(.3,.35);cam.sh=9;points('foes',POINTS.strike,o.x,o.y-40)}else if(o.n===KICK.ten){say('Ten with one kick!',1.8);play('level');strike(.6);points('foes',POINTS.strike*2,o.x,o.y-40)}
@@ -1232,7 +1250,7 @@ const pane=x=>Math.max(0,Math.min(BUS.pieces-1,Math.floor((x-S.bus.x+BUS.L)/64))
 function flying(e,dt){
  const b=S.bus;e.q+=dt;e.a+=dt*3;e.x+=e.vx0*dt;e.y+=e.vy0*dt;const lx=e.x-b.x,ly=e.y-b.y;
  if(e.way==='along'){
-  for(const o of stood())if(!e.hit[o.id]&&Math.abs(o.x-e.x)<26&&Math.abs(o.y-e.y)<24){e.hit[o.id]=1;e.n++;const boss=E[o.k].boss;tap(o,boss?2:2.2,Math.atan2(0,e.vx0),boss?120:320);if(!o.dead&&!boss)o.reel=1;e.vx0*=boss?-.2:.86;if(e.n===3){say('Strike!',1.2);play('level');points('foes',POINTS.strike,e.x,e.y-50)}}
+  for(const o of stood())if(!e.hit[o.id]&&Math.abs(o.x-e.x)<26&&Math.abs(o.y-e.y)<24){e.hit[o.id]=1;e.n++;chain(COMBO.hit);const boss=E[o.k].boss;tap(o,boss?2:2.2,Math.atan2(0,e.vx0),boss?120:320);if(!o.dead&&!boss)o.reel=1;e.vx0*=boss?-.2:.86;if(e.n===3){say('Strike!',1.2);play('level');points('foes',POINTS.strike,e.x,e.y-50)}}
   if(e.q>.62||Math.abs(lx)>BUS.L-24){e.kx=e.vx0*.5;cam.sh=Math.max(cam.sh,5);play('urn',e.x);e.st='come';drop(e);calmed()}return}
  if(e.way==='rear'){if(Math.abs(lx)>BUS.L-22){smash(e,lx<0?'l':'r')}return}
  if(ly<BUS.wall+8)smash(e,'u'+pane(e.x));else if(ly>BUS.low+12)smash(e,'d'+pane(e.x))}
@@ -1250,15 +1268,15 @@ function punch(o){
  for(const e of stood()){const x=e.x-o.x,y=e.y-o.y,q=Math.hypot(x,y),far=BUS.reach+(E[e.k].boss?16:0)+(e.st==='hit'?14:0);if(q>far)continue;const g=Math.atan2(y,x)-head,s=q+Math.abs(Math.atan2(Math.sin(g),Math.cos(g)))*13-(e.st==='wind'||e.st==='hit'?70:0)-(e.stun>0?14:0);if(s<m){m=s;t=e}}
  let back=0;for(const s of S.shots)if(!s.back&&off(s,o.x,o.y)<54){const c=S.en.find(e=>e.id===s.from&&!e.dead),g=c?Math.atan2(c.y-s.y,c.x-s.x):Math.atan2(-s.vy,-s.vx);s.back=1;s.vx=Math.cos(g)*460;s.vy=Math.sin(g)*460;s.l=2;back++}
  o.hitT=BUS.every;const a=t?Math.atan2(t.y-o.y,t.x-o.x):head;if(two)o.a=a;else{o.fx=Math.cos(a);o.fy=Math.sin(a);if(Math.abs(o.fx)>.1)o.face=o.fx<0?-1:1}
- if(back){S.clash.push({x:o.x+Math.cos(a)*18,y:o.y+Math.sin(a)*18,t:0,clean:true});play('parry',o.x);slowly(.12,.4);cam.sh=Math.max(cam.sh,5);buzz('ding',who);points('blocks',POINTS.block,o.x,o.y-52)}
+ if(back){S.clash.push({x:o.x+Math.cos(a)*18,y:o.y+Math.sin(a)*18,t:0,clean:true});play('parry',o.x);slowly(.12,.4);cam.sh=Math.max(cam.sh,5);buzz('ding',who);chain(COMBO.clean);points('blocks',POINTS.block*worth(),o.x,o.y-52)}
  if(b.t-(o.last??-9)>BUS.chain)o.n=0;o.last=b.t;
  const swing=big=>{o.side=-(o.side||1);if(two){o.shove=.2;o.aim=a}else S.sw.push({a,r:big?58:48,half:big?1.5:1.1,t:0,d:o.side});play('swing',o.x)};
  if(!t){if(!back){o.n=0;o.hitT=BUS.miss;swing()}return}
  const q=Math.hypot(t.x-o.x,t.y-o.y),step=Math.max(0,Math.min(36,q-28));o.x+=Math.cos(a)*step;o.y+=Math.sin(a)*step;within(o);
  if(!(o.fum>b.t)&&(t.st==='wind'&&(!E[t.k].boss||t.q>BUS.charge*.35)||t.st==='hit'&&!t.got)){                  // just before they do
   const big=E[t.k].boss;t.stun=big?2:1.6;t.st='come';t.q=0;t.warn=0;t.got=1;o.n=2;o.free=b.t+.6;S.clash.push({x:t.x-Math.cos(a)*10,y:t.y-Math.sin(a)*10,t:0,clean:true});play('parry',o.x);buzz('ding',who);cam.sh=Math.max(cam.sh,7);
-  slowly(.3,.22);hold=Math.max(hold,.05);if(!two){S.streak=Math.min(POINTS.streak,S.streak+1);if((S.row=(S.row||0)+1)===10)award('ten');S.p.hp=Math.min(B.maxhp,S.p.hp+PARRY.heal);points('blocks',POINTS.block*S.streak,o.x,o.y-52)}swing(1);tap(t,1,a,60);return}
- o.n=(o.n||0)+1;if(o.n<3&&!(t.stun>0&&!E[t.k].boss)){swing();tap(t,1,a,E[t.k].boss?60:120);return}
+  slowly(.3,.22);hold=Math.max(hold,.05);chain(COMBO.clean);if(!two){if((S.row=(S.row||0)+1)===10)award('ten');S.p.hp=Math.min(B.maxhp,S.p.hp+PARRY.heal);points('blocks',POINTS.block*worth(),o.x,o.y-52)}swing(1);tap(t,1,a,60);return}
+ chain(COMBO.hit);o.n=(o.n||0)+1;if(o.n<3&&!(t.stun>0&&!E[t.k].boss)){swing();tap(t,1,a,E[t.k].boss?60:120);return}
  /* the third one */
  o.n=0;o.shove=.26;o.aim=a;o.met=2;o.hitT=BUS.every*1.5;buzz('shove',who);play('throw',o.x);cam.sh=Math.max(cam.sh,7);
  if(E[t.k].boss){swing(1);slowly(.16,.35);tap(t,3,a,300);return}
@@ -1311,6 +1329,7 @@ function step(dt){
   gather(dt);dust(dt);if(S.stage==='square'&&!S.shot&&S.endT>1.7){S.shot=1;strike(1.3);play('click');play('ting')}if(S.endT>(S.eve?EVE.last:S.stage==='home'?3.4:4.4))homeward();return;
  }
  if(S.phase==='dead'){if(!S.gone){S.gone=1;dropWalk()}dust(dt);if(S.endT>1.7)finish(false);return}
+ chaining(dt);
  if(S.bus){ride(dt);return}
  S.t+=dt;S.pts.walk=gone()/S.far*UB.ROUTES[S.stage].km*1000*POINTS.metre;
  if(S.t>=S.due&&home()){S.phase='dawn';S.endT=0;S.dark=0;S.men=[];S.cabs=[];S.smog=[];S.ices=[];S.strip=[];S.numb=0;S.shots=[];S.pr=[];S.lash=[];S.beams=[];S.fires=[];S.sup={};S.bangs=[];for(const k of['count','snap'])if(S.en.some(e=>e.k===k&&!e.dead))keepIt(k);arrived();say((!S.box?'':!S.pals[0].down?'Monitor caught the box.\n':!S.pals[1].down?'Keyboard caught the box.\n':'You ran back for the box.\n')+(S.eve?'Happy New Year!\n':'')+course().there,S.eve?6:4);S.box=null;S.warm=null;play(S.eve||S.stage==='gandan'?'gandan':'level');if(S.eve||S.stage!=='home'){play('flare');skyT=0}return}
@@ -1981,12 +2000,20 @@ function hud(){
  set('super',(S.dark>0?left('Lights out',S.dark,CUT.secs,' class="dark"'):'')+Object.keys(S.sup).map(k=>left(SUPER[k].name,S.sup[k],SUPER[k].secs)).join('')+['tea','sausage','fizz'].map(k=>left(GOODS[k].name,S[k],GOODS[k].secs,' class="buy"')).join(''));
  if(set('slots',[a,b,odd].filter(l=>l.length).map(l=>`<div>${l.join('')}</div>`).join('')))for(const q of $('slots').querySelectorAll('canvas')){const m=q.dataset.m;Ascii.paint(q,drawn[m+'+']??=Ascii.cells(m,15,10),15,10,4,6)}
  const q=charge(S.p),c=armed()?Math.floor(q*8):0;carry();set('push',S.bus?hitBar():(S.box?'':`<span class="${!armed()?'none':q>=1?'on':'wait'}"><kbd>${keyOf(1)}</kbd>${T('Block')}<b>[<i>${'='.repeat(c)}</i>${'-'.repeat(8-c)}]</b></span>`)+(S.duo?mateBar():''));helpBar();
- set('score',num(score()));
+ set('score',num(score()));comboBar();
  set('clock',(S.eve||S.day?`<small class="eve">${S.eve?nightClock():clockOf(DAY.from+dayMin())}</small>`:'')+km(S.km)+(S.job?`<small style="color:var(--lamp)">${esc(task().line(S.job))}</small>`:S.early&&S.t<S.due?`<small>${T(S.eve?'Midnight in {}':course().soon,mmss(S.due-S.t))}</small>`:'')+(S.bus?`<small style="color:var(--lamp)">${T('Trolleybus: {} of {}',Math.max(1,S.bus.n),BUS.rounds)}</small>`:'')+waveLine()+`<small>${T('{} left behind',S.kills)}</small><small class="cash">${tug(S.cash)}</small>`);
  const e=S.en.find(e=>E[e.k].boss),w=Math.min(40,Math.floor((innerWidth/ui-40)/9.4));
  set('boss',!e?'':`${T(E[e.k].boss)}\n[${'#'.repeat(Math.ceil(e.hp/e.max*w))}${'-'.repeat(w-Math.ceil(e.hp/e.max*w))}]`);
 }
 
+/* the combo: how many, how long it still holds, and what it just paid. It jumps with every one, and drops when it is knocked out of you */
+let comboWas=0;
+function comboBar(){
+ const e=$('combo'),end=S.comboEnd,n=S.combo>=COMBO.from?S.combo:end?end.n:0,on=S.combo>=COMBO.from,k=Math.ceil(Math.max(0,S.comboT)/COMBO.secs*8);
+ e.className=!n?'':on?'on c'+worth():end.how?'lost':'out';if(!n){comboWas=0;return}
+ set('combo',`<b>x${n}</b><small>${T('combo')}</small><i>${on?'['+'='.repeat(k)+'-'.repeat(8-k)+']':''}</i>${on&&S.comboPayT>0?`<em>+${tug(S.comboPay)}</em>`:''}`);
+ if(on&&n!==comboWas){if(!calm&&n>comboWas&&e.animate)e.firstElementChild.animate([{transform:`scale(${S.comboPayT>1.5?1.7:1.28})`},{transform:'none'}],{duration:S.comboPayT>1.5?320:170,easing:'cubic-bezier(.2,.8,.3,1)'});comboWas=n}
+}
 /* on the trolleybus: how far you are from the throw */
 const hitBar=()=>{const one=(o,k,name,c='')=>{const n=S.t>=0&&S.bus.t-(o.last??-9)<BUS.chain?o.n||0:0;return`<span class="on${c}"><kbd>${k}</kbd>${name}<b>[<i>${'='.repeat(n)}</i>${'-'.repeat(2-n)}]</b></span>`};return one(S.p,keyOf(1),T(S.p.n===2?'Throw':'Hit'))+(S.duo&&well(S.pals[0])?one(S.pals[0],keyOf(2),T('Monitor'),' two'):'')};
 /* whose turn it is to do something big, and whether they are ready */
@@ -2236,13 +2263,13 @@ function finish(won){
  if(!S.eve){const a=trips(),h=a[S.stage]||{};a[S.stage]={s:Math.max(h.s||0,score()),n:(h.n||0)+(won?1:0)};store('stages',a);if(won&&next&&!a[next]?.n)store('stage',next)}
  $('shout').textContent='';
  const b=store('best')||{t:0,kills:0,wins:0},all=score(),top=all>(b.score||0),q=S.pts;
- store('best',{score:Math.max(b.score||0,all),km:Math.max(farthest(b),gone()),t:Math.max(b.t,age()),kills:Math.max(b.kills,S.kills),wins:b.wins+(won&&far?1:0)});
+ store('best',{score:Math.max(b.score||0,all),km:Math.max(farthest(b),gone()),t:Math.max(b.t,age()),kills:Math.max(b.kills,S.kills),combo:Math.max(b.combo||0,S.comboTop),wins:b.wins+(won&&far?1:0)});
  S.over={won,score:all,top};
  const d=Object.entries(S.dealt).filter(a=>a[1]>=1).sort((a,b)=>b[1]-a[1]),m=d.length?d[0][1]:1;
  show(`<h2>${T(won?c.won:'You put the box down')}${far?'':` <small>${esc(T(c.name))}</small>`}</h2><p class="note">${won&&S.eve?T('Happy New Year!')+' ':''}${quip(won)}${!won&&farthest(b)&&gone()>farthest(b)?' '+T('Your longest walk so far.'):''}${won?waiting():''}</p>
  <div class="twin"><div><div class="total">${num(all)} <small>${T('points')}</small>${top?` <em>${T('New high score!')}</em>`:''}</div>
  ${Online.on?'<div id="all"></div>':tops(board(),5,place-1)}
- <div class="how">${[['Distance',q.walk],['Enemies',q.foes],['Clean blocks',q.blocks],['Bosses',q.bosses],[far?'Home':'Getting there',q.home]].filter((a,i)=>i<4||a[1]).map(([k,v])=>`<span>${T(k)} <b>${num(v)}</b></span>`).join('')}</div></div>
+ <div class="how">${[['Distance',q.walk],['Enemies',q.foes],['Clean blocks',q.blocks],['Bosses',q.bosses],[far?'Home':'Getting there',q.home]].filter((a,i)=>i<4||a[1]).map(([k,v])=>`<span>${T(k)} <b>${num(v)}</b></span>`).join('')}${S.comboTop>=COMBO.from?`<span>${T('Best combo')} <b>x${S.comboTop}</b></span>`:''}</div></div>
  <div><div class="nums"><div><b>${km(gone())}</b>${T('walked')}</div><div><b>${S.kills}</b>${T('left behind')}</div><div><b>${S.lv}</b>${T('level')}</div><div><b>${tug(S.cash)}</b>${T('in your pocket')}</div></div><p class="note" id="purse" data-n="${S.cash+(won?c.fare:0)}"></p>
  <div class="dealt">${d.map(([k,v])=>`<span>${esc(T(W[k]?(S.w[k]?.lv===6?W[k].evo:W[k].name):k==='shove'?'The box':k==='pals'?'Your friends':k==='super'?'Super items':k==='kick'?'What you kicked':k==='fizz'?'Champagne':'Fireworks'))}</span><span>${'#'.repeat(Math.max(1,Math.round(v/m*28)))}</span><span>${Math.round(v).toLocaleString('en-US')}</span>`).join('')}</div></div></div>${fresh()}${found()}
  <div class="row">${won&&next?`<button class="go" data-do="next" data-trip="${next}">${T('Next: {}',T(STAGE[next].name))}</button><button data-do="restart">`:'<button class="go" data-do="restart">'}${T('Walk it again')}</button><button class="pic" data-do="pic">${T('Share picture')}</button><button data-do="again">${T('Change character or weapon')}</button><button data-do="rig"${canUpgrade()?' class="can"':''}>${T('Upgrades')}</button><button data-do="menu">${T('Quit to title')}</button><button data-do="review">${T('Feedback')}</button></div>`,'over');purse();
@@ -2291,7 +2318,7 @@ function words(){
  const g=kept();$('goon').hidden=!g;$('menu').classList.toggle('has',!!g);mid();if(g)$('left').textContent=(g.stage&&g.stage!=='home'?T(STAGE[g.stage].name)+'. ':'')+T('Level {}, {} to go',g.lv,km(g.km));
  hint();padHint();const b=store('best');$('high').hidden=!(b&&b.score);if(b&&b.score)$('high').textContent=(me?me+'  ':'')+T('High score {}',num(b.score));
  tale.s=$('story').textContent.split(/(?<=\.)\s+/);tale.i=0;tale.t=0;$('tale').textContent='';
- $('best').hidden=!b;if(b)$('best').textContent=(b.wins?T(b.wins===1?'Got it home once.':'Got it home {} times.',b.wins):T('Longest walk: {}.',km(farthest(b))))+' '+T('Most left behind: {}.',b.kills);
+ $('best').hidden=!b;if(b)$('best').textContent=(b.wins?T(b.wins===1?'Got it home once.':'Got it home {} times.',b.wins):T('Longest walk: {}.',km(farthest(b))))+' '+T('Most left behind: {}.',b.kills)+(b.combo>=COMBO.from?' '+T('Best combo: x{}.',b.combo):'');
 }
 /* on the night itself, that walk is the first choice */
 const tonight=()=>{const d=new Date(),n=d.getMonth()*100+d.getDate();return n===1131||n===1};

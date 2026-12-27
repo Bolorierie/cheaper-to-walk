@@ -580,5 +580,6 @@ window.WORDS_MN={
 "Comes down the aisle when everybody else has gone out of the window.":"Бусдыг нь цонхоор гаргасны дараа салоноор алхаад ирдэг.", "Hit back at the last moment, and send the tickets back.":"Яг цохих гэхэд нь түрүүлж цохь. Тасалбарыг нь буцааж шид.", "Press {}. {} has an idea.":"{} дар. {} нэг юм бодоод олчихлоо.", "Your friends can help: tap the button below.":"Найзууд чинь тусалж чадна. Доорх товчийг дар.",
 "Trolleybus: {}":"Троллейбус: {}", "Trolleybus: {} of {}":"Троллейбус: {}/{}", "First finish at {}.":"Эхлээд ажлаа дуусга: {}.", "West Crossroads":"Баруун дөрвөн зам",
 "Ger streets":"Гэр хороолол", "Fourth khoroolol":"4-р хороолол", "Then the driver opens the doors.":"Тэгвэл жолооч хаалгаа онгойлгоно.", "Hit":"Цохих",
+"combo":"комбо","Best combo":"Шилдэг комбо","Best combo: x{}.":"Шилдэг комбо: x{}.","Combo! Block, kick and hit to keep it going.":"Комбо! Хамгаалж, өшиглөж, цохиод байвал өснө.","If you get hurt, it is gone.":"Чамайг цохивол тасарна.",
 "Throw":"Шидэх",
 };
