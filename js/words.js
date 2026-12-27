@@ -565,4 +565,18 @@ window.WORDS_MN={
 'A new sticker on the box':'Хайрцаг дээрх шинэ наалт','{} of {} on the box':'{}/{} хайрцаг дээр','Do what it says once, and it stays on your box on every walk after that.':'Доор бичсэнийг нэг л удаа хийчих. Наалт нь хайрцаг дээр чинь үлдэж, алхах бүрд хамт явна.','Wave {} of {}':'Давалгаа {}/{}','Wave {}':'{}-р давалгаа',
 'Last wave':'Сүүлийн давалгаа','{} waves':'{} давалгаа','Lights out':'Тог тасарсан','Power cut.':'Тог тасарчихлаа.','The lights are back on.':'Тог ирлээ.','Only your phone and the headlights are left.':'Утас, машины гэрэл хоёр л үлдлээ.','Where to?':'Хаашаа явах вэ?','First get to: {}':'Эхлээд энд хүр: {}',
 'Best: {}':'Дээд оноо: {}','Done':'Хүрсэн','got there':'хүрсэн','Getting there':'Хүрсэн','Next: {}':'Дараагийнх: {}',
+/* fights, friends and the trolleybus */
+"They need a rest until the next wave.":"Дараагийн давалгаа хүртэл амарч авна.", "Nobody is standing. Go and help them up.":"Хоёулаа уначихсан байна. Очоод босго.", "Every key at once!":"Бүх товч зэрэг!", "Every key at once":"Бүх товч зэрэг",
+"Full brightness!":"Гэрэлтүүлэг 100%!", "Full brightness":"Гэрэлтүүлэг 100%", "Strike!":"Страйк!", "Ten with one kick!":"Нэг өшиглөлтөөр арав!",
+"What you kicked":"Өшиглөсөн юм", "Next wave":"Дараагийн давалгаа", "Friends":"Найзууд", "Friend helps":"Найз туслах",
+"No electricity, no trolleybus.":"Тоггүй бол троллейбус явахгүй.", "The driver sees who is behind you":"Жолооч ард чинь хэн байгааг хараад", "and keeps the doors shut.":"хаалгаа онгойлгосонгүй.", "The trolleybus is {}. You have {}.":"Троллейбус {}. Чамд {} байна.",
+"It is longer inside than outside.":"Дотор нь гаднаасаа урт юм байна.", "Nobody looks up.":"Хэн ч толгой өндийлгөсөнгүй.", "Over the shoulder.":"Мөрөн дээгүүр нислээ.", "The last stop.":"Сүүлийн буудал.",
+"Everybody has to get off.":"Бүгд бууна.", "Tap with a second finger to hit. The third one throws.":"Хоёр дахь хуруугаараа товшоод цохь. Гурав дахь нь шиднэ.", "When you see \"!\", hit first.":"\"!\" гарвал түрүүлж цохь.", "{} hits. The third one throws.":"{} дарж цохино. Гурав дахь нь шиднэ.",
+"Everybody gets up.":"Бүгд босож ирлээ.", "A stop.":"Буудал.", "Nobody gets off.":"Хэн ч буусангүй.", "This is your stop.":"Чиний буух буудал.",
+"He is braking!":"Тоормослолоо!", "You get off.":"Буулаа.", "The driver never looked round.":"Жолооч нэг ч эргэж харсангүй.", "The doors close behind you.":"Ард чинь хаалга хаагдлаа.",
+"Not so fast.":"Битгий яар.", "One hit, then the next.":"Нэг цохиод, дараа нь дахиад.", "The conductor":"Кондуктор", "\"Tickets.\"":"\"Тасалбараа.\"",
+"The tickets are still falling.":"Тасалбар хийссээр л байна.", "Fare dodger":"Зайц", "Hat with ears":"Чихтэй малгай", "One ear still turns when a bus goes by.":"Автобус өнгөрөхөд нэг чих нь эргэсээр байдаг.",
+"Ticket punch":"Тасалбар цоологч", "It clicks once at every stop. You are at home.":"Буудал болгон дээр нэг тасхийдэг. Чи гэртээ сууж байгаа.", "Got on in 1987 and never paid. The hat grew ears.":"1987 онд суугаад мөнгөө төлөөгүй. Малгайнаас нь чих ургачихсан.", "Hit first when you see the \"!\", then throw.":"\"!\" гарвал түрүүлж цохиод, дараа нь шид.",
+"Comes down the aisle when everybody else has gone out of the window.":"Бусдыг нь цонхоор гаргасны дараа салоноор алхаад ирдэг.", "Hit back at the last moment, and send the tickets back.":"Яг цохих гэхэд нь түрүүлж цохь. Тасалбарыг нь буцааж шид.", "Press {}. {} has an idea.":"{} дар. {} нэг юм бодоод олчихлоо.", "Your friends can help: tap the button below.":"Найзууд чинь тусалж чадна. Доорх товчийг дар.",
+"Trolleybus: {}":"Троллейбус: {}", "Trolleybus: {} of {}":"Троллейбус: {}/{}", "Hit":"Цохих", "Throw":"Шидэх",
 };

@@ -247,5 +247,5 @@ function trail(a,s){const{f}=field(s),out=[[a.x,a.y]];let k=cellOf(a.x,a.y);
  for(let r=1;f[k]>1e8&&r<6;r++)for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(f[k+y*CW+x]<f[k])k+=y*CW+x;
  for(let n=1;n<4000;n++){let b=k;for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++)if(f[k+y*CW+x]<f[b])b=k+y*CW+x;if(b===k)break;k=b;if(n%5===0)out.push([X0+(k%CW+.5)*C,Y0+(Math.floor(k/CW)+.5)*C])}
  out.push([s.x,s.y]);return out};
-return{go,ROUTES,PLACES,get route(){return route},get stops(){return stops},get start(){return start},pieces,around,reach,push,front,road,track,inside,marks,wheels,spot,way,wayIn,guide,lead,square,crowd,plays:[...things.values()].flat().filter(o=>o.n==='pavilion').map(o=>({x:o.x,y:o.y})),avenue:x=>876-.1255*x,roads,solid,X0,Y0,W,H,U,street:{w:SW,h:SH,data:street,x:X0,y:Y0,W,H},all:things};
+return{go,ROUTES,PLACES,get route(){return route},get stops(){return stops},get start(){return start},pieces,around,reach,push,front,road,track,inside,marks,wheels,spot,way,wayIn,guide,lead,square,crowd,plays:[...things.values()].flat().filter(o=>o.n==='pavilion').map(o=>({x:o.x,y:o.y})),avenue:x=>876-.1255*x,onto:nearest,half:c=>HALF[c],roads,solid,X0,Y0,W,H,U,street:{w:SW,h:SH,data:street,x:X0,y:Y0,W,H},all:things};
 })();

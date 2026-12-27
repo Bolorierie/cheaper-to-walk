@@ -116,6 +116,19 @@ button.go:hover{background:#ff6b75}
 #push .none{visibility:hidden}
 #push{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px}#push .two.on,#push .two i{color:#86adff}
 #push i{font-style:normal;color:#ffcf5a}
+#help{pointer-events:auto;display:flex;align-items:center;gap:9px;min-height:0;margin:0;padding:4px 12px 6px;border:0;border-radius:0;background:#080b16d9;color:var(--dim);font:700 16px/22px "JetBrains Mono",Consolas,monospace;white-space:pre;cursor:pointer;touch-action:manipulation}#help.on{color:#a9c4ff;animation:ready .4s ease-out}#help.on.two{color:#ffcf5a}#help i{font-style:normal}#help:hover{background:#121a30}
+#help kbd{font:700 13px/20px "JetBrains Mono",Consolas,monospace;padding:0 7px;color:#0a0f1f;background:#59627a;border-radius:3px;box-shadow:0 3px 0 #333a50;text-shadow:none}#help.on kbd{background:#c9d5f2;box-shadow:0 3px 0 #6d7ba6}
+@media(hover:none) and (pointer:coarse){#help{padding:11px 16px 13px}#help kbd{display:none}}@media(prefers-reduced-motion:reduce){#help.on{animation:none}}
+/* on the trolleybus the words stand between the clock and the roof, so that you see who is about to hit you */
+#hud.ride #shout{top:calc(var(--under,120px) + 10px)!important;padding:1px 14px;line-height:1.2}
+@media(max-height:520px){#hud.ride #shout{top:auto!important;bottom:56px;font-size:15px;padding:1px 10px}}
+@media(max-width:560px){#hud.ride #shout{top:calc(var(--under,120px) + 44px)!important}}@media(max-width:520px){#clock .waves{white-space:normal!important}#clock .waves span{white-space:nowrap}}
+/* a boss comes in: everything else on the screen makes room for the name */
+#hud{transition:opacity .16s}#hud.cut{opacity:0}
+#intro{position:fixed;inset:0;pointer-events:none;overflow:hidden}#intro::before,#intro::after{content:"";position:absolute;left:0;right:0;height:11vh;background:#04060d;transition:transform .28s cubic-bezier(.2,.8,.2,1)}#intro::before{top:0;transform:translateY(-101%)}#intro::after{bottom:0;transform:translateY(101%)}#intro.on::before,#intro.on::after{transform:none}
+#intro div{position:absolute;left:0;right:0;bottom:11vh;display:grid;justify-items:start;gap:4px;padding:34px 6vw 20px;background:linear-gradient(#080b1600,#080b16e0 46%);opacity:0}#intro.on div{opacity:1;transition:opacity .1s .2s}
+#intro b{font:600 clamp(44px,8.6vw,128px)/.84 Handjet,"JetBrains Mono",monospace;color:var(--blood);letter-spacing:.01em;text-wrap:balance;transform:scale(1.25);transform-origin:0 100%}#intro.on b{transform:none;transition:transform .22s .2s cubic-bezier(.2,1.4,.4,1)}#intro span{font-size:clamp(17px,2.1vw,28px);line-height:1.25;font-weight:700;color:var(--bone)}
+@media(prefers-reduced-motion:reduce){#hud,#intro::before,#intro::after,#intro.on div,#intro.on b{transition:none}#intro b{transform:none}}
 #push span:not(.on) kbd{background:#59627a;box-shadow:0 3px 0 #333a50}
 @keyframes ready{0%{transform:scale(1.25);filter:brightness(1.7)}100%{transform:none;filter:none}}
 @media(hover:none) and (pointer:coarse){#push kbd{display:none}}
@@ -287,7 +300,7 @@ div.card{cursor:default}
       <div class="more"><button id="foes" data-t>Enemy library</button><button id="notes" data-t>What turns into what</button><button id="rig" data-t>Upgrades</button><button id="shelf" data-t>Keepsakes</button><button id="sticks" data-t>Stickers</button><button id="tops" data-t>Leaderboard</button><button id="settings" data-t>Settings</button><button id="review" data-t>Feedback</button><button id="lang">Монгол</button></div>
     </div>
     <ul id="how">
-      <li class="keys one"><kbd>WASD</kbd><kbd>↑↓←→</kbd><span data-t>Walk</span></li><li class="keys one"><kbd>Space</kbd><span data-t>Block</span></li><li class="keys pair"><b>1</b><kbd>WASD</kbd><kbd>Space</kbd><span data-t>You</span></li><li class="keys pair"><b>2</b><kbd>↑↓←→</kbd><kbd>Enter</kbd><span data-t>Monitor</span></li><li class="keys"><kbd>P</kbd><span data-t>Pause</span></li><li class="keys"><kbd>M</kbd><span data-t>Sound</span></li>
+      <li class="keys one"><kbd>WASD</kbd><kbd>↑↓←→</kbd><span data-t>Walk</span></li><li class="keys one"><kbd>Space</kbd><span data-t>Block</span></li><li class="keys pair"><b>1</b><kbd>WASD</kbd><kbd>Space</kbd><span data-t>You</span></li><li class="keys pair"><b>2</b><kbd>↑↓←→</kbd><kbd>Enter</kbd><span data-t>Monitor</span></li><li class="keys"><kbd>E</kbd><span data-t>Friend helps</span></li><li class="keys"><kbd>P</kbd><span data-t>Pause</span></li><li class="keys"><kbd>M</kbd><span data-t>Sound</span></li>
       <li id="pads" hidden></li><li class="touch" data-t>Drag to walk</li><li class="touch" data-t>Tap with a second finger to block</li>
     </ul>
     <small id="best" hidden></small>
@@ -307,8 +320,10 @@ div.card{cursor:default}
   <div id="shout" aria-live="polite"></div>
   <div id="pin" aria-live="polite" hidden></div>
   <div id="map" aria-hidden="true"><p id="phone"><span id="chill"></span><span id="cell"></span></p><canvas id="chart"></canvas><small id="place"></small></div>
-  <div id="foot"><div id="boss"></div><div id="super"></div><div id="hands"><div id="load"><canvas aria-hidden="true"></canvas><b></b><i></i><u aria-hidden="true">&gt;</u></div><div id="push"></div></div></div>
+  <div id="foot"><div id="boss"></div><div id="super"></div><div id="hands"><button id="help" class="wait" tabindex="-1"></button><div id="load"><canvas aria-hidden="true"></canvas><b></b><i></i><u aria-hidden="true">&gt;</u></div><div id="push"></div></div></div>
 </div>
+
+<div id="intro" aria-live="assertive" hidden></div>
 
 <section id="home" hidden><canvas id="room" aria-hidden="true"></canvas><p class="sr" id="told" aria-live="polite"></p><button id="skip">Skip</button></section>
 

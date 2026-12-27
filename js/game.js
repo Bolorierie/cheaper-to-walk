@@ -139,10 +139,12 @@ const E={
  ghoul:{hp:64,spd:88,dmg:13,xp:4,r:13,m:1.3,rate:7},
  knight:{hp:170,spd:50,dmg:18,xp:6,r:15,m:3.4},
  vampire:{hp:135,spd:74,dmg:16,xp:6,r:15,m:2},
+ hare:{hp:40,spd:66,dmg:9,xp:4,r:11,m:1.3},          // only on the trolleybus, like the conductor
  urn:{hp:10,spd:0,dmg:0,xp:0,r:11,m:99,still:1},
  hound:{hp:1000,spd:64,dmg:16,xp:40,r:30,m:30,boss:'The last bus',line:'"How much is it?" Nobody answers.',gone:'Its lights go off one by one.',ai:'charge'},
  snap:{hp:3000,spd:56,dmg:15,xp:60,r:28,m:30,boss:'The square photographer',line:'"Nobody moves."',gone:'He folds up his cloth and goes.',ai:'snap'},
  widow:{hp:9000,spd:42,dmg:22,xp:80,r:36,m:40,boss:'The Chimney',line:'Hold your breath.',gone:'You can see the street lamps again.',ai:'shoot'},
+ conductor:{hp:4000,spd:50,dmg:16,xp:70,r:20,m:30,boss:'The conductor',line:'"Tickets."',gone:'The tickets are still falling.'},
  meter:{hp:15000,spd:62,dmg:22,xp:120,r:34,m:45,boss:'The taxi nobody called',line:'The price has gone back up.',gone:'The meter goes back to zero.',ai:'charge'},
  count:{hp:60000,spd:58,dmg:26,xp:200,r:38,m:50,boss:'The man at the arch',line:'"Let me take it the last bit."',gone:'Two corners of the box get lighter.',ai:'count'},
 };
@@ -202,7 +204,7 @@ const EVENTS=[
 /* Points. metre: every metre walked. foe: times the enemy's own worth, 1 to 6. elite: a big red one. block: a clean block,
    worth that much more for each one in a row, up to streak, until something hurts you. */
 /* home: for getting there, friend: for each friend who got there too, whole: if the box was never dropped. */
-const POINTS={home:10000,friend:2500,whole:2500,metre:10,foe:1,elite:1000,block:250,streak:5,hound:5000,snap:6000,widow:10000,meter:14000,count:25000};
+const POINTS={home:10000,friend:2500,whole:2500,metre:10,foe:1,elite:1000,block:250,streak:5,hound:5000,snap:6000,widow:10000,conductor:7000,strike:300,meter:14000,count:25000};
 
 /* THE WALKS. Each one is its own way through the real town: UB.ROUTES in ubmap.js has where it starts, where it stops and how far it is.
    ask: what can be waiting at each stop (JOBS), one of them is drawn. doors: open entrances on the way to each stop.
@@ -271,10 +273,12 @@ const KEEP={
  pumpkin:{foe:'The man facing the wrong way',name:'Watch with no hands',txt:"No, you don't know what time it is.",many:1300},
  ghoul:{foe:'Long dog',name:'Long leash',txt:'You are still waiting for the end of it.',many:1200},
  knight:{foe:'Empty taxi',name:'Taxi meter',txt:"It says zero. Don't get in.",many:1000},
+ hare:{foe:'Fare dodger',name:'Hat with ears',txt:'One ear still turns when a bus goes by.',many:12},
  vampire:{foe:'The fourth',name:'Fourth screw',txt:'Only three were left over.',many:350},
  hound:{foe:'The last bus',name:'Bus ticket',txt:'There is no price on it.',many:1},
  snap:{foe:'The square photographer',name:'Old photograph',txt:'There are four of you in it.',many:1},
  widow:{foe:'The Chimney',name:'Warm brick',txt:'Somebody was only trying to keep warm.',many:1},
+ conductor:{foe:'The conductor',name:'Ticket punch',txt:'It clicks once at every stop. You are at home.',many:1},
  meter:{foe:'The taxi nobody called',name:'Roof light',txt:'It comes on when you get tired.',many:1},
  count:{foe:'The man at the arch',name:'Leather glove',txt:'It is still holding its hand out.',many:1},
 };
@@ -291,9 +295,11 @@ const ABOUT={
  ghoul:['Very fast, and longer than it should be. It slides on ice.','Turn sharply on the ice and it slides past you.'],
  knight:['Nobody is driving. The toughest one there is, except for the bosses.','Slow enough to walk away from. Do not get in.'],
  vampire:['Counts itself as one of you. It only comes on the last stretch.','Fast and tough. Evolve something before you get there.'],
+ hare:['Got on in 1987 and never paid. The hat grew ears.','Hit first when you see the "!", then throw.'],
  hound:['Stops, points its lights at you, and drives straight at you.','Step aside, or block at the last moment to stun it.'],
  snap:['Counts to three and takes your picture. Everyone in it has to stand still.','Stop walking just before the flash.'],
  widow:['Blows a ring of smoke in every direction.','Walk between the puffs, or block one and send it back.'],
+ conductor:['Comes down the aisle when everybody else has gone out of the window.','Hit back at the last moment, and send the tickets back.'],
  meter:['Everything the empty taxis are, only bigger. It turns its lights on and comes.','Step aside, or block at the last moment to stun it.'],
  count:['Throws, calls the black bags, and is suddenly standing next to you.','You do not have to win. Hold on until the lamp comes on.'],
 };
@@ -306,7 +312,7 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 const C={bone:rgb('#eceaf0'),blood:rgb('#ff4a55'),lamp:rgb('#ffd9a0'),gold:rgb('#ffcf5a'),fire:rgb('#ff8a3c'),soul:rgb('#79f0dc'),soul2:rgb('#86adff'),soul3:rgb('#ff8fb0'),sodium:rgb('#ffb066'),steel:rgb('#dfe8f4'),ice:rgb('#c9dcff'),mauve:rgb('#b79ae0'),stone:rgb('#a5abbd'),off:rgb('#59627a'),led:rgb('#ff5ac8'),laser:rgb('#6dff4a'),print:rgb('#4d5f86'),dent:rgb('#060a18'),breath:rgb('#dbe6f7'),white:[1,1,1]};
 const SMOKE=[rgb('#8d8577'),rgb('#6b6660')];
-const TONE={rat:rgb('#d3b088'),zombie:rgb('#c89a78'),bat:rgb('#8089b0'),skeleton:rgb('#ff9a52'),hand:rgb('#b98a64'),ghost:rgb('#b9ada0'),spider:rgb('#bfe6ff'),pumpkin:rgb('#f0924a'),ghoul:rgb('#c0ab8e'),knight:rgb('#ffd98a'),vampire:rgb('#97a4cc'),urn:C.white,hound:rgb('#ff7a70'),snap:rgb('#d6b98a'),widow:rgb('#c9b8a6'),meter:rgb('#ffd98a'),count:rgb('#e6bd86')};
+const TONE={rat:rgb('#d3b088'),zombie:rgb('#c89a78'),bat:rgb('#8089b0'),skeleton:rgb('#ff9a52'),hand:rgb('#b98a64'),ghost:rgb('#b9ada0'),spider:rgb('#bfe6ff'),pumpkin:rgb('#f0924a'),ghoul:rgb('#c0ab8e'),knight:rgb('#ffd98a'),vampire:rgb('#97a4cc'),urn:C.white,hound:rgb('#ff7a70'),hare:rgb('#8fd3e6'),conductor:rgb('#8ea4e6'),snap:rgb('#d6b98a'),widow:rgb('#c9b8a6'),meter:rgb('#ffd98a'),count:rgb('#e6bd86')};
 const store=(k,v,f)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('walk-'+k));localStorage.setItem('walk-'+k,JSON.stringify(v,f))}catch{return null}};
 let shaking=store('shake')??!calm;                // the picture shakes on hard hits, blocks and fireworks
 let mute=!!store('mute'),duo=!!store('duo');const vol={street:1,fx:1,song:1,...store('vol')};
@@ -523,10 +529,10 @@ function wayhome(dt){
  /* he does not come looking for you: he waits where you have to go */
  if(S.early&&!S.gate&&S.t>S.early+5)S.gate=1;
  if(S.stage!=='home'){                            // the last wave of the other walks: somebody comes for the box, and it is over as soon as you beat them
-  if(S.gate===1){S.gate=2;const[k,hp0]=course().last;S.last=spawn(k,...edge(60),{hp0,...BIG[k]}).id;say(E[k].boss+'\n'+E[k].line,3.6);play(k);cam.sh=8}
+  if(S.gate===1){S.gate=2;const[k,hp0]=course().last;const e=spawn(k,...edge(60),{hp0,...BIG[k]});S.last=e.id;entrance(e)}
   else if(S.gate===2&&S.due>S.t+2.5&&!S.en.some(e=>e.id===S.last&&!e.dead))S.due=S.t+2.5;
   return}
- if(S.gate===1&&Math.abs(p.x-ARCH.x)<vw/2+90&&Math.abs(p.y-ARCH.y)<vh/2+90){S.gate=2;const[x,y]=atGoal(p)?edge(60):[ARCH.x,ARCH.y+20];spawn('count',x,y);say(E.count.boss+'\n'+E.count.line,3.6);play('count');cam.sh=8}
+ if(S.gate===1&&Math.abs(p.x-ARCH.x)<vw/2+90&&Math.abs(p.y-ARCH.y)<vh/2+90){S.gate=2;const[x,y]=atGoal(p)?edge(60):[ARCH.x,ARCH.y+20];entrance(spawn('count',x,y))}
 }
 /* walk up to a stand and it turns; all three, and Gandan looks after you for the rest of the way */
 function bless(){const p=S.p;S.blessed=1;recalc();p.hp=Math.min(B.maxhp,p.hp+30);strike(.6);say('Gandan is looking after you.\nThe box stays in your hands, and you heal as you walk.',5)}
@@ -629,7 +635,7 @@ function route(k){if(UB.route===k)return;UB.go(k);porches=null;rest.length=0;cha
 const newRun=(eve=0,duo=0,{who,arm}=picked(),day=+(!eve&&byDay()),stage=eve?'home':going())=>(route(stage),{stage,eve,duo,day,pick:picks(stage),who,phone:100,cut:rnd(COLD.to,COLD.from),dead:0,doors:doors(STAGE[stage].doors),warm:null,fizz:0,dents:0,beat:{},t:eve?-EVE.lead:0,phase:'play',id:1,p:{x:(eve?UB.square:UB.start).x,y:(eve?UB.square:UB.start).y,vx:0,vy:0,hp:PLAYER.hp+(WHO[who].hp||0)+(rig.psu||0)*RIG.psu.by,fx:1,fy:0,face:1,walk:0,inv:0,guard:0,wait:-9,full:1,pop:0,shove:0,met:0,aim:0,tired:0},lv:1,xp:0,pend:0,rr:3+(WHO[who].rr||0)+(rig.ram||0),kills:0,rig:{...rig},
  stop:0,via:0,km:wayKm(eve,stage),near:99,far:wayKm(eve,stage),job:null,green:0,nag:0,gate:0,lamp:0,early:0,due:stage==='home'?SHIFT:1e6,line:0,by:'',wave:0,last:0,outs:0,dark:0,night:0,unlit:0,falls:0,blow:0,
  w:{[arm]:{lv:1+(rig.macro||0)*RIG.macro.by,t:.4}},cash:0,put:0,shut:{},at:null,tea:0,wheels:UB.wheels.map(w=>({x:w.x,y:w.y,on:0})),blessed:0,men:[],strip:[],numb:0,box:null,boxT:0,pals:crew(who),saved:0,sup:{},silk:rig.charm||0,bag:[],shone:0,fuse:0,bangs:[],kept:{},
- g:{},more:{},cabs:[],smog:[],ices:[],news:0,sausage:0,dealt:{},en:[],pr:[],sw:[],lash:[],beams:[],rings:[],fires:[],bolts:[],shots:[],gems:[],items:[],ev:0,spawnT:0,lobT:0,clash:[],hint:0,pts:{walk:0,foes:0,blocks:0,bosses:0,home:0},streak:0,urnT:3,chest:0,endT:0});
+ g:{},more:{},cabs:[],smog:[],ices:[],news:0,sausage:0,dealt:{},en:[],pr:[],sw:[],lash:[],beams:[],rings:[],fires:[],bolts:[],shots:[],gems:[],items:[],ev:0,spawnT:0,lobT:0,clash:[],hint:0,pts:{walk:0,foes:0,blocks:0,bosses:0,home:0},streak:0,urnT:3,chest:0,endT:0,move:1,turn:0,nope:0,glare:null,burst:null,kicks:[],kickT:1,rode:{},shutT:0,bus:null});
 
 function recalc(){const g=k=>S.g[k]||0,x=k=>(S.more?.[k]||0)*EXTRA[k].by,c=WHO[S.who],r=k=>(S.rig[k]||0)*RIG[k].by;
  B={block:(c.block||1)*(1-.08*g('strap'))*(1-r('tower')),last:1+.12*g('bank'),dodge:.06*g('scarf'),might:(1+.12*g('stone'))*(c.might||1)*(1+r('cpu'))*(1+x('hit')),extra:g('pockets'),more:r('hub'),thru:r('fibre'),area:1+.1*g('gloves'),regen:.4*g('lunch')+(S.blessed?1:0)+r('paste'),cool:(1-.07*g('coffee'))*(1-r('cool')),reach:PLAYER.reach*(1+.3*g('keys'))*(c.reach||1)*(1+r('wifi')),armor:g('coat'),maxhp:PLAYER.hp+(c.hp||0)+15*g('coat')+r('psu')+x('warm'),speed:PLAYER.speed*(1+.08*g('boots'))*(c.speed||1)*(1+r('ssd'))*(1+x('stride'))}}
@@ -674,7 +680,7 @@ function waveOf(s=S){
 /* a new wave: its number goes up over the street, with whoever is coming */
 let flagT=0;
 /* the banner hangs right under the clock, however many lines the clock has */
-if(window.ResizeObserver)new ResizeObserver(()=>{const c=$('clock'),up=$('wave').parentElement,b=c.getBoundingClientRect().bottom-up.getBoundingClientRect().top;if(b>0)up.style.setProperty('--under',Math.round(b+8)+'px')}).observe($('clock'));
+if(window.ResizeObserver)new ResizeObserver(()=>{const c=$('clock'),up=$('wave').parentElement,b=c.getBoundingClientRect().bottom-up.getBoundingClientRect().top;if(b>0)up.style.setProperty('--under',Math.round(b/ui+8)+'px')}).observe($('clock'));
 function banner(w){
  const el=$('wave'),old=S.shown||[],a=[...new Set(w.row[0])],k=w.end&&S.stage!=='home'?[course().last[0],...a].slice(0,3):a;S.shown=a;flagT=3.8;
  el.className=w.end?'end':'';el.innerHTML=`<b>${w.end?T('Last wave'):T('Wave {}',w.n)}${w.end?'':` <i>/ ${w.of}</i>`}</b><div>${k.map(k=>`<span${old.includes(k)?'':' class="new"'}><canvas></canvas>${esc(T(metYet(k)||E[k].boss?KEEP[k].foe:'???'))}</span>`).join('')}</div>`;
@@ -683,7 +689,8 @@ function banner(w){
 }
 function spawner(dt){
  const w=waveOf(),[types,min,every]=w.row,at=S.t<0?9:S.t%WAVE.secs,pause=!w.end&&S.t>0&&at>WAVE.secs-WAVE.rest;
- if(w.n!==S.wave){S.wave=w.n;banner(w)}
+ if(w.n!==S.wave){S.wave=w.n;S.move=1;banner(w)}
+ if(!S.told2&&S.t>34&&!store('helped')&&helper()){S.told2=1;say(thumbs()?'Your friends can help: tap the button below.':T('Press {}. {} has an idea.',helpKey(),T(helper().name)),4.5)}
  if(pause&&S.calm!==w.n+(S.t>w.n*WAVE.secs?.5:0)){S.calm=w.n+(S.t>w.n*WAVE.secs?.5:0);for(const g of S.gems)g.on=true;play('magnet')}     // the street is quiet for a moment, and everything on the ground comes to you
  S.spawnT-=dt*(at<WAVE.rush&&S.t>WAVE.rush?WAVE.fast:1);
  if(S.spawnT<=0&&!pause){
@@ -699,7 +706,7 @@ function spawner(dt){
   if(plan[S.ev][1]==='boss'&&S.job&&S.t<plan[S.ev][0]+45)break;      // a boss waits until you have finished what you are doing, for a while
   const [,what,arg]=plan[S.ev++];
   if(what==='elite')spawn(types[types.length-1]==='bat'?types[0]:pick(types),...edge(50),{elite:1});
-  if(what==='boss'){const [x,y]=edge(60);spawn(arg,x,y);say(E[arg].boss+'\n'+E[arg].line,3.6);play(arg);cam.sh=8}
+  if(what==='boss'){entrance(spawn(arg,...edge(60)))}
   if(what==='arch')S.gate||=1;
   if(what==='swarm'){
    const a=rnd(6.28),D=Math.hypot(vw,vh)/2+60,x=S.p.x+Math.cos(a)*D,y=S.p.y+Math.sin(a)*D;
@@ -752,7 +759,7 @@ function slay(e){
  const d=E[e.k],n=fx.length;e.dead=true;play(e.k==='urn'?'urn':d.boss?'boss':'die',e.x);
  puff(e.x,e.y-14,['0','Q','8','&','%','*',':','#'],TONE[e.k],d.boss?70:e.elite?26:8,d.boss?190:80,.7);topple(e,n);
  if(e.k==='urn'){let q=rnd(Object.values(PILE).reduce((n,o)=>n+o.odds,0));S.items.push({k:Object.keys(PILE).find(k=>(q-=PILE[k].odds)<0)||'soup',x:e.x,y:e.y});return}
- S.kills++;if(S.dark>0&&++S.unlit===NIGHTS)award('night');if(d.boss&&!(S.hurtAt>e.born))award('clean');S.beat[e.k]=(S.beat[e.k]||0)+1;if(d.boss)points('bosses',POINTS[e.k],e.x,e.y-60);else if(e.elite)points('foes',POINTS.elite,e.x,e.y-30);else S.pts.foes+=d.xp*POINTS.foe;
+ S.kills++;if(S.dark>0&&++S.unlit===NIGHTS)award('night');if(d.boss&&!(S.hurtAt>e.born)&&!(S.bus&&S.bus.hurt))award('clean');S.beat[e.k]=(S.beat[e.k]||0)+1;if(d.boss)points('bosses',POINTS[e.k],e.x,e.y-60);else if(e.elite)points('foes',POINTS.elite,e.x,e.y-30);else S.pts.foes+=d.xp*POINTS.foe;
  if(d.boss||e.elite){S.items.push({k:'chest',x:e.x,y:e.y,n:d.boss?3:1});if(d.boss){cam.sh=10;say(d.gone,3)}}
  leave1(e,d);
  const v=(e.xp||d.xp)*(e.elite?5:1);
@@ -774,7 +781,7 @@ function wound(d,by){
  puff(p.x,p.y-16,['*','.',"'"],C.blood,9,90);
  if(p.hp<=0&&S.silk)rise();
  else if(p.hp<=0){p.hp=0;S.phase='dead';S.endT=0;play('over');puff(p.x,p.y-12,['*','+','.','x'],C.blood,40,150,1)}
- else if(!S.box&&!S.blessed&&d>=DROP.dmg&&S.t>DROP.from&&S.t<(S.stage==='home'?SHIFT:S.due)-35&&S.t>S.boxT&&Math.random()<DROP.odds){const a=rnd(6.28);S.dents++;S.box={x:p.x,y:p.y,vx:Math.cos(a)*410,vy:Math.sin(a)*410,t:0,by:0,left:0};say('You dropped the box! Grab it.',2);play('urn');cam.sh=8}
+ else if(!S.box&&!S.blessed&&!S.bus&&d>=DROP.dmg&&S.t>DROP.from&&S.t<(S.stage==='home'?SHIFT:S.due)-35&&S.t>S.boxT&&Math.random()<DROP.odds){const a=rnd(6.28);S.dents++;S.box={x:p.x,y:p.y,vx:Math.cos(a)*410,vy:Math.sin(a)*410,t:0,by:0,left:0};say('You dropped the box! Grab it.',2);play('urn');cam.sh=8}
 }
 
 /* ---- Super items. S.sup holds the seconds left of each one that is running; they can overlap. ---- */
@@ -789,7 +796,7 @@ function grab(k){
  if(k==='silk')S.silk=1;else S.sup[k]=d.secs*B.last;
 }
 /* a share of whatever health they have in total, so it still counts at the end of the way. Big red ones and bosses take far less. */
-const bash=(e,share,push,x,y)=>hurt(e,E[e.k].boss?e.max*share*.016:e.elite?e.max*share*.14:e.max*share+12,'super',push,x,y);
+const bash=(e,share,push,x,y,k='super')=>hurt(e,E[e.k].boss?e.max*share*.016:e.elite?e.max*share*.14:e.max*share+12,k,push,x,y);
 function supers(dt){
  const p=S.p,s=S.sup;
  while(S.shone<SHINE.length&&S.t>=SHINE[S.shone]){S.shone++;shine(...edge(60));say('Something is shining over there.',2.2);play('chest')}
@@ -876,7 +883,7 @@ function team(dt){
 /* Player two. Monitor walks with the arrows and shoves with the big screen, and the ordinary ones come after Monitor as well. */
 const fling=(s,who)=>{const e=S.en.find(e=>!e.dead&&(s.from?e.id===s.from:e.k===s.by)),a=e?Math.atan2(e.y-s.y,e.x-s.x):Math.atan2(-s.vy,-s.vx);s.l=0;S.pr.push({k:who,ch:s.ch,x:s.x,y:s.y,vx:Math.cos(a)*430,vy:Math.sin(a)*430,l:1.6,dmg:55+age()*.6,r:10,left:e&&E[e.k].boss?99:6,h:{}})};
 function shove(){
- const f=S&&S.duo&&S.pals[0];if(!f||mode!=='play'||S.phase!=='play'||S.warm||riding()||f.down||f.wait>0)return;f.guard=PARRY.open;f.full=f.wait=TWO.wait;f.shove=.26;f.met=0;play('swing');buzz('shove',2);
+ const f=S&&S.duo&&S.pals[0];if(f&&S.bus&&!cue){punch(f);return}if(!f||mode!=='play'||S.phase!=='play'||S.warm||riding()||f.down||f.wait>0)return;f.guard=PARRY.open;f.full=f.wait=TWO.wait;f.shove=.26;f.met=0;play('swing');buzz('shove',2);
  const t=closest(f.x,f.y,130);f.aim=t?Math.atan2(t.y-f.y,t.x-f.x):f.a}
 function second(f,dt){
  const p=S.p;f.wait-=dt;f.guard-=dt;f.shove-=dt;if(f.down||f.lost){f.vx=f.vy=0;return}
@@ -898,7 +905,7 @@ const armed=()=>!S.box&&!riding();                         // no box in your han
 /* how far the next block has recharged, 0 to 1 */
 const charge=p=>p.wait>0?Math.min(1,Math.max(0,1-p.wait/p.full)):1;
 function brace(){
- const p=S&&S.p;if(!p||mode!=='play'||S.phase!=='play')return;if(S.warm){S.warm.out=1;return}if(p.wait>0||!armed())return;
+ const p=S&&S.p;if(!p||mode!=='play'||S.phase!=='play')return;if(cue&&cue.on){if(cue.t>ENTER.skip)cue.t=Math.max(cue.t,ENTER.secs-ENTER.over);return}if(S.bus){punch(p);return}if(S.warm){S.warm.out=1;return}if(p.wait>0||!armed())return;
  p.tired=p.met===2||p.wait<-1.5?0:p.met?p.tired:Math.min(4,p.tired+1);p.guard=PARRY.open;p.full=p.wait=(PARRY.miss+PARRY.tired*p.tired)*B.block;p.shove=.26;p.met=0;play('swing');buzz('shove');
  let t=closest(p.x,p.y,130),d=t?Math.hypot(t.x-p.x,t.y-p.y):130;for(const s of S.shots){const q=Math.hypot(s.x-p.x,s.y-p.y);if(q<d){d=q;t=s}}
  p.aim=t?Math.atan2(t.y-p.y,t.x-p.x):Math.atan2(p.fy,p.fx);
@@ -1036,6 +1043,261 @@ function tools(dt){
  }
 }
 
+/* ---- A boss comes: the street stops, the picture goes over to them and their name comes up. The block button goes on at once.
+   cue: who it is, and how long it has been going on, in real seconds. Nothing moves until it is over. ---- */
+const ENTER={secs:2.2,over:.34,skip:.45,zoom:1.45};let cue=null;
+function entrance(e){
+ const d=E[e.k];cue={e,t:0,on:0};play(e.k);cam.sh=8;strike(.5);
+ $('intro').innerHTML=`<div><b>${esc(T(d.boss))}</b><span>${esc(T(d.line))}</span></div>`;
+}
+function endCue(){cue=null;const e=$('intro');e.hidden=true;e.classList.remove('on');$('hud').classList.remove('cut')}
+function showCue(dt){
+ const e=$('intro');if(!cue.on){cue.on=1;e.hidden=false;$('hud').classList.add('cut');requestAnimationFrame(()=>e.classList.add('on'))}
+ cue.t+=dt;cue.e.a+=dt;if(cue.t>=ENTER.secs)endCue()}
+/* how far the picture has gone over to them, 0 to 1 */
+const looking=()=>{if(!cue||!cue.on)return 0;if(calm)return 1;const k=Math.max(0,Math.min(1,cue.t/ENTER.over,(ENTER.secs-cue.t)/ENTER.over));return k*k*(3-2*k)};
+/* slow motion, for the big hits. secs are real ones; to: how fast everything still goes */
+let tempo=1,slowFor=0;const slowly=(secs,to=.25)=>{slowFor=Math.max(slowFor,secs);tempo=Math.min(tempo,to)};
+const pace1=dt=>{if(slowFor>0)slowFor-=dt;else if(tempo<1){tempo+=(1-tempo)*(1-Math.exp(-9*dt));if(tempo>.985)tempo=1}};
+
+/* ---- Once in every wave a friend does something big. They take turns: Monitor's screen, then every key on the keyboard. ---- */
+const HELP={stun:4,boss:1.3,ring:340,secs:.55,share:.45,push:430},ROWS='QWERTYUIOPASDFGHJKLZXCVBNM';
+const well=f=>!!f&&!f.down&&!f.lost,helper=()=>well(S.pals[S.turn])?S.pals[S.turn]:S.pals.find(well)||null;
+function helpOut(){
+ if(!S||mode!=='play'||S.phase!=='play'||S.warm||cue||(S.bus&&S.bus.st==='end'))return;
+ if(!S.move){if(!(S.nope>S.t)){S.nope=S.t+3;play('block');say('They need a rest until the next wave.',1.4)}return}
+ const f=helper();if(!f){say('Nobody is standing. Go and help them up.',1.8);return}
+ const i=S.pals.indexOf(f),o=riding()?S.p:f;S.move=0;S.turn=1-i;store('helped',1);cam.sh=Math.max(cam.sh,8);buzz('shove');regrid();
+ if(i){S.burst={x:o.x,y:o.y,t:0,h:{}};play('type');say('Every key at once!',1.3);return}
+ S.glare={x:o.x,y:o.y-22,t:0};strike(1.3);play('glare');say('Full brightness!',1.3);for(const s of S.shots)puff(s.x,s.y-10,['*','.'],C.white,3,60,.4);S.shots=[];
+ for(const e of S.en){const d=E[e.k];if(e.dead||d.still||(!S.bus&&(Math.abs(e.x-S.p.x)>vw/2+20||Math.abs(e.y-S.p.y)>vh/2+20)))continue;if(e.st){if(e.st!=='sit'&&e.st!=='fly')e.stun=Math.max(e.stun||0,d.boss?1.6:3);continue}
+  if(e.life!==undefined){hurt(e,e.max,'pals',60);continue}e.stun=Math.max(e.stun||0,d.boss?HELP.boss:HELP.stun);e.strike=e.warn=e.ai=0}
+}
+/* the letters fly out in a ring, and whoever they pass gets thrown back, once */
+function helping(dt){
+ if(S.glare&&(S.glare.t+=dt)>1.1)S.glare=null;const b=S.burst;if(!b)return;const u=Math.min(1,(b.t+=dt)/HELP.secs),r=HELP.ring*(1-(1-u)**2);
+ near(b.x,b.y,r,e=>{if(b.h[e.id])return;b.h[e.id]=1;if(e.st){if(e.st!=='sit'&&e.st!=='fly')tap(e,2,Math.atan2(e.y-b.y,e.x-b.x),340)}else bash(e,HELP.share,HELP.push,b.x,b.y,'pals')});if(b.t>HELP.secs+.25)S.burst=null}
+
+/* ---- Things lying about that slide when you walk into them, and further on the ice. drag: how quickly they slow down, share: how much of
+   somebody's health they take, back: how well they come off a wall, last: how many people they knock over before they fall apart ---- */
+const KICK={max:5,every:2.6,strike:5,ten:10,
+ k:{kbin:{r:13,v:430,drag:1.2,share:.85,push:560,back:.45,last:99},ktyre:{r:13,v:480,drag:.55,share:.55,push:430,back:.85,last:99},kice:{r:14,v:450,drag:.38,share:.7,push:500,back:0,last:12,cold:1}}};
+function kick(o,a,hard=1){
+ const d=KICK.k[o.k];let best=-9,to=a;for(const q of[0,.14,-.14,.28,-.28,.42,-.42]){let n=-Math.abs(q)*2.5;ray(o.x,o.y,a+q,330,18,e=>{if(!E[e.k].still)n+=E[e.k].boss?3:1});for(const r of[40,80,120])if(UB.inside(o.x+Math.cos(a+q)*r,o.y+Math.sin(a+q)*r,10))n-=2;if(n>best){best=n;to=a+q}}      // it goes where most of them are and no wall is, if that is nearly where you kicked it
+ o.vx=Math.cos(to)*d.v*hard;o.vy=Math.sin(to)*d.v*hard;o.h={};o.n=0;o.go=1;play(o.k,o.x);cam.sh=Math.max(cam.sh,2.5);puff(o.x,o.y,['.',"'",'*'],C.ice,8,70,.4);store('kicked')||store('kicked',1);
+}
+function shatter(o){
+ o.gone=1;play('smash',o.x);cam.sh=Math.max(cam.sh,5);puff(o.x,o.y-10,['*','#','+',"'",'%'],C.ice,30,190,.8);S.bangs.push({x:o.x,y:o.y,t:0,r:74,c:2});
+ near(o.x,o.y,78,e=>{if(E[e.k].still||e.dead)return;hurt(e,e.max*(E[e.k].boss?.004:.15),'kick',120,o.x,o.y);if(!e.dead)e.stun=Math.max(e.stun||0,E[e.k].boss?.6:1.6)})}
+function kicks(dt){
+ const p=S.p;if((S.kickT-=dt)<=0){S.kickT=KICK.every;if(S.kicks.length<KICK.max&&!S.warm){const[x,y]=edge(50);if(!UB.inside(x,y,22)){const o={k:pick(Object.keys(KICK.k)),x,y,vx:0,vy:0,a:0,n:0,h:{},go:0};blockers(o);S.kicks.push(o)}}}
+ for(const o of S.kicks){
+  const d=KICK.k[o.k];let v=Math.hypot(o.vx,o.vy);
+  if(v<150&&!S.warm)for(const w of S.duo&&well(S.pals[0])?[p,S.pals[0]]:[p]){
+   const q=off(o,w.x,w.y),two=w!==p;if(w.guard>0&&q<d.r+38){kick(o,w.aim,1.45);break}
+   if(q<d.r+10&&(two?w.w!==w.w0:Math.hypot(p.vx,p.vy)>30)){const h=two?w.a:Math.atan2(p.vy,p.vx),n=Math.atan2(o.y-w.y,o.x-w.x);if(Math.cos(n-h)>-.2){kick(o,h+Math.atan2(Math.sin(n-h),Math.cos(n-h))*.35,two?1:1+Math.min(.5,Math.max(0,Math.hypot(p.vx,p.vy)/PLAYER.speed-1)*.5));break}}}
+  v=Math.hypot(o.vx,o.vy);if(!o.go){if(Math.abs(o.x-p.x)>vw*.9||Math.abs(o.y-p.y)>vh)o.gone=1;continue}
+  const icy=Render.ice(o.x,o.y),f=Math.exp(-d.drag*(1-.8*icy)*dt),nx=o.x+o.vx*dt,ny=o.y+o.vy*dt;let wall=0;o.vx*=f;o.vy*=f;o.a+=Math.hypot(o.vx,o.vy)*dt/60*(o.vx<0?-1:1);
+  if(UB.inside(nx,o.y,d.r*.7)){o.vx*=-d.back;wall=1}else o.x=nx;if(UB.inside(o.x,ny,d.r*.7)){o.vy*=-d.back;wall=1}else o.y=ny;
+  if(wall){if(d.cold&&v>120){shatter(o);continue}if(v>90){play(o.k,o.x);puff(o.x,o.y-8,['*','.'],C.bone,5,70,.35)}o.h={}}
+  if(v>80)near(o.x,o.y,d.r,e=>{
+   if(o.h[e.id]||o.gone)return;o.h[e.id]=1;const s=E[e.k];if(s.still){hurt(e,999,'kick');return}
+   if(!o.n)hold=Math.max(hold,.035);o.n++;bash(e,d.share*Math.min(1.3,v/d.v),d.push,o.x-o.vx*.05,o.y-o.vy*.05,'kick');play('bones',e.x);cam.sh=Math.max(cam.sh,3);puff(e.x,e.y-14,['*','#','.'],C.lamp,4,90,.35);
+   if(!e.dead)e.stun=Math.max(e.stun||0,s.boss?.7:d.cold?1.8:.6);if(s.boss||e.elite){o.vx*=-.4;o.vy*=-.4}else{o.vx*=.97;o.vy*=.97}
+   if(o.n===KICK.strike){say('Strike!',1.4);play('level');slowly(.3,.35);cam.sh=9;points('foes',POINTS.strike,o.x,o.y-40)}else if(o.n===KICK.ten){say('Ten with one kick!',1.8);play('level');strike(.6);points('foes',POINTS.strike*2,o.x,o.y-40)}
+   if(o.n>=d.last)shatter(o)});
+  if(v<24){o.vx=o.vy=o.go=0;if(d.cold&&o.n)shatter(o)}
+ }
+ S.kicks=S.kicks.filter(o=>!o.gone);if(S.duo)S.pals[0].w0=S.pals[0].w;
+}
+
+/* ---- The trolleybus. It stands somewhere on the way; you pay at the door and it takes you two stops. Everybody on it gets up.
+   Inside there is no room to swing anything on a cable, so what you carry stays in the box: the block button hits, the third hit throws, and
+   hitting somebody who is just about to hit you (an exclamation mark) stuns them. The street outside waits: S.t stands still.
+   on: which part of each walk has one, at: how far along it if not at the beginning. L, up, low, wall: half its length, how far up and down the aisle you can go, and where the far wall is.
+   x and y of everybody inside go along with the bus, down Peace Avenue; whoever leaves through a window does not. ---- */
+const BUS={on:{home:[1,4],gandan:[1],square:[1],granny:[0],third:[1]},at:{granny:.6},fare:{min:300,at:.5},pay:1.1,near:46,
+ L:320,up:-24,low:32,wall:-44,speed:235,zoom:1.5,from:11400,to:-5400,late:150,doors:[2,7],pieces:10,rounds:4,
+ reach:64,every:.23,miss:.36,chain:1,wind:.5,early:.08,fumble:.34,charge:.75,hp:3};
+const NEON=[rgb('#ff3fa4'),rgb('#35d6ff'),rgb('#ffb23d'),rgb('#7a5cff')],TUBE=rgb('#d9fbff');
+const fare=()=>price(BUS.fare);
+/* where they stand on this walk: on the road nearest to the way, early in that part of it, and where they let you out */
+let parked=null,standsOf='';
+function busStops(){
+ if(standsOf===UB.route)return parked;standsOf=UB.route;const want=BUS.at[UB.route]||.22;
+ return parked=BUS.on[UB.route].map(i=>{
+  const w=UB.way(i),at=[0];for(let j=1;j<w.length;j++)at.push(at[j-1]+Math.hypot(w[j][0]-w[j-1][0],w[j][1]-w[j-1][1]));const L=at[at.length-1];let b=null,m=1e9,to=null,far=1e9;
+  for(let j=1;j<w.length-1;j++){const u=at[j]/L,[x,y]=w[j],z=Math.abs(u-.86);if(u>.6&&z<far&&!UB.inside(x,y,22)&&UB.reach(x,y)){far=z;to=[x,y]}
+   if(at[j]<600||u>want+.23)continue;const n=UB.onto(x,y,5);if(!n||n.d>170)continue;const s=n.d+230*Math.abs(Math.sin(n.a))+260*Math.abs(u-want);if(s<m){m=s;b={i,x:n.x,y:n.y,a:n.a,c:n.c,wx:x,wy:y}}}
+  if(!b||!to)return null;
+  let a=b.a;if(Math.cos(a)<0)a+=Math.PI;const c=Math.cos(a),n=Math.sin(a),s=(b.wx-b.x)*-n+(b.wy-b.y)*c<0?-1:1,o=UB.half(b.c)*.42;       // at the side of the road you come along, with the door towards you
+  const side=Math.abs(c)>.75?1:s,x=b.x-n*s*o,y=b.y+c*s*o;return{i,x,y,a,c,n,dx:x-n*side*40+c*20,dy:y+c*side*36+n*20,to}}).filter(Boolean)}
+/* you cannot walk through it */
+function bodywork(o,b){const x=o.x-b.x,y=o.y-b.y,u=x*b.c+y*b.n,v=-x*b.n+y*b.c,a=78-Math.abs(u),e=24-Math.abs(v);if(a<=0||e<=0)return;if(e<a){const q=(v<0?-1:1)*e;o.x-=b.n*q;o.y+=b.c*q}else{const q=(u<0?-1:1)*a;o.x+=b.c*q;o.y+=b.n*q}}
+let paying=0,stoodX=0,stoodY=0;
+function stand(p,dt){
+ const still=Math.hypot(p.x-stoodX,p.y-stoodY)<40*dt;stoodX=p.x;stoodY=p.y;let at=null;for(const b of busStops()){if(S.rode[b.i]||off(b,p.x,p.y)>700)continue;bodywork(p,b);if(S.duo)bodywork(S.pals[0],b);if(Math.hypot(p.x-b.dx,p.y-b.dy)<BUS.near)at=b}
+ if(!at||riding()||S.warm||S.box||S.job||S.t<0||S.early){paying=0;return}
+ const f=fare(),no=S.dark>0?'No electricity, no trolleybus.':S.en.some(e=>E[e.k].boss&&!e.dead)?'The driver sees who is behind you\nand keeps the doors shut.':S.cash<f?T('The trolleybus is {}. You have {}.',tug(f),tug(S.cash)):'';
+ if(no){paying=0;if(!(S.shutT>S.t)){S.shutT=S.t+7;say(no,2.4);play('block')}return}
+ if(!still){paying=Math.max(0,paying-dt*2);return}     // only for somebody who stops for it, not for a fight that passes the door
+ if((paying+=dt)>=BUS.pay){paying=0;getOn(at)}
+}
+/* everything of the street that is still in the air is left behind */
+const clearAway=()=>{for(const k of['en','pr','shots','sw','lash','beams','fires','bolts','rings','strip','men','cabs','smog','ices','bangs','kicks','clash','gems','items'])S[k]=[];S.glare=S.burst=null;fx=[];nums=[];fallen=[];chips=[];prints=[];powder=[];air=[];feet=[]};
+function getOn(b){
+ const p=S.p,hard=Math.min(1,S.t/SHIFT);S.cash-=fare();S.rode[b.i]=1;S.move=1;for(const g of S.gems)if(Math.abs(g.x-p.x)<vw/2&&Math.abs(g.y-p.y)<vh/2)note(g.v);
+ const left=S.items;clearAway();S.numb=0;
+ S.bus={i:b.i,to:b.to,from:[b.dx,b.dy],x:BUS.from,y:UB.avenue(BUS.from),v:0,road:0,t:0,q:0,st:'go',n:0,hard,holes:{},door:1,open:0,hurt:0,jolt:0,brake:0,spark:4,more:0,moreT:0,left,bag:[],fast:0,out:0,won:0};
+ const o=S.bus;p.x=o.x+100;p.y=o.y-6;p.fx=-1;p.fy=0;p.face=-1;p.vx=p.vy=p.guard=p.shove=p.wait=p.hitT=p.n=0;p.last=-9;p.free=p.fum=p.buf=0;S.pals.forEach((f,i)=>{f.free=f.fum=f.buf=0;f.x=p.x+34*(i+1);f.y=o.y+(i?14:-2);f.a=Math.PI;f.hitT=f.n=f.shove=f.dash=0;f.last=-9;f.rest=1.5});
+ const seats=[];for(let i=0;i<BUS.pieces;i++)if(!BUS.doors.includes(i))for(const e of[-15,15])if(Math.abs(i*64-288+e-100)>50)seats.push(i*64-288+e);
+ for(let n=0;n<11;n++){const x=seats.splice(Math.floor(rnd(seats.length)),1)[0];rider(n%4===3?hard>.3?'skeleton':'zombie':n%4===2?'zombie':'hare',o.x+x,o.y-32,'sit')}
+ fade=0;flagT=0;$('wave').classList.remove('on');play('coins');play('tramo');cam.sh=0;say('It is longer inside than outside.\nNobody looks up.',2.4)}
+const rider=(k,x,y,st)=>{const e=spawn(k,x,y,{st,q:rnd(.3),rest:rnd(1.3,.4),stun:0,reel:0});e.hp=e.max=k==='conductor'?22+16*S.bus.hard:k==='skeleton'?6:k==='zombie'?4:BUS.hp;return e};
+/* everything inside goes along with it */
+function haul(dx,dy){
+ const m=o=>{if(o&&!o.out){o.x+=dx;o.y+=dy}};m(S.p);S.pals.forEach(m);m(S.glare);m(S.burst);for(const l of[S.en,S.shots,S.gems,S.items,S.clash,S.bangs,nums,fx,fallen,chips])l.forEach(m)}
+const within=o=>{const b=S.bus;o.x=Math.max(b.x-BUS.L+20,Math.min(b.x+BUS.L-14,o.x));o.y=Math.max(b.y+BUS.up,Math.min(b.y+BUS.low,o.y))};
+const stood=()=>S.en.filter(e=>!e.dead&&e.st!=='sit'&&e.st!=='fly');
+function ride(dt){
+ const b=S.bus,p=S.p;b.t+=dt;b.q+=dt;const halt=b.st==='stop'||b.st==='end',want=halt?0:b.jolt>0?70:BUS.speed;b.v+=(want-b.v)*(1-Math.exp(-(want<b.v?2.8:1.2)*dt));if(halt&&b.v<5)b.v=0;
+ let x=b.x-b.v*dt;if(x<BUS.to){x=BUS.from;fade=0;for(const l of[fx,fallen,chips])for(const o of l)if(o.out)o.l=0}      // the end of the wires: the lights blink, and it is at the other end of the avenue
+ const y=UB.avenue(x);haul(x-b.x,y-b.y);b.road+=b.v*dt;b.x=x;b.y=y;b.open+=((b.door?1:0)-b.open)*(1-Math.exp(-7*dt));
+ if((b.spark-=dt)<=0&&b.v>90){b.spark=rnd(9,4);b.arc=.35;strike(.22);play('zap',b.x+260)}if(b.arc>0)b.arc-=dt;
+ regrid();walkers(dt);
+ /* he brakes: everybody goes to the front, and only you saw it coming */
+ if(b.brake>0&&(b.brake-=dt)<=0){b.jolt=.75;cam.sh=9;play('urn');p.kx=-300;for(const e of stood())if(!E[e.k].boss){e.kx-=430;e.reel=1;e.n0=0}}
+ b.jolt-=dt;
+ for(const e of S.en)if(!e.dead)rough(e,dt);
+ tickets(dt);helping(dt);crewIn(dt);S.en=S.en.filter(e=>!e.dead);
+ for(const s of S.sw)s.t+=dt;S.sw=S.sw.filter(s=>s.t<.24);for(const c of S.clash)c.t+=dt;S.clash=S.clash.filter(c=>c.t<.32);for(const o of S.bangs)o.t+=dt;S.bangs=S.bangs.filter(o=>o.t<.5);
+ for(const g of S.gems)g.on=true;const keep=S.items;S.items=[];gather(dt);S.items=keep;dust(dt);
+ for(const i of S.items){const q=off(i,p.x,p.y);if(b.won&&q>12){i.x+=(p.x-i.x)/q*330*dt;i.y+=(p.y-i.y)/q*330*dt}if(q<24){i.bag=1;b.bag.push(i);play('coins')}}S.items=S.items.filter(i=>!i.bag);      // into the pocket: you look at it when you are off the bus
+ if(S.phase!=='play'||!S.bus)return;
+ rounds(dt)}
+function walkers(dt){
+ const p=S.p,b=S.bus,two=S.duo&&S.pals[0];
+ for(const o of two?[p,two]:[p]){
+  if(o.down||o.lost)continue;const[mx,my]=o===p?steer():steer2(),q=Math.hypot(mx,my),v=B.speed*(o.hitT>.08?.35:1)*(b.st==='go'?.8:1);o.kx=(o.kx||0)*Math.exp(-6*dt);o.x+=o.kx*dt;
+  if(q>.12){o.x+=mx/Math.max(1,q)*v*dt;o.y+=my/Math.max(1,q)*v*.8*dt;if(o===p){p.fx=mx/q;p.fy=my/q;if(Math.abs(mx)>.1)p.face=mx<0?-1:1;p.walk+=dt*v/PLAYER.speed*1.75}else{o.a=Math.atan2(my,mx);o.w+=dt*v/PLAYER.speed*1.6}}
+  o.hitT-=dt;if(o.buf&&o.hitT<=0)punch(o);o.guard-=dt;o.shove-=dt;o.wait=0;if(o===p)o.inv-=dt;
+  for(const e of S.en){if(e.dead||e.st==='sit'||e.st==='fly')continue;const dx=o.x-e.x,dy=o.y-e.y,d=Math.hypot(dx,dy)||1,m=E[e.k].boss?26:17;if(d<m){const f=(m-d)*.5;o.x+=dx/d*f;o.y+=dy/d*f;if(!E[e.k].boss){e.x-=dx/d*f;e.y-=dy/d*f}}}
+  within(o)}
+ p.hp=Math.min(B.maxhp,p.hp+B.regen*dt)}
+/* the two of them stay close behind you and join in now and then */
+function crewIn(dt){
+ const p=S.p,b=S.bus;S.pals.forEach((f,i)=>{
+  if(f.lost)return;f.inv-=dt;f.rest-=dt;const mate=S.duo&&!i;
+  if(f.down){f.down+=dt;const by=off(p,f.x,f.y)<40||(S.duo&&i&&well(S.pals[0])&&off(S.pals[0],f.x,f.y)<40);f.help=by?f.help+dt:Math.max(0,f.help-dt*2);if(f.help>=PAL.help){raise(f);say(T('{} is back up.',T(f.name)),1.6);play('soup')}within(f);return}
+  if(f.dash>0&&(f.dash-=dt)>0&&!mate){beside(f);within(f);return}if(mate)return;
+  const tx=p.x+p.face*-34*(i+1)*(S.duo?1:1),ty=b.y+(i?18:-8),dx=tx-f.x,dy=ty-f.y,q=Math.hypot(dx,dy);if(q>7){const v=Math.min(150,q*4);f.x+=dx/q*v*dt;f.y+=dy/q*v*dt;f.w+=dt*v/80;f.a=Math.atan2(dy,dx)}
+  if(f.rest<=0){const e=stood().find(e=>off(e,f.x,f.y)<50&&!(e.reel>0));if(e){f.rest=rnd(3.4,2.2);f.a=Math.atan2(e.y-f.y,e.x-f.x);f.shove=.2;f.aim=f.a;tap(e,.8,f.a,170)}}within(f)})}
+
+/* one of them, for one step. st: sit, up (getting up), come, wind (about to hit), hit, toss (tickets), fly. reel: too shaken to do anything */
+function rough(e,dt){
+ const b=S.bus,d=E[e.k],p=S.duo&&e.id%3===1&&well(S.pals[0])?S.pals[0]:S.p;e.fl-=dt;if(e.st==='sit')return;if(e.st==='fly'){flying(e,dt);return}
+ e.x+=e.kx*dt;e.y+=e.ky*dt;const f=Math.exp(-7*dt);e.kx*=f;e.ky*=f;
+ if(e.stun>0||e.reel>0){e.stun-=dt;e.reel-=dt;e.warn=0;e.st='come';e.q=0;within(e);return}
+ e.q+=dt;const dx=p.x-e.x,dy=p.y-e.y,q=Math.hypot(dx,dy)||1,big=d.boss,busy=S.en.reduce((n,o)=>n+(!o.dead&&(o.st==='wind'||o.st==='hit'||o.st==='toss')),0);
+ if(e.st==='up'){e.y+=(b.y-10-e.y)*Math.min(1,5*dt);if(e.q>.5){e.st='come';e.q=0}return}
+ if(e.st==='wind'){const w=big?BUS.charge:BUS.wind;if(e.q<w*.7){e.dx=dx/q;e.dy=dy/q}if(e.q>=w){e.st=e.act==='toss'?'toss':'hit';e.q=0;e.warn=0;e.got=0;e.n=0;play('swing',e.x)}return}
+ if(e.st==='hit'){const v=big?440:240;e.x+=e.dx*v*dt;e.y+=e.dy*v*.7*dt;if(!e.got&&q<(big?36:28)){e.got=1;biff(p,e)}if(e.q>(big?.46:.2)){e.st='come';e.q=0;e.rest=big?rnd(1.3,.7):rnd(1.7,.8)-b.hard*.4}within(e);return}
+ if(e.st==='toss'){if(e.q>e.n*.16){e.n++;const a=Math.atan2(dy,dx)+rnd(.12,-.12);S.shots.push({x:e.x+Math.cos(a)*20,y:e.y+Math.sin(a)*12,vx:Math.cos(a)*250,vy:Math.sin(a)*250,l:3,ch:'t',by:e.k,from:e.id});play('throw',e.x)}if(e.n>=5){e.st='come';e.q=0;e.rest=rnd(1.4,.9)}return}
+ e.rest-=dt;if(e.rest<=0&&busy<(b.hard>.4||b.n===3?3:2)&&q<(big?210:46)&&S.phase==='play'){e.st='wind';e.q=0;e.warn=1;if(big){e.turn=((e.turn||0)+1)%3;e.act=e.turn===2?'toss':'';if(!e.turn&&b.more<=0&&stood().length<4)b.more=2+Math.round(b.hard)}return}
+ /* the first two come close, the rest wait behind them for their turn */
+ const rank=S.en.reduce((n,o)=>n+(!o.dead&&o!==e&&o.st!=='sit'&&o.st!=='fly'&&(o.x-p.x)*(e.x-p.x)>0&&Math.abs(o.x-p.x)<Math.abs(e.x-p.x)),0),want=big?70:rank<1?35:50+rank*22,ty=p.y+(rank%2?13:-9)*(rank?1:.5);let v=0;
+ if(q>want+5)v=1;else if(q<want-9)v=-.5;const sp=(e.k==='hare'?96:e.k==='zombie'?66:e.k==='skeleton'?72:58)*(1+.35*b.hard);
+ if(v){e.x+=dx/q*sp*v*dt;e.a+=dt*1.2}else e.a+=dt*.15;e.y+=Math.max(-1,Math.min(1,(ty-e.y)/8))*sp*.55*dt;
+ for(const o of S.en){if(o===e||o.dead||o.st==='sit'||o.st==='fly')continue;const x=e.x-o.x,y=e.y-o.y,z=Math.hypot(x,y)||1;if(z<18){e.x+=x/z*(18-z)*.2;e.y+=y/z*(18-z)*.3}}
+ within(e)}
+/* they got you, or Monitor when that is player two */
+function biff(p,e){
+ if(p.free>S.bus.t)return; const k=E[e.k].boss?.2:e.k==='skeleton'?.16:.12;if(p!==S.p){if(p.inv<=0){knock(p,1);buzz('hit',2);if(!p.down)p.inv=TWO.safe;within(p)}return}
+ const had=S.p.hp;wound(B.maxhp*k*(.8+.6*S.bus.hard),e.k);if(S.p.hp<had){S.bus.hurt=1;S.p.n=0;S.p.kx=Math.sign(S.p.x-e.x)*150}S.pals.forEach(within)}
+/* a hit: n is how hard, a: which way. The conductor goes the whole length of the bus and out at the back, whichever way you stand */
+function tap(e,n,a,push){
+ if(e.dead)return;const d=E[e.k];n*=(1+Math.min(1.6,(B.might-1)*.3))*(e.stun>0?1.5:1);S.dealt.shove=(S.dealt.shove||0)+n*12;e.hp-=n;e.fl=.1;if(e.st==='up')e.st='come';if(!d.boss&&e.st!=='wind'&&e.st!=='hit'){e.reel=Math.max(e.reel||0,.36);e.warn=0}
+ e.kx+=Math.cos(a)*push/(d.boss?3:1);e.ky+=Math.sin(a)*push*.5/(d.boss?3:1);play('punch',e.x);puff(e.x-Math.cos(a)*6,e.y-26,['*','#','+'],C.lamp,7,130,.3);cam.sh=Math.max(cam.sh,3);
+ if(e.hp>0)return;e.hp=0;if(d.boss){launch(e,1,0,'rear');slowly(1.1,.16);say('Over the shoulder.',1.4);return}drop(e);calmed()}
+/* they go down. What they leave stays on the bus until you get off */
+function drop(e,out){
+ const b=S.bus,g=S.gems.length,i=S.items.length,n=fallen.length,m=fx.length,c=chips.length;e.kx=Math.max(-300,Math.min(300,e.kx||0));slay(e);for(const l of[S.gems.slice(g),S.items.slice(i)])for(const o of l){o.x=Math.max(b.x-290,Math.min(b.x+290,o.x));o.y=Math.max(b.y-20,Math.min(b.y+30,o.y))}
+ if(out){b.out++;for(const l of[fallen.slice(n),fx.slice(m),chips.slice(c)])for(const o of l)o.out=1;for(const f of fallen.slice(n))Object.assign(f,{l:1.9,vx:0,vy:0,air:out})}}
+const calmed=()=>{if(!stood().length&&!S.bus.more){slowly(.6,.2);cam.sh=8;S.bus.punch=.7}};
+/* through a window, or along the aisle into everybody else */
+function launch(e,vx,vy,way){e.st='fly';e.way=way;e.q=0;e.stun=e.reel=0;e.warn=0;e.hit={};e.n=0;e.vx0=vx*(way==='rear'?640:way==='along'?480:70);e.vy0=vy*340}
+const pane=x=>Math.max(0,Math.min(BUS.pieces-1,Math.floor((x-S.bus.x+BUS.L)/64)));
+function flying(e,dt){
+ const b=S.bus;e.q+=dt;e.a+=dt*3;e.x+=e.vx0*dt;e.y+=e.vy0*dt;const lx=e.x-b.x,ly=e.y-b.y;
+ if(e.way==='along'){
+  for(const o of stood())if(!e.hit[o.id]&&Math.abs(o.x-e.x)<26&&Math.abs(o.y-e.y)<24){e.hit[o.id]=1;e.n++;const boss=E[o.k].boss;tap(o,boss?2:2.2,Math.atan2(0,e.vx0),boss?120:320);if(!o.dead&&!boss)o.reel=1;e.vx0*=boss?-.2:.86;if(e.n===3){say('Strike!',1.2);play('level');points('foes',POINTS.strike,e.x,e.y-50)}}
+  if(e.q>.62||Math.abs(lx)>BUS.L-24){e.kx=e.vx0*.5;cam.sh=Math.max(cam.sh,5);play('urn',e.x);e.st='come';drop(e);calmed()}return}
+ if(e.way==='rear'){if(Math.abs(lx)>BUS.L-22){smash(e,lx<0?'l':'r')}return}
+ if(ly<BUS.wall+8)smash(e,'u'+pane(e.x));else if(ly>BUS.low+12)smash(e,'d'+pane(e.x))}
+/* glass */
+function smash(e,k){
+ const b=S.bus,up=k[0]==='u',end=k==='l'||k==='r',s=up?-1:1;b.holes[k]=1;play('smash',e.x);cam.sh=Math.max(cam.sh,end?13:9);hold=Math.max(hold,.05);
+ for(let i=0;i<34&&fx.length<420;i++){const a=rnd(6.28),v=rnd(230,40);fx.push({ch:pick(['/','\\','^','<','*',"'"]),col:i%3?C.ice:C.white,x:e.x+rnd(22,-22),y:e.y-30,vx:Math.cos(a)*v+(end?e.vx0*.5:0),vy:Math.sin(a)*v*.6+(end?0:s*130),l:rnd(1.1,.5),m:1.1,r:rnd(6),z:rnd(17,9),out:i%3>0?1:0})}
+ e.kx=end?e.vx0*.5:e.vx0+rnd(60,-60);e.ky=end?0:s*260;e.y+=up?-10:end?0:12;const boss=E[e.k].boss;e.st='come';drop(e,end?[e.vx0*.4,0,150]:up?[rnd(50,-50),-110,250]:[rnd(50,-50),95,130]);slowly(end?.7:.22,.3);if(!boss)calmed();else{b.punch=1;b.rear=1.3;S.shots=[];for(const o of stood()){o.kx=rnd(200,-200);drop(o)}}}
+
+/* what the block button does in here. o: you, or Monitor when that is player two */
+function punch(o){
+ const b=S.bus;if(!b||mode!=='play'||S.phase!=='play'||o.down||o.lost||b.st==='end')return;
+ if(o.hitT>0){if(o.hitT<BUS.early)o.buf=1;else{o.fum=b.t+BUS.fumble;o.hitT=Math.min(.4,o.hitT+.06);if(++b.fast===9&&!store('rhythm')){store('rhythm',1);say('Not so fast.\nOne hit, then the next.',2.6)}}return}      // whoever hammers the button only gets in their own way
+ o.buf=0;const two=o!==S.p,who=two?2:1,[ix,iy]=two?steer2():steer(),head=Math.hypot(ix,iy)>.2?Math.atan2(iy,ix):two?o.a:Math.atan2(o.fy,o.fx);let t=null,m=1e9;
+ for(const e of stood()){const x=e.x-o.x,y=e.y-o.y,q=Math.hypot(x,y),far=BUS.reach+(E[e.k].boss?16:0)+(e.st==='hit'?14:0);if(q>far)continue;const g=Math.atan2(y,x)-head,s=q+Math.abs(Math.atan2(Math.sin(g),Math.cos(g)))*13-(e.st==='wind'||e.st==='hit'?70:0)-(e.stun>0?14:0);if(s<m){m=s;t=e}}
+ let back=0;for(const s of S.shots)if(!s.back&&off(s,o.x,o.y)<54){const c=S.en.find(e=>e.id===s.from&&!e.dead),g=c?Math.atan2(c.y-s.y,c.x-s.x):Math.atan2(-s.vy,-s.vx);s.back=1;s.vx=Math.cos(g)*460;s.vy=Math.sin(g)*460;s.l=2;back++}
+ o.hitT=BUS.every;const a=t?Math.atan2(t.y-o.y,t.x-o.x):head;if(two)o.a=a;else{o.fx=Math.cos(a);o.fy=Math.sin(a);if(Math.abs(o.fx)>.1)o.face=o.fx<0?-1:1}
+ if(back){S.clash.push({x:o.x+Math.cos(a)*18,y:o.y+Math.sin(a)*18,t:0,clean:true});play('parry',o.x);slowly(.12,.4);cam.sh=Math.max(cam.sh,5);buzz('ding',who);points('blocks',POINTS.block,o.x,o.y-52)}
+ if(b.t-(o.last??-9)>BUS.chain)o.n=0;o.last=b.t;
+ const swing=big=>{o.side=-(o.side||1);if(two){o.shove=.2;o.aim=a}else S.sw.push({a,r:big?58:48,half:big?1.5:1.1,t:0,d:o.side});play('swing',o.x)};
+ if(!t){if(!back){o.n=0;o.hitT=BUS.miss;swing()}return}
+ const q=Math.hypot(t.x-o.x,t.y-o.y),step=Math.max(0,Math.min(36,q-28));o.x+=Math.cos(a)*step;o.y+=Math.sin(a)*step;within(o);
+ if(!(o.fum>b.t)&&(t.st==='wind'&&(!E[t.k].boss||t.q>BUS.charge*.35)||t.st==='hit'&&!t.got)){                  // just before they do
+  const big=E[t.k].boss;t.stun=big?2:1.6;t.st='come';t.q=0;t.warn=0;t.got=1;o.n=2;o.free=b.t+.6;S.clash.push({x:t.x-Math.cos(a)*10,y:t.y-Math.sin(a)*10,t:0,clean:true});play('parry',o.x);buzz('ding',who);cam.sh=Math.max(cam.sh,7);
+  slowly(.3,.22);hold=Math.max(hold,.05);if(!two){S.streak=Math.min(POINTS.streak,S.streak+1);if((S.row=(S.row||0)+1)===10)award('ten');S.p.hp=Math.min(B.maxhp,S.p.hp+PARRY.heal);points('blocks',POINTS.block*S.streak,o.x,o.y-52)}swing(1);tap(t,1,a,60);return}
+ o.n=(o.n||0)+1;if(o.n<3&&!(t.stun>0&&!E[t.k].boss)){swing();tap(t,1,a,E[t.k].boss?60:120);return}
+ /* the third one */
+ o.n=0;o.shove=.26;o.aim=a;o.met=2;o.hitT=BUS.every*1.5;buzz('shove',who);play('throw',o.x);cam.sh=Math.max(cam.sh,7);
+ if(E[t.k].boss){swing(1);slowly(.16,.35);tap(t,3,a,300);return}
+ const x=Math.abs(ix)>.4&&Math.abs(ix)>=Math.abs(iy)?Math.sign(ix):0,y=!x&&Math.abs(iy)>.4?Math.sign(iy):0,dir=x||(Math.cos(a)<0?-1:1),row=stood().filter(e=>e!==t&&(e.x-t.x)*dir>0&&Math.abs(e.x-t.x)<190).length,k=pane(t.x);
+ if(x||(!y&&(row>1||BUS.doors.includes(k)||b.holes['u'+k])))launch(t,dir,0,'along');else launch(t,Math.cos(a),y||-1,y>0?'low':'up');
+ slowly(t.way==='along'?.2:.36,.22);hold=Math.max(hold,.04);
+}
+/* the conductor throws tickets. Hit them and they go back */
+function tickets(dt){
+ const p=S.p;for(const s of S.shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.l-=dt;
+  if(s.back){for(const e of stood())if(off(e,s.x,s.y)<24){s.l=0;tap(e,1.6,Math.atan2(s.vy,s.vx),120);break}continue}
+  if(!(p.free>S.bus.t)&&off(s,p.x,p.y)<14){s.l=0;const had=p.hp;wound(B.maxhp*.08*(.8+.6*S.bus.hard),s.by);if(p.hp<had)S.bus.hurt=1}else if(S.duo&&well(S.pals[0])&&S.pals[0].inv<=0&&off(s,S.pals[0].x,S.pals[0].y)<14){s.l=0;knock(S.pals[0],1);if(!S.pals[0].down)S.pals[0].inv=TWO.safe;within(S.pals[0])}
+  if(Math.abs(s.x-S.bus.x)>BUS.L-8||s.y<S.bus.y-44||s.y>S.bus.y+44)s.l=0}
+ S.shots=S.shots.filter(s=>s.l>0)}
+/* who gets up when. Two lots of passengers, a stop where more of them get on, and then the conductor */
+function rounds(dt){
+ braking(dt);
+ const b=S.bus,rise1=n=>{const l=S.en.filter(e=>e.st==='sit').sort((x,y)=>Math.abs(x.x-S.p.x)-Math.abs(y.x-S.p.x)).slice(0,n);for(const e of l){e.st='up';e.q=-rnd(.5);e.rest=rnd(1.1,.3)}play('groan')};
+ if(b.t>BUS.late&&b.st!=='end'&&b.st!=='win'){b.st='end';b.q=0;S.en=S.en.filter(e=>e.st==='sit');S.shots=[];say('The last stop.\nEverybody has to get off.',2.6);return}
+ if(b.more>0&&(b.moreT-=dt)<=0){b.moreT=.5;b.more--;const i=BUS.doors[b.more%2],e=rider(b.more%3===2&&b.hard>.2?'skeleton':b.more%2?'zombie':'hare',b.x+i*64-288,b.y-36,'up');e.rest=rnd(1.5,.6)}
+ const clear=!b.more&&!stood().length&&!S.en.some(e=>e.st==='fly');
+ if(b.st==='go'){
+  if(b.t>.6&&b.door){b.door=0;play('trams')}
+  if(b.q>2.8){b.st='fight';b.q=0;b.n=1;rise1(5);const n=store('rode')||0;store('rode',n+1);if(n<3)say(thumbs()?'Tap with a second finger to hit. The third one throws.\nWhen you see "!", hit first.':T('{} hits. The third one throws.\nWhen you see "!", hit first.',keyOf(1)),4.6);else say('Everybody gets up.',2)}return}
+ if(b.st==='fight'){
+  if(!clear){b.gap=0;return}if((b.gap=(b.gap||0)+dt)<.9)return;b.gap=b.q=0;if(b.n===2){b.st='stop';b.warn=0;say('A stop.\nNobody gets off.',2.4);return}
+  b.n++;if(b.n===2){rise1(6);b.warn=2.6}
+  else{b.st='boss';b.n=4;const e=rider('conductor',b.x-BUS.L+34,b.y-4,'come');e.rest=1.4;entrance(e);b.warn=9}
+  return}
+ if(b.st==='stop'){if(!b.v&&!b.door&&b.q>.5&&!b.got){b.door=1;b.got=1;b.q=0;play('tramo');b.n=3;b.more=7+Math.round(b.hard*3);b.moreT=.4}
+  else if(b.got&&!b.more&&b.q>1){b.door=0;play('trams');b.st='fight';b.q=0;b.warn=4}return}
+ if(b.st==='boss'){if(!S.en.some(e=>E[e.k].boss&&!e.dead)){b.st='win';b.q=0;b.won=1;b.more=0}return}
+ if(b.st==='win'){if(b.q>1.8){b.st='end';b.q=0;S.en=S.en.filter(e=>e.st==='sit');say('This is your stop.',2)}return}
+ if(b.st==='end'&&!b.v){if(!b.door){b.door=1;b.q=0;play('tramo')}else if(b.q>.9)alight()}}
+/* the braking comes with a word first; called every step of a fight */
+function braking(dt){const b=S.bus;if(!(b.warn>0)||b.st==='go'||(b.warn-=dt)>0)return;if(b.v<150){b.warn=1;return}b.warn=b.st==='boss'?rnd(11,8):0;b.brake=.75;say('He is braking!',1.1);play('taxi')}
+function alight(){
+ const b=S.bus,p=S.p,[x,y]=b.to,got=[...b.bag,...S.items],g=S.gems.reduce((n,o)=>n+o.v,0);clearAway();S.bus=null;S.items=b.left;p.x=x;p.y=y;p.vx=p.vy=p.kx=0;p.wait=p.guard=p.shove=p.hitT=0;p.inv=Math.max(p.inv,2);line(x,y);if(g)note(g);
+ got.forEach((i,n)=>{const a=n*2.4+.6;i.x=x+Math.cos(a)*46;i.y=y+Math.sin(a)*38;delete i.bag;S.items.push(i)});S.offT=.8;S.spawnT=2.2;S.urnT=3;aim=null;aimT=0;fade=0;regrid();play('step');
+ say(b.won?'You get off.\nThe driver never looked round.':'You get off.\nThe doors close behind you.',3)}
+
 /* Ice. You, the dogs and the drunk guys keep sliding the way you were going; off the ice, feet hold at once. */
 const fond=e=>(S.who==='dog'||S.sausage>0)&&(e.k==='rat'||e.k==='ghoul')&&!e.elite;   // dogs that leave you alone
 const SLIPS={rat:1,ghoul:1,zombie:1},grip=(icy,hold,dt)=>icy>.05?1-Math.exp(-(30*(1-icy)+hold*icy)*dt):1;
@@ -1047,6 +1309,7 @@ function step(dt){
   gather(dt);dust(dt);if(S.stage==='square'&&!S.shot&&S.endT>1.7){S.shot=1;strike(1.3);play('click');play('ting')}if(S.endT>(S.eve?EVE.last:S.stage==='home'?3.4:4.4))homeward();return;
  }
  if(S.phase==='dead'){if(!S.gone){S.gone=1;dropWalk()}dust(dt);if(S.endT>1.7)finish(false);return}
+ if(S.bus){ride(dt);return}
  S.t+=dt;S.pts.walk=gone()/S.far*UB.ROUTES[S.stage].km*1000*POINTS.metre;
  if(S.t>=S.due&&home()){S.phase='dawn';S.endT=0;S.dark=0;S.men=[];S.cabs=[];S.smog=[];S.ices=[];S.strip=[];S.numb=0;S.shots=[];S.pr=[];S.lash=[];S.beams=[];S.fires=[];S.sup={};S.bangs=[];for(const k of['count','snap'])if(S.en.some(e=>e.k===k&&!e.dead))keepIt(k);arrived();say((!S.box?'':!S.pals[0].down?'Monitor caught the box.\n':!S.pals[1].down?'Keyboard caught the box.\n':'You ran back for the box.\n')+(S.eve?'Happy New Year!\n':'')+course().there,S.eve?6:4);S.box=null;S.warm=null;play(S.eve||S.stage==='gandan'?'gandan':'level');if(S.eve||S.stage!=='home'){play('flare');skyT=0}return}
 
@@ -1066,7 +1329,7 @@ function step(dt){
  if(!knows&&!S.hint&&S.t-began()>18){S.hint=1;say(matchMedia('(pointer: coarse)').matches?'Tap with a second finger to block with the box.':'Press Space to block with the box.',4)}
 
  wayhome(dt);if(S.phase!=='play')return;
- spawner(dt);power(dt);regrid();if(!S.warm){tools(S.sup.card>0?dt*2:dt);team(dt)}lasting(dt);supers(dt);phone(dt);wheels(p,dt);boxLoose(dt);if(S.phase!=='play')return;
+ spawner(dt);power(dt);regrid();if(!S.warm){tools(S.sup.card>0?dt*2:dt);team(dt)}lasting(dt);kicks(dt);helping(dt);supers(dt);phone(dt);wheels(p,dt);boxLoose(dt);if(S.phase!=='play')return;
  for(const e of S.en){
   if(e.dead)continue;const d=E[e.k];e.fl-=dt;e.a+=dt;
   if(d.still){if(Math.abs(e.x-p.x)>vw||Math.abs(e.y-p.y)>vh)e.dead=true;continue}
@@ -1101,8 +1364,8 @@ function step(dt){
  S.en=S.en.filter(e=>!e.dead);
  if(S.phase!=='play')return;
  if(S.chest)openChest();
- else if(S.pend)openLevel();
- else if(!riding()&&!S.warm)kiosks(p);
+ else if(S.pend){if(!(S.offT>0&&(S.offT-=dt)>0))openLevel()}
+ else if(!riding()&&!S.warm){kiosks(p);if(mode==='play')stand(p,dt)}
 }
 /* the photographer. from: seconds into his round when he starts counting, count: how long, still: how long before the flash the others stop, and you should too */
 const BIG={meter:{z:2.05}};                     // drawn larger than its picture
@@ -1226,8 +1489,9 @@ function daylight(dt){
 }
 /* warm light at the foot of a building when the street lamps are on: colour, how strong, how wide, how far in front, and its shine in the air */
 const EMBER=rgb('#ff5a14'),GILD=rgb('#ff8420'),GLOW={ger:[EMBER,.85,104,20,24],house:[EMBER,.62,98,20,0],gandan:[GILD,.68,320,46,0],gandanyellow:[GILD,.68,205,36,0],gandangate:[GILD,.68,230,30,0],prayerwheels:[GILD,.80,150,22,40],stupa:[GILD,.58,115,18,30]};
+let fade=1;const w0=()=>Render.vw*zoomNow;      // fade: the picture comes up out of the dark when you get on or off, w0: how much of the street fits in at zoom 1
 let murk=0;                                   // stove smoke, thicker where the gers are
-function scenery(cx,cy,w,h){let g=0;around(cx-w/2-70,cx+w/2+70,cy-h/2-10,cy+h/2+460,o=>{
+function scenery(cx,cy,w,h){let g=0;around(cx-w/2-70,cx+w/2+70,cy-h/2-10,cy+h/2+460,o=>{if(S&&S.bus&&hides(o,S.bus))return;
  if(!Models.sheet[o.n])return;Render.figure(o.n,o.x,o.y,{kind:o.k,seed:o.s,scale:o.q,z:o.z,yaw:o.a,tint:o.n==='lamp'&&juice<1?[.04,.05,.09,.88*(1-juice)]:o.t||undefined,sort:o.flat?-1e6:0});
  if(o.L)Render.light(o.x,o.y+20,o.L,C.lamp,.17);
  if(sun.lamps&&GLOW[o.n]){const g=GLOW[o.n],f=(calm?1:.94+.06*Math.sin(zt*(2+o.s*3)+o.s*40))*(g[0]===EMBER?1:juice);Render.light(o.x,o.y+g[3],g[2]*Math.sqrt(o.q),g[0],g[1]*f*sun.lamps);if(g[4])Render.halo(o.x,o.y-g[4]*.4,g[4],g[0],.26*f*sun.lamps)}
@@ -1282,7 +1546,7 @@ function finishLine(t){
  Render.light(o.x,o.y,on?190:120,on?C.lamp:C.ice,on?.75*b:.22);if(o.door){Render.figure(on?'entry':'entryshut',o.door[0],o.door[1]+3,{});if(on)Render.light(o.door[0]+4,o.door[1]+30,110,C.lamp,.8)}
  ringOf(o.x,o.y,GOAL,c,on?.95:.45,t*(on?.5:.08));if(on){ringOf(o.x,o.y,GOAL-20,C.lamp,.5,-t*.4);if(!atGoal(S.p))beacon(o,t,40,30,C.gold)}}
 function env(x,y,o){return{x,y,power:juice,t:zt,flash:storm.f,dawn:0,day:sun.day,rain:1,lx:0,ly:0,lr:150,glow:1,dim:1,smoke:0,...o}}
-function zoomStep(dt){if(Math.abs(zoomNow-zoomTo)>.002){zoomNow+=(zoomTo-zoomNow)*(calm?1:1-Math.exp(-3.2*dt));Render.zoom(zoomNow)}else if(zoomNow!==zoomTo)Render.zoom(zoomNow=zoomTo)}
+function zoomStep(dt){if(Math.abs(zoomNow-zoomTo)>.002){zoomNow+=(zoomTo-zoomNow)*(calm?1:1-Math.exp(-(cue?8:3.2)*dt));Render.zoom(zoomNow)}else if(zoomNow!==zoomTo)Render.zoom(zoomNow=zoomTo)}
 const ch=s=>s.charCodeAt(0);
 
 /* The three of you leave footprints that slowly fill with snow, kick up a little powder, and breathe: a cloud at every breath, and
@@ -1293,7 +1557,7 @@ const fluff=(l,x,y,vx,vy,secs,z,c)=>{if(l.length<150)l.push({x,y,vx,vy,l:secs,m:
 function tread(dt){
  const p=S.p,ride=riding(),out=!S.warm&&S.phase==='play';
  [p,...S.pals].forEach((o,i)=>{
-  const f=feet[i]||(feet[i]={x:o.x,y:o.y,s:1,n:0,still:0,b:i*.9,sx:o.x,sy:o.y}),on=out&&!o.down&&!o.lost&&!(i&&ride),d=Math.hypot(o.x-f.x,o.y-f.y),v=Math.hypot(o.x-f.sx,o.y-f.sy)/dt;f.sx=o.x;f.sy=o.y;
+  const f=feet[i]||(feet[i]={x:o.x,y:o.y,s:1,n:0,still:0,b:i*.9,sx:o.x,sy:o.y}),on=out&&!S.bus&&!o.down&&!o.lost&&!(i&&ride),d=Math.hypot(o.x-f.x,o.y-f.y),v=Math.hypot(o.x-f.sx,o.y-f.sy)/dt;f.sx=o.x;f.sy=o.y;
   f.still=Math.max(0,Math.min(1,f.still+(v<9?dt/PUFF.stand:-dt*9)));
   if(!on||d>130){f.x=o.x;f.y=o.y}
   else if(d>=(ride?TREAD.wheel:TREAD.gap)){
@@ -1325,6 +1589,7 @@ function breath(){const day=sun.day>.5;for(const f of air){const q=1-f.l/f.m,a=M
 function settle(dt){for(const f of fallen){f.t+=dt;if(f.t<f.l*.5){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.93;f.vy*=.93}}fallen=fallen.filter(f=>f.t<f.l);
  for(const f of chips){if(f.wait>0){f.wait-=dt;continue}f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.95;f.vy=f.vy*.95+20*dt;f.l-=dt}chips=chips.filter(f=>f.l>0)}
 function downed(f){
+ if(f.air){tumble(f);return}
  const q=f.t/f.l,o=(a,b)=>Math.max(0,Math.min(1,(q-a)/(b-a))),jolt=q<.16?Math.sin(q/.16*Math.PI):0,rise=TIP.rise[f.k],sink=TIP.sink[f.k],roll=TIP.roll[f.k];let a=0,w=1+.14*jolt,h=1-.18*jolt,z=0,c=o(.46,1);
  if(rise){a=f.side*.16*q;w=1-.28*q;h=1+.4*q;z=30*q*q;c=o(.05,.95)}else if(sink){w=1+.35*o(.05,.5);h=1-.75*o(.05,.55);c=o(.2,1)}
  else if(roll&&!calm){const u=o(.08,.46);h*=Math.cos(Math.PI*u*u);a=f.side*.14*Math.sin(o(.46,.66)*Math.PI);z=Models.sheet[f.n].frames[0][0].ay*f.z*Math.max(0,-h)+(calm?0:14*Math.sin(u*Math.PI))}
@@ -1332,13 +1597,75 @@ function downed(f){
  Render.figure(f.n,f.x,f.y,{edge:1,yaw:f.yaw,t:f.f,scale:f.z,z,hit:q<.12?1:0,kind:rise?2:0,seed:f.s,sort:inFront(f.x,f.y)-4,tint:f.elite?[1,.12,.2,.20]:undefined,fall:[a,w,h,c]});
  Render.light(f.x+f.side*f.r*(a?1:0)*o(.2,.46),f.y,f.r*1.7,[0,0,0],0,.42*(1-c));
 }
+/* the trolleybus in the street, with what it costs over the door, and a bar while you pay */
+function standing(t){
+ const R=Render;for(const b of busStops()){
+  if(S.rode[b.i]||Math.abs(b.x-S.p.x)>vw/2+130||Math.abs(b.y-S.p.y)>vh/2+140)continue;const on=!(S.dark>0),k=paying/BUS.pay,n=8;
+  R.figure('trolley',b.x,b.y,{yaw:b.a,seed:.3,sort:inFront(b.x,b.y)+4,tint:on?undefined:[.04,.05,.09,.55]});R.light(b.x,b.y+4,120,[0,0,0],0,.35);
+  if(on){R.light(b.dx,b.dy,95,C.lamp,.62);R.halo(b.x+b.c*66,b.y+b.n*50-10,18,C.lamp,.5);for(let i=1;i<4;i++)R.light(b.x+b.c*(66+i*34),b.y+b.n*(56+i*30),30+i*15,C.lamp,.34-.07*i)}
+  if(S.job||S.early)continue;ringOf(b.dx,b.dy,24,on?C.gold:C.stone,on?.8:.35,t*.4);R.text(num(fare())+' T',b.dx,b.dy-58,17,on?C.gold:C.stone);
+  if(k>0){const v=Math.ceil(k*n);R.text('['+'='.repeat(v)+' '.repeat(n-v)+']',b.dx,b.dy-76,18,C.gold)}
+ }
+}
+/* what must not be drawn while you are inside: whatever is where the bus is, and everything on this side of it */
+const hides=(o,b)=>o.flat?Math.abs(o.x-b.x)<BUS.L+70&&Math.abs(o.y-b.y)<64:o.y>b.y-62&&o.y<b.y+520;
+/* the inside: the walls with their windows, the driver, the lights, and the town going by */
+function interior(t){
+ const R=Render,b=S.bus,u=calm?0:b.jolt>0?6*Math.min(1,b.jolt*2):0,blink=b.arc>.2&&Math.floor(b.arc*40)%2?.25:1,lamps=(.62+.10*Math.sin(t*37)*(calm?0:.4))*blink;
+ R.light(b.x,b.y+70,330,[0,0,0],0,.5);
+ for(let i=0;i<BUS.pieces;i++){const x=b.x+i*64-288,door=BUS.doors.includes(i);R.figure(door?b.open>.5?'tb_open':'tb_door':b.holes['u'+i]?'tb_hole':'tb_wall',x,b.y+BUS.wall,{sort:-4});
+  R.figure(i===1||i===8?'tb_wheel':'tb_side',x,b.y+46,{t:-b.road/88,sort:4});if(b.holes['d'+i])for(let j=0;j<5;j++)R.char(ch('^'),x-24+j*12,b.y+42,12+j%3*3,0,C.ice,.8,2)}
+ R.figure('tb_wall',b.x-352,b.y+BUS.wall,{sort:-5});R.figure('tb_side',b.x-352,b.y+46,{sort:4});R.light(b.x-352,b.y+4,80,TUBE,lamps*.5);R.figure('tb_front',b.x-BUS.L-14,b.y+22,{sort:-50});R.figure('tb_back',b.x+BUS.L,b.y+22,{sort:-50,alpha:1});for(const x of[-200,-72,72,200])R.figure('tb_pole',b.x+x,b.y-16,{sort:-1});
+ /* the tubes along the ceiling, and the signs and headlights that go by outside */
+ for(let i=0;i<8;i++)R.light(b.x-294+i*84,b.y+4,88,TUBE,lamps*(b.holes['u'+(i+1)]?.75:1));
+ for(let i=0;i<5;i++){const x=((i*236+b.road)%1180+1180)%1180-590,c=NEON[(i+Math.floor((b.road-x)/1180)+40)%4];if(Math.abs(x)<BUS.L+90){R.light(b.x+x,b.y-16,120,c,.62*(1-.55*sun.day));if(Math.abs(x)<BUS.L-10)R.halo(b.x+x,b.y-68,24,c,.30)}}
+ for(let i=0;i<21;i++){const x=b.x-290+i*29,s=Math.sin(t*2.3+i*.8)*1.3-u;R.char(ch('|'),x+s*.5,b.y-74,13,-s*.05,C.stone,.75);R.char(ch('O'),x+s,b.y-65,12,0,C.gold,.8,2)}
+ /* how fast it goes: snow and lights in streaks, over and under it */
+ const v=b.v/BUS.speed;if(v>.1)for(let i=0;i<34;i++){const h=hash(i,3,5),x=((h*1500+b.road*(1.1+h*.7))%1500+1500)%1500-750,y=i%2?88+hash(i,4,5)*150:-118-hash(i,4,6)*120;for(let j=0;j<2+v*3;j++)R.char(ch('-'),b.x+x-j*9,b.y+y,12+h*5,0,h>.8?C.lamp:C.ice,(.42-j*.08)*v,1)}
+ for(const s of[-1,1])for(let i=0;i<60;i++){const x=b.x-590+i*20;R.char(ch('-'),x,b.y-168+s*4+Math.abs(((x+b.road)%240+240)%240-120)*.05,11,0,C.stone,.45)}
+ if(b.arc>0){R.halo(b.x+270,b.y-166,60*b.arc/.35,C.white,1);R.light(b.x+270,b.y-60,300,C.ice,b.arc*2.4);for(let i=0;i<9;i++)R.char(ch(i%2?'*':"'"),b.x+270+Math.cos(i*2.4)*(.35-b.arc)*150,b.y-166+Math.sin(i*2.4)*(.35-b.arc)*110+(.35-b.arc)*70,14,i,i%2?C.white:C.ice,b.arc*2.8,2)}
+}
+/* out of the window: up over the roof, or down in front of it, and then they lie in the snow while the bus drives on */
+function tumble(f){
+ const t=f.t,g=640,[vx,vy,vz]=f.air,z0=26,land=(vz+Math.sqrt(vz*vz+2*g*z0))/g,k=Math.min(t,land),z=Math.max(0,z0+vz*k-g*k*k/2),s=vx<0?-1:1,x=f.x+vx*k,y=f.y+vy*k,a=calm?1.45:t<land?1.45+k/land*6.283:1.45+6.283,c=Math.max(0,Math.min(1,(t-f.l+.5)/.5));
+ Render.figure(f.n,x,y,{edge:1,yaw:f.yaw,t:f.f,scale:f.z,z:z+(t<land?0:4),seed:f.s,sort:vy<0?-30:30,fall:[s*a,1,1,c]});Render.light(x,y,f.r*1.7,[0,0,0],0,.4*(1-c));
+ if(t<land)for(let i=1;i<5;i++)Render.char(ch("'"),x-vx*.02*i,y-z-20+(vz-g*k)*.012*i,17-i*2,i,C.ice,.7-i*.13,1);else if(t-land<.4)for(let i=0;i<8;i++){const q=i/8*6.283,r=(t-land)*90;Render.char(ch('*'),x+Math.cos(q)*r,y+Math.sin(q)*r*.5-6,14,q,C.ice,.9-(t-land)*2.2,1)}
+}
+/* everybody in there */
+function riders(t){
+ const R=Render,p=S.p;for(const e of S.en){
+  const d=E[e.k],n=S.eve&&e.k==='zombie'?'party':e.k,to=e.st==='fly'?(e.vx0<0?Math.PI:0):Math.atan2(p.y-e.y,p.x-e.x),s=Math.cos(to)<0?-1:1,big=d.boss?1.12:1.18,o={edge:1,yaw:to,t:e.a*1.6,scale:big*e.z,hit:e.fl>0?1:0,seed:e.id*.137%1,sort:0};
+  if(e.st==='sit'){R.figure(n,e.x,e.y+6,{...o,t:.1,yaw:e.id%2?.5:Math.PI-.5,fall:[0,1,.74,0],z:2,edge:0,sort:-6});continue}
+  if(e.st==='fly'){const k=Math.min(1,e.q/.3),h=e.way==='up'||e.way==='low'?30*Math.sin(k*1.6):14+8*Math.sin(e.q*5);R.figure(n,e.x,e.y,{...o,z:h,fall:[s*(calm?1.2:Math.min(1.7,e.q*7)),1,1,0],sort:e.way==='low'?20:4});R.light(e.x,e.y,e.r*1.7,[0,0,0],0,.4);for(let i=1;i<6;i++)R.char(ch('='),e.x-e.vx0*.016*i,e.y-24-h-e.vy0*.016*i,17-i,Math.atan2(e.vy0,e.vx0),C.lamp,.7-i*.12,1);continue}
+  const lean=e.reel>0?-.42*Math.min(1,e.reel*3):e.st==='wind'?-.26*Math.min(1,e.q*4):e.st==='hit'?.42:0;
+  R.figure(n,e.x,e.y,{...o,fall:[s*lean,1,1,0],tint:e.warn?[1,.16,.2,.38+.25*Math.sin(t*34)]:undefined});R.light(e.x,e.y,e.r*(d.boss?1.6:1.7),[0,0,0],0,.42);
+  if(e.warn)R.text(d.boss?'!!!':'!',e.x,e.y-(d.boss?96:66),d.boss?32:30,C.blood);
+  if(e.stun>0)for(let i=0;i<5;i++){const a=i/5*6.283+t*5;R.char(ch('*'),e.x+Math.cos(a)*e.r*(d.boss?.8:1.2),e.y-(d.boss?90:60)+Math.sin(a)*5,16,a,C.lamp,.95,2)}
+ }
+}
+/* what a friend does, once a wave */
+function helped(t){
+ const R=Render,g=S.glare,b=S.burst;
+ if(g){const u=g.t/1.1,a=(1-u)**2,D=Math.hypot(vw,vh)*.62;R.light(g.x,g.y+20,D,C.white,1.7*a);R.halo(g.x,g.y,170*(1-u*.4),C.white,a);for(let i=0;i<30;i++){const q=i/30*6.283+.1,c=Math.cos(q),s=Math.sin(q);for(let j=0;j<9;j++){const r=26+j*30+u*150;R.char(ch('|#=|-'[(i+j)%5]),g.x+c*r,g.y+s*r*.9,15+j*1.5,q+Math.PI/2*((i+j)%5%3?0:1),i%3?C.white:C.soul2,a*(1-j/10),1)}}}
+ if(b){const u=Math.min(1,b.t/HELP.secs),r=HELP.ring*(1-(1-u)**2),a=Math.max(0,1-Math.max(0,b.t-HELP.secs*.6)/(HELP.secs*.4+.25));R.light(b.x,b.y,r*1.2,C.gold,.5*a);
+  for(let k=0;k<2;k++)for(let i=0;i<26;i++){const q=i/26*6.283+(k?.12:0)+b.t*(k?-1.2:1.2),z=Math.max(12,r-k*26);R.char(ROWS.charCodeAt((i*7+k*5)%26),b.x+Math.cos(q)*z,b.y-12+Math.sin(q)*z*.94,k?21:30,0,k?C.lamp:C.gold,a*(k?.7:1),2)}}
+}
+function loose(t){
+ const R=Render;for(const o of S.kicks){if(Math.abs(o.x-S.p.x)>vw/2+50||Math.abs(o.y-S.p.y)>vh/2+70)continue;const v=Math.hypot(o.vx,o.vy),a=Math.atan2(o.vy,o.vx),roll=o.k==='kbin'&&v>30;
+  R.figure(o.k,o.x,o.y,{edge:v>30?1:-1,t:o.a*(o.k==='ktyre'?1:0),scale:1.12,z:roll?5+3*Math.abs(Math.sin(o.a*5)):0,fall:roll&&!calm?[(o.vx<0?-1:1)*(1.35+.25*Math.sin(o.a*7)),1,1,0]:undefined,sort:inFront(o.x,o.y),hit:!o.go&&Math.floor(t*2.4)%5===0?.25:0});R.light(o.x,o.y+2,20,[0,0,0],0,.42);
+  if(v>60){for(let i=1;i<7;i++)R.char(ch(o.k==='kice'?'=':'-'),o.x-Math.cos(a)*i*11,o.y-7-Math.sin(a)*i*9+(i%2?4:-4),17-i,a,o.k==='kice'?C.ice:C.bone,Math.min(.8,v/420)*(1-i*.13),1);if(o.n>1)R.text('x'+o.n,o.x,o.y-44,17+Math.min(12,o.n),C.gold)}
+  else if(!store('kicked')&&off(o,S.p.x,S.p.y)<170)R.char(ch('v'),o.x,o.y-44-(calm?0:Math.abs(Math.sin(t*4))*6),24,0,C.gold,.95,2)}
+}
 function render(dt=0){
  const R=Render,p=S.p,t=S.t;zt+=dt;zoomStep(dt);
- cam.x=p.x;cam.y=p.y;cam.sh*=Math.exp(-9*dt);const q=shaking?cam.sh*.55:0;
+ const bus=S.bus,look=looking();cam.x=p.x;cam.y=p.y;zoomTo=ZOOM.play;if(fade<1)fade=Math.min(1,fade+dt*2.2);
+ if(bus){const w=Math.max(0,BUS.L+70-Render.vw/2);const fly=S.en.find(e=>e.way==='rear'),to=Math.max(-w,Math.min(w,(fly?fly.x-60:bus.rear>0?bus.x+300:p.x+p.face*18)-bus.x));bus.cam=(bus.cam??to)+(to-(bus.cam??to))*(1-Math.exp(-(fly?9:5)*dt));cam.x=bus.x+Math.max(-w,Math.min(w,bus.cam));cam.y=bus.y-12;if(bus.punch>0)bus.punch-=dt;if(bus.rear>0)bus.rear-=dt;zoomTo=Math.min(1.9,Math.max(1.15,base*BUS.zoom*Math.min(1,w0()/(2*BUS.L+130)*1.9)/base))+(bus.punch>0?.22:0)}
+ if(look){cam.x+=(cue.e.x-cam.x)*look;cam.y+=(cue.e.y-24-cam.y)*look;zoomTo=ENTER.zoom*(bus?1.25:1)}
+ cam.sh*=Math.exp(-9*dt);const q=shaking?cam.sh*.55:0;
  const vx=cam.x+rnd(q,-q),vy=cam.y-10+rnd(q,-q),late=S.eve?0:Math.max(0,Math.min(1,(t/SHIFT-.82)/.18));
  daylight(dt);dim(dt);const dawn=S.day?sun.low:S.phase==='dawn'&&!S.eve&&S.stage==='home'?late*.3+(1-late*.3)*Math.min(1,S.endT/2.6):late*.3,rain=S.eve?1:S.day?.3:Math.max(0,1-Math.max(0,t/SHIFT-.93)/.07);
  R.begin();scenery(vx,vy,R.vw,R.vh);if(S.eve)revellers(vx,vy,R.vw,R.vh);
- torch(p,dt);finishLine(t);
+ if(bus)interior(t);else{torch(p,dt);finishLine(t);standing(t)}
 
  /* the three of you */
  const yaw=Math.atan2(p.fy,p.fx),hurtNow=p.inv>0&&Math.floor(p.inv*14)%2;
@@ -1348,13 +1675,13 @@ function render(dt=0){
  else if(S.warm){const n=8,v=Math.ceil((1-S.warm.t/DOOR.secs)*n);R.text('['+'='.repeat(Math.max(0,v))+' '.repeat(Math.min(n,n-v))+']',S.warm.x,S.warm.y-86,18,C.lamp)}
  else if(S.phase==='dead'){const k=Math.min(1,S.endT*2);R.figure(suit(S.who,S.box),p.x,p.y,{yaw,t:0,alpha:1-k,tint:[.9,.1,.15,.6]})}
  else if(p.shove>0&&!S.box){const k=Math.sin(Math.min(1,p.shove/.26)*Math.PI),d=9+17*k;R.figure(suit(S.who,1),p.x,p.y,{edge:1,yaw:p.aim,t:p.walk/2,scale:1.2,seed:.42,sort:3});R.figure('pcbox',p.x+Math.cos(p.aim)*d,p.y+Math.sin(p.aim)*d*.8,{z:7,scale:1.2+.12*k,hit:p.met===2?.45:0,sort:Math.sin(p.aim)<-.3?0:5})}
- else R.figure(suit(S.who,S.box),p.x,p.y,{edge:1,yaw,t:p.walk/2,scale:1.2,hit:hurtNow?1:0,seed:.42,sort:3,...stands(0,suit(S.who,S.box))});
- const L=S.w.lantern&&!S.warm?stats('lantern'):null,lamp=60*(L?L.area:1),lr=150+(L?lamp*.75:0),fl=calm?1:1+Math.sin(t*9)*.025+Math.sin(t*23)*.018;
+ else R.figure(suit(S.who,S.box),p.x,p.y,{edge:1,yaw,t:p.walk/2,scale:1.2,hit:hurtNow?1:0,seed:.42,sort:3,...(bus&&p.hitT>0&&!calm?{fall:[p.face*.34*Math.min(1,p.hitT/BUS.every)**2,1,1,0]}:stands(0,suit(S.who,S.box)))});
+ const L=S.w.lantern&&!S.warm&&!bus?stats('lantern'):null,lamp=60*(L?L.area:1),lr=150+(L?lamp*.75:0),fl=calm?1:1+Math.sin(t*9)*.025+Math.sin(t*23)*.018;
  if(L)for(let i=0,n=Math.round(lamp/3);i<n;i++){const a=i/n*6.283+t*.3,j=Math.sin(i*2.4+t*4);R.char(ch(i%3?'.':"'"),p.x+Math.cos(a)*(lamp+j*3),p.y+Math.sin(a)*(lamp+j*3)*.94-3,11,0,L.lv===6?C.fire:C.lamp,.45+.4*j,1)}
 
  /* everything in the way */
- for(const e of S.en){
-  if(Math.abs(e.x-p.x)>vw/2+130||Math.abs(e.y-p.y)>vh/2+190)continue;
+ if(bus)riders(t);else for(const e of S.en){
+  if(Math.abs(e.x-vx)>vw/2+130||Math.abs(e.y-vy)>vh/2+190)continue;
   const d=E[e.k],y=e.vx!==undefined?Math.atan2(e.vy,e.vx):Math.atan2(p.y-e.y,p.x-e.x),fast=e.warn?0:d.spd/46;
   R.figure(S.eve&&e.k==='zombie'?'party':e.k,e.x,e.y,{edge:1,yaw:d.still?0:y,t:e.a*(e.k==='bat'?2.6:Math.min(2.1,.75*fast+.35)),scale:1.18*e.z,hit:e.fl>0?1:0,kind:e.k==='ghost'||e.k==='widow'?2:0,seed:e.id*.137%1,sort:inFront(e.x,e.y),tint:e.elite?[1,.12,.2,.20]:e.warn?[1,.2,.2,.4+.3*Math.sin(t*30)]:S.sup.mum>0&&!d.still?[.45,.75,1,.30]:undefined});
   R.light(e.x,e.y,e.r*1.7,[0,0,0],0,.42);
@@ -1367,6 +1694,7 @@ function render(dt=0){
   if(e.elite){const n=8,v=Math.ceil(e.hp/e.max*n);R.text('['+'#'.repeat(v)+'-'.repeat(n-v)+']',e.x,e.y+13,11,C.blood)}
  }
  for(const f of fallen)downed(f);
+ loose(t);if(look)R.light(cue.e.x,cue.e.y+6,190,C.lamp,.9*look);
  /* taxi money and things to pick up */
  for(const g of S.gems){const big=g.v>=20?2:g.v>=3?1:0,c=[C.soul,C.soul2,C.soul3][big],y=g.y-5+Math.sin(t*4+g.x)*1.6;R.halo(g.x,y,[11,15,22][big],c,.42);R.char(ch('T'),g.x,y,[12,14,18][big],0,c,1,2);if(big)R.light(g.x,g.y,26+big*10,c,.12)}
  for(const i of S.items){R.figure(i.k,i.x,i.y,{edge:-1,z:Math.max(0,Math.sin(t*3)*3+3),scale:1.1,hit:Math.floor(t*3)%4===0?.35:0,sort:inFront(i.x,i.y)});const c=i.sup?C.gold:i.keep?C.soul3:i.k==='chest'?C.lamp:({magnet:C.soul2,wallet:C.gold,cone:C.soul3,bucket:C.ice})[i.k]||C.fire;R.light(i.x,i.y,60,c,.36);R.halo(i.x,i.y-12,34,c,.22+.08*Math.sin(t*5))}
@@ -1391,7 +1719,7 @@ function render(dt=0){
   R.light(f.x,f.y,f.r*2.1,C.lamp,(.20+.06*Math.sin(t*17+f.s))*a);R.halo(f.x,f.y-6,f.r*1.1,C.lamp,.09*a);
   for(let y=-m;y<=m;y++)for(let x=-n;x<=n;x++){const d=Math.hypot(x*8,y*9)/f.r;if(d>1)continue;const h=hash(x,y,f.s+k);if(h<.52+d*.34)continue;const rise=(t*2.2+hash(x,y,f.s))%1;R.char(ch(h>.86?'S':h>.72?'~':h>.6?'o':"'"),f.x+x*8,f.y+y*9-rise*15,12+h*4,(h-.5)*.8,rise>.6?C.stone:h>.76?C.lamp:C.fire,a*(1-rise)*.8,1)}
  }
- if(S.w.crows&&(S.w.crows.on||S.w.crows.lv===6)&&S.phase==='play'&&!S.warm){const s=stats('crows');for(let i=0;i<s.n;i++){const [x,y]=crowAt(i,s.n,s,S.w.crows),dir=s.lv===6&&i%2?-1:1,a=Math.atan2(y-p.y,x-p.x)+Math.PI/2*dir;R.figure('crow',x,y+8,{yaw:Math.cos(a)<0?Math.PI:0,t:t*2.4+i*.21,scale:1.05,z:4,sort:20})}}
+ if(S.w.crows&&(S.w.crows.on||S.w.crows.lv===6)&&S.phase==='play'&&!S.warm&&!bus){const s=stats('crows');for(let i=0;i<s.n;i++){const [x,y]=crowAt(i,s.n,s,S.w.crows),dir=s.lv===6&&i%2?-1:1,a=Math.atan2(y-p.y,x-p.x)+Math.PI/2*dir;R.figure('crow',x,y+8,{yaw:Math.cos(a)<0?Math.PI:0,t:t*2.4+i*.21,scale:1.05,z:4,sort:20})}}
  drawPassing(t);
  for(const m of S.pr){
   if(m.k==='print'){const a=t*7+m.dmg+m.vx;R.char(ch('#'),m.x,m.y-12,19*m.z,Math.sin(a)*.6,C.white,.95,1);R.char(ch('='),m.x,m.y-12,14*m.z,Math.sin(a)*.6,C.off,1,1);R.halo(m.x,m.y-12,12,C.steel,.35);R.char(ch('-'),m.x-m.vx*.03,m.y-12-m.vy*.03,12,Math.atan2(m.vy,m.vx),C.steel,.4,1);continue}
@@ -1424,13 +1752,13 @@ function render(dt=0){
    if(hash(i,b.s,8)<.22){let bx=nx,by=ny,s=hash(i,b.s,9)<.5?-1:1;for(let k=0;k<4;k++){const ex=bx+s*(5+hash(k,b.s,i)*9),ey=by+9,w=Math.atan2(ey-by,ex-bx);R.char(ch('|'),(bx+ex)/2,(by+ey)/2,15,w+Math.PI/2,C.ice,a*(.8-k*.18),1);bx=ex;by=ey}}x=nx;y=ny}
   for(let i=0;i<10;i++){const g=i/10*6.283;R.char(ch(i%2?'*':"'"),b.x+Math.cos(g)*b.r*b.t*6,b.y+Math.sin(g)*b.r*b.t*5,13,g,C.white,a,1)}
  }
- for(const s of S.shots){if(s.ch==='i'||s.ch==='b'){R.light(s.x,s.y,34,C.blood,.22);R.halo(s.x,s.y-10,17,C.blood,.6);thrown(s.ch,s.x,s.y-10,19,t*9);continue}R.light(s.x,s.y,40,C.blood,.30);R.halo(s.x,s.y-10,19,C.blood,.8);R.char(ch(s.ch==='o'?'@':'*'),s.x,s.y-10,17,t*6,C.lamp,1,2)}
+ for(const s of S.shots){if(s.ch==='i'||s.ch==='b'){R.light(s.x,s.y,34,C.blood,.22);R.halo(s.x,s.y-10,17,C.blood,.6);thrown(s.ch,s.x,s.y-10,19,t*9);continue}if(s.ch==='t'){const c=SPARK[(s.l*7|0)%4];R.light(s.x,s.y,34,s.back?C.lamp:C.blood,.35);R.halo(s.x,s.y-26,17,s.back?C.lamp:C.blood,.5);R.char(ch('='),s.x,s.y-26,24,Math.atan2(s.vy,s.vx)+Math.sin(s.l*22)*.5,c,1,2);R.char(ch(':'),s.x,s.y-26,15,0,C.white,.9,1);continue}R.light(s.x,s.y,40,C.blood,.30);R.halo(s.x,s.y-10,19,C.blood,.8);R.char(ch(s.ch==='o'?'@':'*'),s.x,s.y-10,17,t*6,C.lamp,1,2)}
  if(p.guard>0&&S.phase==='play'){const k=p.guard/PARRY.open,r=40-k*14;for(let i=0;i<16;i++){const a=i/16*6.283;R.char(ch(i%2?'[':']'),p.x+Math.cos(a)*r,p.y-10+Math.sin(a)*r*.94,17,0,C.lamp,.35+.6*k,1)}R.light(p.x,p.y,60,C.lamp,.3*k)}
  for(const c of S.clash){const k=c.t/.32,rr=(c.clean?100:70)*Math.sqrt(k)+12,n=Math.round(rr*6.283/(c.clean?11:15));R.light(c.x,c.y,rr*1.6,c.clean?C.white:C.lamp,(c.clean?.75:.3)*(1-k));if(c.clean)R.halo(c.x,c.y-10,60,C.lamp,.8*(1-k));
   for(let i=0;i<n;i++){const a=i/n*6.283;R.char(ch(c.clean?i%2?'#':'*':')'),c.x+Math.cos(a)*rr,c.y-10+Math.sin(a)*rr*.94,c.clean?18:15,a,c.clean?C.lamp:C.bone,1-k,1)}}
  if(S.w.wrap&&S.w.wrap.n&&S.phase==='play'&&!S.warm)for(let j=0;j<S.w.wrap.n;j++){const n=12+j*4,r=21+j*7;for(let i=0;i<n;i++){const a=i/n*6.283+t*(j%2?-.7:.7),b=Math.sin(a)*r*.9;R.char(ch('o'),p.x+Math.cos(a)*r,p.y-13+b,15,0,C.white,.85-j*.1,b>0?2:0);if(i%3===0)R.halo(p.x+Math.cos(a)*r,p.y-13+b,9,C.ice,.45)}}
  if(S.numb>0&&S.phase==='play'){const n=16,v=Math.ceil(S.numb/PILE.cone.secs*n);R.light(p.x,p.y,80,C.ice,.4);for(let i=0;i<n;i++){const a=i/n*6.283-1.57;R.char(ch(i<v?'*':'.'),p.x+Math.cos(a)*30,p.y-12+Math.sin(a)*28,i<v?18:12,t*2,i<v?C.ice:C.off,i<v?.95:.5,1)}}
- superb(p,t,vh);
+ superb(p,t,vh);helped(t);
  fireworks(dt,vx,vy,R.vw,R.vh,!S.eve?S.phase==='dawn'&&S.stage!=='home'?5:0:S.phase==='dawn'?8:.7+1.1*gone()/S.far+(S.early||S.p.x>UB.square.x-1100?1:0));
  if(S.eve&&S.early&&S.phase==='play'&&S.due-t<10){const n=S.due-t,u=1-n%1;R.text(String(Math.ceil(n)),p.x,p.y-118,calm?74:92-22*Math.min(1,u*4),C.gold,Math.min(1,(1-u)*3))}
  breath();
@@ -1438,15 +1766,16 @@ function render(dt=0){
  for(const n of nums)R.text(n.s,n.x,n.y-16,n.pts?23:n.big?18:13.5,n.pts?C.gold:n.big?C.lamp:C.bone,Math.min(1,n.l*3));
  if(S.phase==='play'){
   const n=8,v=Math.ceil(p.hp/B.maxhp*n);R.text('['+'#'.repeat(v)+' '.repeat(n-v)+']',p.x,p.y+13,13,C.blood);if(v<n)R.text(' '.repeat(v+1)+'-'.repeat(n-v)+' ',p.x,p.y+13,13,C.off);
-  if(armed()&&p.wait>0&&p.guard<=0){const c=Math.floor(charge(p)*n);R.text('['+'='.repeat(c)+' '.repeat(n-c)+']',p.x,p.y+28,16,C.gold);if(c<n)R.text(' '.repeat(c+1)+'-'.repeat(n-c)+' ',p.x,p.y+28,16,C.off)}
+  if(!bus&&armed()&&p.wait>0&&p.guard<=0){const c=Math.floor(charge(p)*n);R.text('['+'='.repeat(c)+' '.repeat(n-c)+']',p.x,p.y+28,16,C.gold);if(c<n)R.text(' '.repeat(c+1)+'-'.repeat(n-c)+' ',p.x,p.y+28,16,C.off)}
   else if(armed()&&p.pop>0){const k=p.pop/.5;R.text('[#]',p.x,p.y+30-(calm?0:(1-k)*6),18+(calm?0:12*k*k),C.gold,Math.min(1,k*2.5));R.light(p.x,p.y,70,C.gold,.35*k)}
   for(const i of S.items)if(i.k==='chest'){pointer(i,'chest',T('Upgrade box'),C.lamp,6);beacon(i,t+i.x,40,24,C.lamp,'+'+i.n)}else if(i.sup)pointer(i,i.k,T(SUPER[i.sup].name),C.gold,5);
-  for(const e of S.en)if(E[e.k].boss)pointer(e,e.k,T(E[e.k].boss),C.blood,2);
+  if(!bus)for(const e of S.en)if(E[e.k].boss)pointer(e,e.k,T(E[e.k].boss),C.blood,2);
   let leads=0;
-  if(aim){const a=Math.atan2(aim.y-p.y,aim.x-p.x);aimA+=Math.atan2(Math.sin(a-aimA),Math.cos(a-aimA))*(1-Math.exp(-9*dt));if(!(aim.home&&atGoal(p)))R.char(ch('^'),p.x+Math.cos(aimA)*72,p.y-14+Math.sin(aimA)*72,32,aimA+Math.PI/2,C.ice,.9,2),leads=1}
-  if(stall&&!S.box)pointer(stall,'kiosk',T(S.dead?'Kiosk: warm your phone':'Kiosk'),C.lamp,S.dead?3:7);
-  if(p.hp<B.maxhp*.6&&!S.box&&!S.warm){let d=null,m=1100;for(const o of S.doors){const q=o.used?1e9:off(o,p.x,p.y);if(q<m){m=q;d=o}}if(d)pointer(d,'entry',T('Warm doorway'),C.lamp,3)}
-  if(JOBS[course().ask[1][S.pick?.[1]||0]]===JOBS.wheels)for(const w of S.wheels)if(!w.on&&!(aim&&aim.name&&aim.x===w.x)&&Math.hypot(w.x-p.x,w.y-p.y)<1400)pointer(w,'prayerwheels',T('Prayer wheels'),C.lamp,4);
+  if(!bus)for(const b of busStops())if(b.i===S.stop&&!S.rode[b.i]&&!S.job&&!S.early&&S.t>0&&off(b,p.x,p.y)<1900)pointer(b,'trolley',T('Trolleybus: {}',tug(fare())),C.soul2,4);
+  if(aim&&!bus){const a=Math.atan2(aim.y-p.y,aim.x-p.x);aimA+=Math.atan2(Math.sin(a-aimA),Math.cos(a-aimA))*(1-Math.exp(-9*dt));if(!(aim.home&&atGoal(p)))R.char(ch('^'),p.x+Math.cos(aimA)*72,p.y-14+Math.sin(aimA)*72,32,aimA+Math.PI/2,C.ice,.9,2),leads=1}
+  if(stall&&!S.box&&!bus)pointer(stall,'kiosk',T(S.dead?'Kiosk: warm your phone':'Kiosk'),C.lamp,S.dead?3:7);
+  if(p.hp<B.maxhp*.6&&!S.box&&!S.warm&&!bus){let d=null,m=1100;for(const o of S.doors){const q=o.used?1e9:off(o,p.x,p.y);if(q<m){m=q;d=o}}if(d)pointer(d,'entry',T('Warm doorway'),C.lamp,3)}
+  if(!bus&&JOBS[course().ask[1][S.pick?.[1]||0]]===JOBS.wheels)for(const w of S.wheels)if(!w.on&&!(aim&&aim.name&&aim.x===w.x)&&Math.hypot(w.x-p.x,w.y-p.y)<1400)pointer(w,'prayerwheels',T('Prayer wheels'),C.lamp,4);
   if(S.box){pointer(S.box,'pcbox',T(S.box.by?'Catch the thief!':'Your PC'),C.blood,0);beacon(S.box,t,S.box.by?106:52,38,C.blood)}
   risen(p,dt);
   for(const f of S.pals)if(f.down)pointer(f,f.look||f.n,T(f.n==='pal1'?'Help Monitor':'Help Keyboard'),f.n==='pal1'?C.soul2:C.gold,1);
@@ -1456,7 +1785,7 @@ function render(dt=0){
  if(by){const b=bearing(),c=Math.cos(b.a),n=Math.sin(b.a);for(let i=0;i<6;i++)R.char(ch(i===5?'>':'-'),p.x+c*(34+i*13),p.y-14+n*(34+i*13),i===5?17:13,b.a,C.lamp,.35+i*.11,2)}
  if(by&&thumb&&thumb.id!==null&&mode==='play'){const u=R.vw/innerWidth,sx=vx+(thumb.x-innerWidth/2)*u,sy=vy+(thumb.y-innerHeight/2)*u,r=46*u;for(let i=0;i<24;i++){const a=i/24*6.283;R.char(ch(')'),sx+Math.cos(a)*r,sy+Math.sin(a)*r,15*u,a,C.bone,.5)}R.char(ch('+'),sx+Math.cos(thumb.a)*thumb.d*r,sy+Math.sin(thumb.a)*thumb.d*r,28*u,0,C.lamp,.85,2)}
  if(stick&&mode==='play'){const u=R.vw/innerWidth,sx=vx+(stick.x-innerWidth/2)*u,sy=vy+(stick.y-innerHeight/2)*u,r=46*u;for(let i=0;i<24;i++){const a=i/24*6.283;R.char(ch(')'),sx+Math.cos(a)*r,sy+Math.sin(a)*r,15*u,a,C.bone,.5)}R.char(ch('@'),sx+stick.dx*r,sy+stick.dy*r,28*u,0,C.lamp,.85,2)}
- R.end(env(vx,vy,{tone:tone(vx,vy),dawn,rain,lx:p.x,ly:p.y,lr:lr*fl,glow:(S.phase==='dead'?Math.max(0,1-S.endT):1)*(1-.9*sun.day),smoke:Math.max(murk,S.stage==='home'?Math.min(1,(t-335)/30,(452-t)/50):fumes(dt))}));
+ R.end(env(vx,vy,{tone:tone(vx,vy),dawn,rain:bus?rain*.3:rain,dim:Math.max(.04,fade),bus:bus?[bus.x-32,bus.y,BUS.L+33,44]:null,lx:p.x,ly:p.y,lr:lr*fl,glow:(S.phase==='dead'?Math.max(0,1-S.endT):1)*(1-.9*sun.day),smoke:Math.max(murk,S.stage==='home'?Math.min(1,(t-335)/30,(452-t)/50):fumes(dt))}));
 }
 /* everything the super items draw: light over the ones lying around, then whatever is running */
 const SPARK=[C.gold,rgb('#ff6b8a'),rgb('#79c8ff'),rgb('#8ff0b0')],BLUE=rgb('#58a8ff');
@@ -1624,7 +1953,7 @@ function smallMap(){
   if(on){const q=calm?.5:now/1100%1;g.globalAlpha=1-q*.8;g.strokeStyle=ink.next;g.lineWidth=1.4*u;g.beginPath();g.arc(x,y,(5+7*q)*u,0,6.3);g.stroke();g.globalAlpha=1}});
  const at=(o,q,col)=>dot(Math.max(5*u,Math.min(w-5*u,X(o.x))),Math.max(5*u,Math.min(h-5*u,Y(o.y))),q*u,col);for(const f of S.pals)if(f.down)at(f,2.4,f.n==='pal1'?'#86adff':'#ffcf5a');
  for(const o of chart.shops??=[...UB.all.values()].flat().filter(o=>o.n==='kiosk'))if(!S.shut[shopKey(o)]&&off(o,S.p.x,S.p.y)<SEEN)hut(X(o.x),Y(o.y));const crate=(o,q,col)=>{const x=Math.max(5*u,Math.min(w-5*u,X(o.x))),y=Math.max(5*u,Math.min(h-5*u,Y(o.y))),r=q*u;g.fillStyle=ink.edge;g.fillRect(x-r-1.4*u,y-r-1.4*u,2*r+2.8*u,2*r+2.8*u);g.fillStyle=col;g.fillRect(x-r,y-r,2*r,2*r)};   // boxes are square, places are round
- for(const i of S.items)if(i.k==='chest'&&off(i,S.p.x,S.p.y)<LEFT*STEP)crate(i,2.1,'#ff9b3d');if(S.box)crate(S.box,3,'#ff4a55');at(S.p,3.4,ink.you);
+ for(const i of S.items)if(i.k==='chest'&&off(i,S.p.x,S.p.y)<LEFT*STEP)crate(i,2.1,'#ff9b3d');if(S.box)crate(S.box,3,'#ff4a55');const b=S.bus,z=b&&Math.min(1,b.n/BUS.rounds);at(b?{x:b.from[0]+(b.to[0]-b.from[0])*z,y:b.from[1]+(b.to[1]-b.from[1])*z}:S.p,3.4,ink.you);
  const o=UB.stops[S.stop],s=$('place'),name=lang==='mn'?o.mn:o.n;if(s.textContent!==name)s.textContent=name;
 }
 /* On New Year's Eve the clock runs with the way: eleven on the square, one minute to twelve at the arch. */
@@ -1637,9 +1966,9 @@ function carry(){
  if(name.textContent!==say)name.textContent=say;if(d.textContent!==m)d.textContent=m;way.style.transform=`rotate(${Math.atan2(y,x).toFixed(2)}rad)`;
 }
 /* the counter under the distance: which wave, and how much of it is left */
-const waveLine=()=>{const w=waveOf(),n=10,v=Math.max(0,Math.min(n,Math.floor(w.u*n)));return`<small class="waves${w.end?' end':''}">${w.end?T('Last wave'):T('Wave {} of {}',w.n,w.of)} [<i>${'='.repeat(v)}</i>${'-'.repeat(n-v)}]</small>`};
+const waveLine=()=>{const w=waveOf(),n=10,v=Math.max(0,Math.min(n,Math.floor(w.u*n)));return`<small class="waves${w.end?' end':''}">${w.end?T('Last wave'):T('Wave {} of {}',w.n,w.of)} <span>[<i>${'='.repeat(v)}</i>${'-'.repeat(n-v)}]</span></small>`};
 function hud(){
- smallMap();
+ smallMap();if(!!S.bus!==inside)$('hud').classList.toggle('ride',inside=!!S.bus);
  const n=Math.max(8,Math.floor((innerWidth/ui-26)/chw)-21),v=S.lv<TOP?Math.min(n-1,Math.floor(S.xp/need(S.lv)*n)):n-1;
  set('lv','Lv '+S.lv);set('lvbar','['+'='.repeat(v)+'&gt;<s>'+'-'.repeat(n-1-v)+'</s>]');set('lvnext',S.lv<TOP?'Lv '+(S.lv+1):T('MAX'));$('xp').classList.toggle('up',!!S.rise);
  const has=(name,lv='',c='',k='',m=look(k))=>{const up=S.fresh&&S.t-S.fresh[k]<FRESH;return`<span class="${c}${up?' up':''}" role="img" aria-label="${esc(T(name))}${lv===''?'':' '+lv}"><canvas data-m="${m}"></canvas>${lv===''&&!up?'':`<i>${up?'^':''}${lv}</i>`}</span>`};       // what you carry: its drawing, with its level; an arrow when that just went up
@@ -1648,13 +1977,18 @@ function hud(){
  const left=(name,t,secs,c='')=>{const n=Math.min(10,Math.ceil(t/secs*10));return t>0?`<span${c}>${esc(T(name))} [<i>${'='.repeat(n)}</i>${'-'.repeat(10-n)}]</span>`:''};
  set('super',(S.dark>0?left('Lights out',S.dark,CUT.secs,' class="dark"'):'')+Object.keys(S.sup).map(k=>left(SUPER[k].name,S.sup[k],SUPER[k].secs)).join('')+['tea','sausage','fizz'].map(k=>left(GOODS[k].name,S[k],GOODS[k].secs,' class="buy"')).join(''));
  if(set('slots',[a,b,odd].filter(l=>l.length).map(l=>`<div>${l.join('')}</div>`).join('')))for(const q of $('slots').querySelectorAll('canvas')){const m=q.dataset.m;Ascii.paint(q,drawn[m+'+']??=Ascii.cells(m,15,10),15,10,4,6)}
- const q=charge(S.p),c=armed()?Math.floor(q*8):0;carry();set('push',(S.box?'':`<span class="${!armed()?'none':q>=1?'on':'wait'}"><kbd>${keyOf(1)}</kbd>${T('Block')}<b>[<i>${'='.repeat(c)}</i>${'-'.repeat(8-c)}]</b></span>`)+(S.duo?mateBar():''));
+ const q=charge(S.p),c=armed()?Math.floor(q*8):0;carry();set('push',S.bus?hitBar():(S.box?'':`<span class="${!armed()?'none':q>=1?'on':'wait'}"><kbd>${keyOf(1)}</kbd>${T('Block')}<b>[<i>${'='.repeat(c)}</i>${'-'.repeat(8-c)}]</b></span>`)+(S.duo?mateBar():''));helpBar();
  set('score',num(score()));
- set('clock',(S.eve||S.day?`<small class="eve">${S.eve?nightClock():clockOf(DAY.from+dayMin())}</small>`:'')+km(S.km)+(S.job?`<small style="color:var(--lamp)">${esc(task().line(S.job))}</small>`:S.early&&S.t<S.due?`<small>${T(S.eve?'Midnight in {}':course().soon,mmss(S.due-S.t))}</small>`:'')+waveLine()+`<small>${T('{} left behind',S.kills)}</small><small class="cash">${tug(S.cash)}</small>`);
+ set('clock',(S.eve||S.day?`<small class="eve">${S.eve?nightClock():clockOf(DAY.from+dayMin())}</small>`:'')+km(S.km)+(S.job?`<small style="color:var(--lamp)">${esc(task().line(S.job))}</small>`:S.early&&S.t<S.due?`<small>${T(S.eve?'Midnight in {}':course().soon,mmss(S.due-S.t))}</small>`:'')+(S.bus?`<small style="color:var(--lamp)">${T('Trolleybus: {} of {}',Math.max(1,S.bus.n),BUS.rounds)}</small>`:'')+waveLine()+`<small>${T('{} left behind',S.kills)}</small><small class="cash">${tug(S.cash)}</small>`);
  const e=S.en.find(e=>E[e.k].boss),w=Math.min(40,Math.floor((innerWidth/ui-40)/9.4));
  set('boss',!e?'':`${T(E[e.k].boss)}\n[${'#'.repeat(Math.ceil(e.hp/e.max*w))}${'-'.repeat(w-Math.ceil(e.hp/e.max*w))}]`);
 }
 
+/* on the trolleybus: how far you are from the throw */
+const hitBar=()=>{const one=(o,k,name,c='')=>{const n=S.t>=0&&S.bus.t-(o.last??-9)<BUS.chain?o.n||0:0;return`<span class="on${c}"><kbd>${k}</kbd>${name}<b>[<i>${'='.repeat(n)}</i>${'-'.repeat(2-n)}]</b></span>`};return one(S.p,keyOf(1),T(S.p.n===2?'Throw':'Hit'))+(S.duo&&well(S.pals[0])?one(S.pals[0],keyOf(2),T('Monitor'),' two'):'')};
+/* whose turn it is to do something big, and whether they are ready */
+function helpBar(){const f=helper(),e=$('help'),on=S.move&&f,i=f&&S.pals.indexOf(f),s=`<kbd>${helpKey()}</kbd>${esc(T(f?f.name:'Friends'))}<b>${on?'[<i>!</i>]':'[-]'}</b>`;e.className=on?i?'on two':'on':'wait';e.setAttribute('aria-label',T(on?i?'Every key at once':'Full brightness':'Next wave'));if(e.dataset.s!==s){e.dataset.s=s;e.innerHTML=s}}
+let inside=false;
 const mateBar=()=>{const f=S.pals[0],q=f.wait>0?Math.max(0,1-f.wait/f.full):1,n=f.down?0:Math.floor(q*8);return`<span class="two ${f.down?'none':q>=1?'on':'wait'}"><kbd>${keyOf(2)}</kbd>${T('Monitor')}<b>[<i>${'='.repeat(n)}</i>${'-'.repeat(8-n)}]</b></span>`};
 
 /* ------------------------------------------------------------------
@@ -1907,7 +2241,7 @@ function finish(won){
  ${Online.on?'<div id="all"></div>':tops(board(),5,place-1)}
  <div class="how">${[['Distance',q.walk],['Enemies',q.foes],['Clean blocks',q.blocks],['Bosses',q.bosses],[far?'Home':'Getting there',q.home]].filter((a,i)=>i<4||a[1]).map(([k,v])=>`<span>${T(k)} <b>${num(v)}</b></span>`).join('')}</div></div>
  <div><div class="nums"><div><b>${km(gone())}</b>${T('walked')}</div><div><b>${S.kills}</b>${T('left behind')}</div><div><b>${S.lv}</b>${T('level')}</div><div><b>${tug(S.cash)}</b>${T('in your pocket')}</div></div><p class="note" id="purse" data-n="${S.cash+(won?c.fare:0)}"></p>
- <div class="dealt">${d.map(([k,v])=>`<span>${esc(T(W[k]?(S.w[k]?.lv===6?W[k].evo:W[k].name):k==='shove'?'The box':k==='pals'?'Your friends':k==='super'?'Super items':k==='fizz'?'Champagne':'Fireworks'))}</span><span>${'#'.repeat(Math.max(1,Math.round(v/m*28)))}</span><span>${Math.round(v).toLocaleString('en-US')}</span>`).join('')}</div></div></div>${fresh()}${found()}
+ <div class="dealt">${d.map(([k,v])=>`<span>${esc(T(W[k]?(S.w[k]?.lv===6?W[k].evo:W[k].name):k==='shove'?'The box':k==='pals'?'Your friends':k==='super'?'Super items':k==='kick'?'What you kicked':k==='fizz'?'Champagne':'Fireworks'))}</span><span>${'#'.repeat(Math.max(1,Math.round(v/m*28)))}</span><span>${Math.round(v).toLocaleString('en-US')}</span>`).join('')}</div></div></div>${fresh()}${found()}
  <div class="row">${won&&next?`<button class="go" data-do="next" data-trip="${next}">${T('Next: {}',T(STAGE[next].name))}</button><button data-do="restart">`:'<button class="go" data-do="restart">'}${T('Walk it again')}</button><button class="pic" data-do="pic">${T('Share picture')}</button><button data-do="again">${T('Change character or weapon')}</button><button data-do="rig"${canUpgrade()?' class="can"':''}>${T('Upgrades')}</button><button data-do="menu">${T('Quit to title')}</button><button data-do="review">${T('Feedback')}</button></div>`,'over');purse();
  if(Online.on)shared(5);
 }
@@ -1941,7 +2275,7 @@ function leave(){const m=$('menu');m.inert=true;m.classList.add('leave');clearTi
 /* two players need two halves of a keyboard */
 const thumbs=()=>matchMedia('(hover: none) and (pointer: coarse)').matches;
 function begin(run,eve=0,on=0){            // on: you are going on with a walk that was kept, so everybody stays where they are
- Sound.wake();Sound.songs(false);tally();if(!on)dropWalk();keptT=0;sky.length=0;S=run||newRun(eve?1:0,duo&&!thumbs()?1:0);recalc();fx=[];nums=[];fallen=[];chips=[];prints=[];powder=[];air=[];feet=[];cam.sh=0;acc=0;thumb=padAim=null;$('shout').textContent='';for(const k in seen)delete seen[k];
+ Sound.wake();Sound.songs(false);tally();if(!on)dropWalk();keptT=0;sky.length=0;endCue();tempo=1;slowFor=paying=0;fade=1;S=run||newRun(eve?1:0,duo&&!thumbs()?1:0);recalc();fx=[];nums=[];fallen=[];chips=[];prints=[];powder=[];air=[];feet=[];cam.sh=0;acc=0;thumb=padAim=null;$('shout').textContent='';for(const k in seen)delete seen[k];
  if(!on)line(S.p.x,S.p.y);aim=null;aimT=0;if(!$('menu').hidden)leave();$('hud').hidden=false;$('hud').classList.toggle('day',!!S.day);$('wave').hidden=true;flagT=0;juice=S.dark>0?0:1;fume=0;pinned=null;$('pin').hidden=true;zoomTo=ZOOM.play;hide();if(!run&&full())S.silk=1;
 }
 /* everything written on the title screen, in the language you picked */
@@ -1959,7 +2293,7 @@ function words(){
 /* on the night itself, that walk is the first choice */
 const tonight=()=>{const d=new Date(),n=d.getMonth()*100+d.getDate();return n===1131||n===1};
 function toMenu(){
- back=null;pinned=null;$('pin').hidden=true;$('wave').hidden=true;tally();keepWalk();S=null;line(demo.x,demo.y);zoomTo=ZOOM.menu;keys.clear();stick=null;cv.style.cursor='';mode='menu';$('veil').hidden=true;$('hud').hidden=true;clearTimeout(leaving);$('menu').classList.remove('leave');$('menu').inert=false;$('menu').hidden=false;
+ back=null;pinned=null;$('pin').hidden=true;$('wave').hidden=true;tally();keepWalk();S=null;line(demo.x,demo.y);zoomTo=ZOOM.menu;keys.clear();stick=null;cv.style.cursor='';mode='menu';endCue();tempo=1;slowFor=0;fade=1;$('veil').hidden=true;$('hud').hidden=true;clearTimeout(leaving);$('menu').classList.remove('leave');$('menu').inert=false;$('menu').hidden=false;
  words();dress();Sound.songs(true);Logo.enter();mid();
  const b=$($('goon').hidden?tonight()?'eve':'start':'goon');for(const x of $('pick').querySelectorAll('button'))x.classList.toggle('on',x===b);b.focus({preventScroll:true});
 }
@@ -2003,7 +2337,7 @@ addEventListener('keydown',e=>{
   if(d){e.preventDefault();const to=toward(b,b[i],d)||toward(b,b[i],d,1);if(to){to.focus({preventScroll:true});play('click')}}
   else if((c==='Enter'||c==='Space')&&!e.repeat&&!$('pick').contains(document.activeElement)){e.preventDefault();b[i].click()}
   return}
- if(mode==='play'){if(DIR[c]||c==='Space')e.preventDefault();if(c==='Space'&&!e.repeat)brace();if((c==='Enter'||c==='NumpadEnter')&&S.duo){e.preventDefault();if(!e.repeat)shove()}if((c==='KeyP'||c==='Escape')&&!e.repeat)pause();return}
+ if(mode==='play'){if(DIR[c]||c==='Space')e.preventDefault();if(c==='Space'&&!e.repeat)brace();if((c==='Enter'||c==='NumpadEnter')&&S.duo){e.preventDefault();if(!e.repeat)shove()}if((c==='KeyE'||c==='KeyF'||c==='ShiftRight')&&!e.repeat)helpOut();if((c==='KeyP'||c==='Escape')&&!e.repeat)pause();return}
  if(DIR[c]&&!$('veil').hidden){                   // arrows move between buttons in panels, and left and right move a slider
   const a=document.activeElement;if(a&&a.type==='range'&&DIR[c][0]){if(c[0]==='K'){a.value=+a.value+DIR[c][0]*5;a.dispatchEvent(new Event('input',{bubbles:true}))}return}
   e.preventDefault();if(e.repeat)return;const b=[...$('box').querySelectorAll('button:enabled:not([hidden]),input')].filter(x=>x.offsetParent),d=DIR[c],v=$('veil'),left=d[1]>0?v.scrollHeight-v.clientHeight-v.scrollTop:v.scrollTop;if(!b.length)return;
@@ -2039,12 +2373,13 @@ $('two').onclick=()=>{duo=!duo;store('duo',duo);words()};
 $('skip').onclick=()=>Ending.end();
 $('box').addEventListener('input',e=>{const k=e.target.dataset.v,v=+e.target.value;if(!k)return;vol[k]=v/100;store('vol',vol);e.target.nextElementSibling.textContent=v+'%';if(mute)toggleMute();Sound.level(k,vol[k]);if(k==='fx')play('block')});
 $('lang').onclick=()=>{lang=lang==='mn'?'en':'mn';store('lang',lang);words()};
+$('help').addEventListener('pointerdown',e=>{e.preventDefault();helpOut()});$('help').addEventListener('click',e=>{if(!e.detail)helpOut()});
 $('pause').onclick=()=>pause();$('mute').onclick=toggleMute;
 /* browsers keep a page silent until you touch it, so the first click or key anywhere switches the sound on */
 for(const n of['pointerup','click','keydown','touchend'])addEventListener(n,()=>Sound.wake(),{capture:true,passive:true});
 /* every button clicks, except the ones with a sound of their own */
 addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;
- if(b.dataset.do==='close'&&$('box').classList.contains('open')&&!$('veil').hidden)play('shut');else if(!b.matches('#notes,#rig,[data-r],[data-ch],[data-do=book],[data-do=rig]')&&!(b.dataset.arm&&mode!=='swap'))play('click')},true);
+ if(b.id==='help')return;if(b.dataset.do==='close'&&$('box').classList.contains('open')&&!$('veil').hidden)play('shut');else if(!b.matches('#notes,#rig,[data-r],[data-ch],[data-do=book],[data-do=rig]')&&!(b.dataset.arm&&mode!=='swap'))play('click')},true);
 $('box').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset.do;
  if(mode==='level'){if(!ready())return;if(b.id==='reroll')reroll();else choose([...$('box').querySelectorAll('.card')].indexOf(b));return}
@@ -2080,6 +2415,7 @@ const padOf=who=>S&&S.duo?pads[who===2?pads.length-1:pads.length>1?0:-1]:who===1
 const padMove=who=>{const s=padSeen[padOf(who)];return s&&s.x!==undefined&&(s.x||s.y)?[s.x,s.y]:null};
 /* the button that blocks: at the bottom of the four, whatever is printed on it */
 const padName=i=>{const n=padSeen[i]?.id||'';return/054c|dual ?(shock|sense)|playstation|^wireless controller/i.test(n)?'\u00d7':/057e|nintendo|switch|joy-con/i.test(n)?'B':'A'};
+const padTop=i=>{const n=padName(i);return n==='A'?'Y':n==='B'?'X':'\u25b3'},helpKey=()=>{const i=padOf(1);return i!==undefined&&padNow?padTop(i):'E'};
 const keyOf=who=>{const i=padOf(who);return i!==undefined&&(padNow||S.duo)?padName(i):who===2?'Enter':'Space'};
 /* on: the last thing you touched was a pad */
 function padOn(on){on=!!on;if(padNow===on)return;padNow=on;document.body.classList.toggle('pad',on)}
@@ -2104,7 +2440,7 @@ function padStep(now,dt){
    if(mode==='play'){
     s.dir='';const who=S&&S.duo?(pads.length>1&&pads[0]===i?1:2):1;
     if(who===1){if(r>.35){padAim={a:Math.atan2(ry,rx),d:Math.min(1,r)};mouse=null}else if(x||y)mouse=null}
-    if([0,1,2,3,4,5,6,7].some(hit))who===2?shove():brace();
+    if(hit(3))helpOut();if([0,1,2,4,5,6,7].some(hit))who===2?shove():brace();
     if(hit(9)||hit(8))pause();
    }else{
     const d=Math.hypot(x,y)<.5?'':Math.abs(x)>Math.abs(y)?(x>0?'right':'left'):y>0?'down':'up';
@@ -2128,7 +2464,8 @@ const DT=1/60;
 function frame(now){
  requestAnimationFrame(frame);
  const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;if(padAny)padStep(now,dt);
- if(hold>0)hold-=dt;else if(mode==='play'){acc+=dt;let n=0;while(acc>=DT&&mode==='play'){acc-=DT;step(DT);if(++n>5){acc=0;break}}}
+ if(mode==='play')pace1(dt);
+ if(cue&&mode==='play')showCue(dt);else if(hold>0)hold-=dt;else if(mode==='play'){acc+=dt;let n=0;while(acc>=DT&&mode==='play'&&!cue){acc-=DT;step(DT*tempo);if(++n>5){acc=0;break}}}
  if(mode==='play'&&(keptT+=dt)>KEPT.every)keepWalk();
  if(mode==='home'){Ending.step(dt);return}
  if(lib)strut(now);

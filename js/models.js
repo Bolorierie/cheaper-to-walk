@@ -29,7 +29,7 @@ class Clay{
 const rot=o=>o.rz||o.rx||o.ry?mul(RY(o.ry||0),mul(RZ(o.rz||0),RX(o.rx||0))):ID;
 
 /* ---------- the picture atlas ---------- */
-const SIZE=3072,TALL=3392,A=new Uint8Array(SIZE*TALL*4),N=new Uint8Array(SIZE*TALL*4);
+const SIZE=3072,TALL=3712,A=new Uint8Array(SIZE*TALL*4),N=new Uint8Array(SIZE*TALL*4);
 /* where the next picture goes: the highest free place on the sheet it fits in. sky: how far down each 4-pixel column is taken */
 const sky=new Uint16Array(SIZE>>2);
 function place(w,h){
@@ -98,7 +98,7 @@ const eyes=(s,c,x=4,y=.6,g=1.75,r=.95)=>{for(const k of[-1,1])s.e(s.hx+x,s.hy+y,
 /* cloak hanging from the shoulders and swinging behind */
 const cloak=(s,c,len,w=1,out=1)=>{for(let i=0;i<9;i++){const f=i/8;s.e(s.cx-3.2-f*(4.5+sin(s.a*2)*1.3)*out,s.cy+7-f*len,sin(s.a+f*3)*1.1*f,2.1,3.1,(5.8+f*4.2)*w,c,{rz:-.28})}return s};
 
-const M={};
+const M={},ring=(s,n,r,f)=>{for(let i=0;i<n;i++){const q=i/n*TAU;f(cos(q)*r,sin(q)*r,i,q)}return s};
 /* a carton with black stripes on the side that faces forward */
 const carton=(s,x,y,hx,hy,hz,c)=>{s.box(x,y,0,hx,hy,hz,c).box(x,y+hy+.1,0,hx,.25,hz*.13,hex('#e4c796'));for(let i=0;i<4;i++)s.box(x+hx+.1,y+hy*.58,-hz*.72+i*hz*.36,.25,hy*.30,hz*.09,K.black,{rx:.55});
  for(let i=0;i<3;i++)s.box(x+hx+.1,y-hy*(.05+i*.24),hz*.12,.25,hy*.05,hz*.62,hex('#6b4a28'));return s};
@@ -219,6 +219,24 @@ M.count={yaws:[.5,-.5],n:8,scale:1.95,make(t){const c=hex('#c29a68'),c2=hex('#a9
  s.e(s.cx+4.6,s.cy+6,0,1.6,3.4,2.4,hex('#a32a3a')).e(s.hx,s.hy+3.8,0,8,1.1,8,hex('#3d3742')).e(s.hx-.2,s.hy+6.4,0,5,3.6,5,hex('#4a4350')).e(s.hx-.1,s.hy+4.8,0,5.2,.9,5.2,hex('#a32a3a'));
  return eyes(s,K.lamp,3.9,.2,1.7,.75)}};
 
+/* on the trolleybus: a man in a tracksuit who never bought a ticket. They call that a hare, and by now the hat has noticed */
+M.hare={yaws:[.5,-.5],n:8,scale:1.16,make(t){const c=hex('#2f6f86'),c2=hex('#275c70'),w=hex('#eef3fa'),fur=hex('#b59a7c'),q=sin(t*TAU);
+ const s=puffer(body({leg:hex('#2b5f73'),boot:hex('#e9edf5'),body:c,skin:hex('#dcae90'),lean:.16,stride:.5,h:1},t),c,c2);
+ for(const k of[-1,1]){s.box(s.cx+.4,s.cy+1,k*7.2,1,7.4,.5,w,{em:.12});arm(s,k,[s.cx+10,s.cy+3+q*k*2.4,k*5],c,hex('#dcae90'),2.2)}
+ s.e(s.hx-.5,s.hy+3.2,0,5.4,3.5,5.3,fur).e(s.hx+3.6,s.hy+3.4,0,1.7,2.5,4.2,hex('#d9c4a4'));
+ for(const k of[-1,1])s.cap([s.hx-1,s.hy+5,k*3],[s.hx-3.2-q*k*.8,s.hy+15.4,k*4.8],2.1,1.5,fur).cap([s.hx+.4,s.hy+6.4,k*3.1],[s.hx-1.6-q*k*.8,s.hy+14,k*4.7],1,.8,hex('#f0c9c0'));      // the ear flaps stand up
+ return eyes(s,K.black,4.2,.2,1.7,.7)}};
+/* the conductor: cap, long coat, a bag of tickets and the punch */
+M.conductor={yaws:[.5,-.5],n:8,scale:1.62,make(t){const c=hex('#2d3f74'),c2=hex('#24335f'),q=sin(t*TAU);
+ const s=body({leg:hex('#262b40'),boot:K.black,body:c,coat:c2,skin:hex('#d8c0b0'),stride:.32,skirt:15,h:1},t);
+ for(const k of[-1,1])s.e(s.cx,s.cy+6.4,k*5.6,4,2.8,3.6,c);for(let i=0;i<4;i++)s.e(s.cx+4.9,s.cy+4-i*4.2,1.4,.7,.8,.8,K.gold,{em:.35});
+ s.cap([s.cx+1.6,s.cy+8,-5],[s.cx+5.6,s.cy-5,4.6],1.1,1.1,hex('#7a4a2c')).box(s.cx+6,s.cy-8.4,5,3,4,4.4,hex('#8f5a34')).box(s.cx+9.1,s.cy-8,5,.4,3.4,3.8,hex('#a96d42'));
+ ['#ff6b8a','#ffcf5a','#79f0dc'].forEach((h,i)=>s.e(s.cx+6,s.cy-3.6,2.2+i*2.8,1.7,1.9,1.2,hex(h),{em:.4}));
+ arm(s,1,[s.cx+14,s.cy+4+q*1.6,7],c,hex('#d8c0b0'),2.3);arm(s,-1,[s.cx+9,s.cy-3-q*1.4,-7],c,hex('#d8c0b0'),2.3);
+ s.cap([s.cx+15,s.cy+5+q*1.6,7],[s.cx+20,s.cy+8+q*1.6,7],1.2,1,K.steel,{em:.3}).cap([s.cx+15,s.cy+4+q*1.6,7],[s.cx+20.4,s.cy+3.6+q*1.6,7],1.2,1,K.steel,{em:.3});      // the punch
+ s.e(s.hx-1.6,s.hy-.6,0,4,5,5,hex('#5a4a52')).e(s.hx-.2,s.hy+4.4,0,5.4,1.5,5.4,hex('#c2303a'),{em:.1}).e(s.hx-.5,s.hy+6.6,0,6.6,1.9,6.6,c).e(s.hx+4.6,s.hy+3.6,0,2.7,.8,4.2,K.black).e(s.hx+4.9,s.hy+5,0,.8,1.1,1.2,K.gold,{em:.6});
+ return eyes(s,K.lamp,4,.2,1.7,.8)}};
+
 /* the photographer from the square: an old camera on three wooden legs that walks by itself, with somebody under the cloth */
 M.snap={yaws:[.5,-.5],n:6,scale:1.62,make(t){const s=new Clay(),a=t*TAU,b=Math.abs(cos(a))*1.2,w=hex('#a8743c'),w2=hex('#7a5028'),c=hex('#4a2f52'),c2=hex('#5e3d68'),y=40+b;
  for(let i=0;i<3;i++){const q=[.2,2.5,-2.1][i],l=sin(a+i*2.1),x=cos(q)*11+l*3.4,z=sin(q)*9,u=Math.max(0,cos(a+i*2.1))*2.6;s.cap([cos(q)*2.4+3,y-7,sin(q)*2.2],[x+3,1.2+u,z],1.25,.9,w).e(x+3,1.2+u,z,1.6,1.2,1.6,K.black).e((cos(q)*2.4+x)/2+3,(y-7)/2,(sin(q)*2.2+z)/2,1.9,1.3,1.9,hex('#d9b04a'),{em:.2})}
@@ -263,9 +281,43 @@ M.tree1=still(spruce(1,112,24),1.1);M.tree2=still(spruce(5,134,27),1.1);M.tree3=
 if(typeof Landmarks==='function')Landmarks(M,{Clay,still,hex,hash,TAU,sin,cos});
 M.hound={...M.bus,yaws:[.3,-.3,1.25,-1.25],scale:1};M.knight={...M.taxi,yaws:[.35,-.35,1.2,-1.2],scale:.66};delete M.bus;delete M.taxi;
 
+/* ---------- things that slide when you walk into them ---------- */
+M.kbin=still(()=>{const s=new Clay(),c=hex('#3f8f6e'),d=hex('#2f7057');for(let i=0;i<9;i++)s.e(0,2+i*2.3,0,7+i*.22,1.7,7+i*.22,i%4===3?hex('#e9edf5'):i%2?c:d);ring(s,14,8.8,(x,z)=>s.e(x,22,z,1.6,1.2,1.6,hex('#9fd8bd')));return s.e(0,21.4,0,7,.8,7,K.black).e(-2,22.6,1,3.2,1.6,2.8,SNOW).box(3,23.4,-1,2.4,2,1.2,hex('#e8a13c'),{rz:.5})},1.1);
+/* a tyre from a yard, painted. It rolls */
+M.ktyre={yaws:[0],n:6,scale:1.12,make(t){const s=new Clay(),r=9.6;ring(s,26,r,(x,y,i,q)=>{const a=q+t*TAU/2,k=Math.floor(((a/TAU%1+1)%1)*4);s.e(x,r+3.2+y,0,3.3,3.3,4.2,[hex('#e8e6df'),hex('#e24b54'),hex('#e8e6df'),hex('#3f7fd0')][k])});return s}};
+/* somebody cut it out of the river for a statue */
+M.kice=still(()=>{const s=new Clay(),c=hex('#8ec9f2');s.box(0,9,0,12,9,7.4,c,{em:.22}).box(-3,10,7.6,1,6.4,.3,hex('#d9f1ff'),{em:.6,rz:.5}).box(4,8,7.6,.7,4.4,.3,hex('#d9f1ff'),{em:.6,rz:.5});for(const x of[-11,11])s.box(x,9,7.2,.9,8.6,.6,hex('#c8e9ff'),{em:.45});return s.box(0,17.6,0,12.4,.8,7.8,hex('#dff2ff'),{em:.35}).e(-3,18.6,0,7,1.6,5.4,SNOW)},1.1);
+
+/* ---------- the trolleybus. trolley: standing in the street. tb_: the inside, in pieces 64 wide, with the roof and the near side left out ---------- */
+{const blue=hex('#2f78b8'),blue2=hex('#25649c'),cream=hex('#e6e1d2'),rail=hex('#ffcf4a'),rub=hex('#23283a'),glass=hex('#9fd4ff'),seat=hex('#8c3b46'),seat2=hex('#a54b55'),iron=hex('#77819a'),neon=hex('#dffcff');
+M.trolley={yaws:[0,.3,-.3,1.25,-1.25],n:1,scale:1.2,make(){const s=new Clay();for(let i=0;i<4;i++)s.box(-42+i*28,28,0,14.1,8,13,cream).box(-42+i*28,13,0,14.1,7,13.1,blue);s.box(0,37,0,55,1.4,12.4,SNOW).box(0,19.4,0,56.3,1,13.3,hex('#ffffff')).box(0,8,0,56.2,1.6,13.3,blue2);
+ for(const k of[-1,1])for(let i=0;i<8;i++)s.box(-46+i*12.4,27.4,k*13.2,5,5.4,.6,hex('#ffe2a4'),{em:.8});for(const x of[-16,34])s.box(x,18.6,13.7,6,13,.5,hex('#ffe2a4'),{em:.7}).box(x,18.6,14.1,.6,13,.3,blue2).box(x,33,14.4,6.4,1.2,.4,rail,{em:.6});
+ s.box(56.4,27,0,.6,7,10.8,hex('#ffe2a4'),{em:.7}).box(56.6,35.6,0,.6,1.7,8,hex('#ff8a2c'),{em:1});for(const z of[-9,9])s.e(57,12,z,1.6,2.6,2.8,hex('#ffffff'),{em:1});
+ for(const z of[-5,5])s.cap([-6,39,z],[-58,64,z],.8,.7,iron).e(-59,65,z,1.8,1.2,1.2,hex('#bfe9ff'),{em:.9});s.box(-8,40,0,9,2,7,iron);      // the two poles up to the wires
+ for(const x of[-34,34])for(const z of[-12,12])s.e(x,6,z,6.6,6.6,2.6,K.black).e(x,6,z*1.2,2.6,2.6,.8,iron);return s}};
+const wall=broken=>()=>{const s=new Clay();s.box(0,10,-2,32,10,1.6,cream).box(0,20.4,-.4,32,1,1,iron).box(0,56,-2,32,3.4,1.6,cream).box(0,52.4,.4,29,.9,.8,neon,{em:1}).cap([-32,46,7],[32,46,7],1.1,1.1,rail,{em:.18});
+ for(const x of[-31,31])s.box(x,36,-1,1.6,18,1.6,cream);
+ if(broken)for(let i=0;i<9;i++){const u=-27+i*6.8,h=3+hash(i,4)*7;s.box(u,21+h*.5,0,1.5,h*.6,.3,glass,{em:.6,rz:(hash(i,6)-.5)}).box(u+3,50-h*.4,0,1.2,h*.5,.3,glass,{em:.6,rz:(hash(i,8)-.5)})}
+ else for(const[x,h]of[[-16,9],[-11,6],[14,10],[19,6]])s.box(x,36,0,.5,h,.2,glass,{em:.35,rz:-.55});
+ for(const x of[-15,15]){s.box(x,8,8,12.4,2.6,7,seat).box(x,18,2.4,12.4,8,1.6,seat2).box(x,3,8,1.4,3,1.4,iron).box(x,26.6,2.4,11.6,.8,1.8,rail)}return s};
+M.tb_wall=still(wall(0),1);M.tb_hole=still(wall(1),1);
+/* the doors fold to the sides */
+const door=open=>()=>{const s=new Clay();s.box(0,56,-2,32,3.4,1.6,cream).box(0,52.4,.4,29,.9,.8,open?hex('#7dff9a'):hex('#ffb13d'),{em:1});for(const k of[-1,1]){s.box(k*31,28,-1,1.6,28,1.6,cream);for(let i=0;i<2;i++){const x=open?k*(27-i*4):k*(23.5-i*14);s.box(x,26,open?2+i*3:-1,open?1.4:6.8,25,.9,blue).box(x,34,open?2+i*3:0,open?1:4.6,13,.6,glass,{em:.3})}s.cap([k*28,4,6],[k*28,50,6],1.1,1.1,rail,{em:.18})}return s};
+M.tb_door=still(door(0),1);M.tb_open=still(door(1),1);
+/* the near side, cut off at the knees, with a wheel under some of it */
+const side=wheel=>t=>{const s=new Clay();s.box(0,-12,0,32.05,15,1.4,blue).box(0,2.6,0,32.05,1,1.8,rail,{em:.14}).box(0,-9,1.6,32.05,1.1,.3,hex('#ffffff'),{em:.1}).box(0,-25,.4,32.05,2,1.6,blue2);
+ if(wheel){s.e(0,-25,1.6,14,14,1.6,K.black).e(0,-27,3,11.4,11.4,1.8,rub).e(0,-27,4.4,4.6,4.6,1,iron);for(let i=0;i<5;i++){const a=(i+t)/5*TAU;s.e(cos(a)*7,-27+sin(a)*7,4.8,1.5,1.5,.6,hex('#c5cede'),{em:.2})}}return s};
+M.tb_side=still(()=>side(0)(0),1);M.tb_wheel={yaws:[0],n:4,scale:1,make:side(1)};
+/* the back of the bus, and the driver, who has never looked round */
+M.tb_back=still(()=>{const s=new Clay();s.box(0,10,-36,1.6,10,70,cream).box(0,56,-36,1.8,3,70,cream).box(0,36,-104,1.8,18,1.8,cream).box(0,20.6,-36,1.4,.9,70,iron);for(let i=0;i<3;i++)s.box(1.4,36,-20-i*28,.3,9,.5,glass,{em:.35,rx:.55});return s.box(0,30,33,1.8,30,1.8,cream)},1);
+M.tb_front=still(()=>{const s=new Clay(),c=hex('#4a5475');s.box(0,14,-36,1.6,14,70,cream).box(0,29,-36,1.8,1,70,rail,{em:.14}).box(0,56,-36,1.8,3,70,cream).box(0,30,33,1.8,30,1.8,cream);
+ s.box(-24,8,-60,9,8,11,rub).box(-15,20,-60,2,12,11,rub).e(-23,28,-60,6,11,8,c).e(-24,44,-60,5.4,5.8,5.4,hex('#d9b596')).e(-24,49,-60,6.2,2.6,6.2,hex('#3a4258')).e(-29,47,-60,2.6,.9,4.6,hex('#3a4258'));ring(s,16,9,(y,z)=>s.e(-37+y*.3,25+y,-60+z,1.2,1.2,1.2,K.black));
+ s.cap([-22,32,-53],[-35,29,-54],2.2,1.8,c).box(-46,11,-36,3,11,70,blue).box(-46,23,-36,3.4,1,70,iron);for(let i=0;i<4;i++)s.e(-42,24,-90+i*9,1.2,1.2,1.2,[hex('#58ff8e'),hex('#ffcf5a'),hex('#ff5a5a')][i%3],{em:1});return s},1);
+M.tb_pole=still(()=>new Clay().cap([0,0,0],[0,58,0],1.3,1.3,rail,{em:.22}).e(0,.6,0,3,1,3,iron),1)}
+
 /* ---------- super items (s_) and what the enemies leave behind (k_) ---------- */
 M.ride={...M.knight,scale:.9};                       // the taxi somebody else paid for
-const find=make=>still(()=>make(new Clay()),1.5,[.35]),ring=(s,n,r,f)=>{for(let i=0;i<n;i++){const q=i/n*TAU;f(cos(q)*r,sin(q)*r,i,q)}return s};
+const find=make=>still(()=>make(new Clay()),1.5,[.35]);
 M.s_taxi=find(s=>{s.box(0,2,0,14,2,6.4,hex('#2c3042')).box(0,9.4,0,12.5,5.6,4.6,hex('#ffc62e'),{em:.75});for(let i=0;i<6;i++)for(let j=0;j<2;j++)if((i+j)%2)s.box(-10.4+i*4.16,5.6+j*2.1,4.8,2.08,1.05,.3,K.black);return s.box(0,12,4.8,7,1.1,.3,K.black)});
 M.s_mum=find(s=>{s.box(0,13,0,7,13,1.8,hex('#e9ecf5')).box(0,15,2,5.6,9,.3,hex('#2fb872'),{em:.85});for(const k of[-1,1])s.e(k*1.9,18.4,2.6,2.3,2.2,.8,hex('#ff5a78'),{em:1});return s.e(0,16,2.6,2.6,2.8,.8,hex('#ff5a78'),{em:1}).e(-2.8,9,2.6,1.7,1.7,.6,K.red,{em:1}).e(2.8,9,2.6,1.7,1.7,.6,K.bone,{em:1})});
 M.s_card=find(s=>{s.box(0,9,0,19,7,2.4,hex('#39415c')).box(0,16.2,0,19,.8,2.6,hex('#9aa6c4')).box(-19.6,8,0,.7,9,4,hex('#c5cede')).box(3,1.4,0,9,1.2,.7,K.gold);['#ff4d6d','#58e08c','#5ab8ff'].map(hex).forEach((c,i)=>{const x=-12+i*12;ring(s,16,4.9,(a,b)=>s.e(x+a,9+b,2.8,1.2,1.2,.7,c,{em:1}));ring(s,5,2.4,(a,b,j,q)=>s.e(x+a,9+b,2.7,1.9,.8,.5,hex('#c6d2ee'),{rz:q+.6}))});return s});
@@ -300,6 +352,8 @@ M.k_hound=find(s=>{s.box(0,11.6,0,8,11.2,.7,hex('#f1e7c8'),{rz:-.16});for(let i=
 M.k_snap=find(s=>{const r={rz:-.1};s.box(0,11,0,10.4,11,.7,hex('#f3ead2'),{em:.12,...r}).box(.4,12.8,.9,8.6,7.6,.3,hex('#6f86a8'),{em:.2,...r}).box(.1,8,1.2,8.6,2.6,.3,hex('#dfe6f0'),{em:.15,...r});for(let i=0;i<4;i++){const c=['#337a60','#4568ae','#c9932f','#aebbdc'].map(hex)[i];s.e(-5.6+i*3.8,11-i*.36,1.8,1.4,2.8,.6,c,{em:i>2?.75:.15}).e(-5.6+i*3.8,14.4-i*.36,1.8,1.2,1.3,.6,i>2?K.pale:K.skin,{em:i>2?.75:.1})}return s.box(6.4,17,1.4,1.5,2,.3,hex('#4a4f66'),r)});
 M.k_widow=find(s=>{s.box(0,6,0,12.5,6,6.6,hex('#b2543f'));for(let i=0;i<3;i++)s.e(-7.4+i*7.4,6,6.5,2.3,2.6,.7,hex('#ffb13d'),{em:.95});for(let i=0;i<7;i++)s.e(-9+i*3,12.2+(i%2),-1+(i%3),2.4,1.1,2.4,i%3?hex('#3b3230'):hex('#ff8a3c'),i%3?{}:{em:.8});return s.e(-9,17,0,1,1.8,1,hex('#b9ada0')).e(4,18.4,0,1,2,1,hex('#b9ada0'))});
 M.k_meter=find(s=>{s.box(0,2.2,0,12.4,2.2,6.4,hex('#2c3042')).box(0,10,0,11.4,5.8,4.4,hex('#ffe08a'),{em:.8}).box(0,16.4,0,9.6,.9,3.6,hex('#c99a2e'));for(let i=0;i<4;i++)s.box(-6.6+i*4.4,10,4.6,1.5,3.4,.3,hex('#2a2f45'));return s.cap([-8,2,5],[-14,1,8],.9,.8,K.iron).cap([-14,1,8],[-17,3,9],.8,.7,K.iron).e(-17.6,3.6,9.2,1.3,1.3,1.3,hex('#d9b04a'))});
+M.k_hare=find(s=>{const f=hex('#b59a7c'),d=hex('#8f7558');s.e(0,7,0,10.4,6.4,8,f).e(0,5,6,8.6,3.6,3.4,hex('#d9c4a4')).e(0,2.4,1,9.4,2,7.4,d);for(const k of[-1,1])s.cap([k*5,11,0],[k*8.4,25,0],3,2.1,f).cap([k*5.2,13,1.8],[k*8,23.4,1.6],1.4,1,hex('#f0c9c0'));return s});
+M.k_conductor=find(s=>{const c=K.steel,o={em:.2};s.cap([-9,4,0],[5,9.6,0],1.8,1.8,c,o).cap([-9,17,0],[5,11.6,0],1.8,1.8,c,o).e(5,10.6,0,3.2,3.2,2.2,K.iron).e(5,10.6,2,1.2,1.2,.8,K.gold,{em:.5}).box(11,13.4,0,5.4,1.6,2.2,c,{...o,rz:.12}).box(11,7.8,0,5.4,1.6,2.2,c,{...o,rz:-.12});return s.box(12.6,10.6,0,4.6,.5,5.4,hex('#ff8fa6'),{em:.35}).e(12,11.4,2.4,.9,.5,.9,K.black)});
 M.k_count=find(s=>{const c=hex('#7a4a33'),d=hex('#96603f');s.box(0,3,0,5.6,3,3.4,hex('#5c4638')).e(0,10,0,6.2,6,3.2,c);for(let i=0;i<4;i++){const x=-4.4+i*2.95,h=20.6-Math.abs(i-1.4)*1.5;s.cap([x,12,0],[x*1.3,h,.4],1.7,1.4,i%2?c:d)}return s.cap([5,8,.6],[10.6,13.4,1.4],1.8,1.5,d).e(0,9.4,3,2.2,2.2,.5,d)});
 
 /* ---------- what you can hold: a_ for the choice screen, then what flies ---------- */
