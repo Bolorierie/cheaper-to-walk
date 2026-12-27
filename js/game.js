@@ -10,9 +10,9 @@ const $=i=>document.getElementById(i);
    1. TUNING. Change numbers here to rebalance the game.
    ------------------------------------------------------------------ */
 const SHIFT=600,KM=3.9;          // seconds the walk takes, and how far it is
-const SLOTS=4;                   // tools carried, and separately, gear carried
+const SLOTS=4,WIDE=20;           // tools carried, and separately, gear carried. From level WIDE you carry one more tool: with it a full set takes exactly 49 level-ups
 const PLAYER={hp:100,speed:122,reach:52};
-const need=l=>l<12?6+(l-1)*8:l<22?94+(l-12)*26:354+(l-22)*85;   // notes needed for the next level
+const TOP=50,need=l=>l<12?6+(l-1)*8:94+(l-12)*11;   // the last level, and the notes needed for the next one
 
 /* Every array has 6 entries: levels 1 to 5, then the evolved form. */
 const W={
@@ -65,6 +65,18 @@ const W={
  wrap:{name:'Bubble wrap',icon:'ooo',pair:'strap',evo:'The whole roll',
   dmg:[22,30,40,54,70,120],cd:[15,13.5,12.5,11,9.5,6],area:[1,1.1,1.15,1.25,1.4,1.8],n:[1,1,2,2,3,4],
   txt:['Takes one hit for you. The pop throws everyone back','Comes back faster and pops harder','Two layers','Comes back faster and pops harder','Three layers','Four layers that come back in no time']},
+ cab:{name:"Taxi that won't stop",icon:'o=o',pair:'coffee',evo:'Traffic jam',
+  dmg:[34,41,48,59,70,86],cd:[6.4,5.9,5.6,5.1,4.6,2.8],area:[1,1.05,1.1,1.2,1.3,1.5],n:[1,1,2,2,3,4],
+  txt:['Drives straight through the biggest crowd and does not even slow down','Comes by more often, hits harder','A second one, from the other side','Comes by more often, hits harder','A third one','They come from every side and nobody lets anybody through']},
+ smog:{name:'Coal smoke',icon:'(~)',pair:'scarf',evo:'All of January',
+  dmg:[5,6,7,8.5,10.5,13],cd:[5.4,5.1,4.8,4.4,4,2.8],area:[1,1.12,1.2,1.35,1.5,1.9],n:[1,1,2,2,2,3],
+  txt:['A cloud that drifts with the wind and chokes whoever is in it','Thicker and wider','A second cloud','Thicker and wider','Thicker and wider','You cannot see your own hands, and nobody in it can hurry']},
+ ice:{name:'Icicles',icon:'VvV',pair:'keys',evo:'The whole roof',
+  dmg:[40,52,64,82,104,136],cd:[3.4,3.2,3,2.7,2.4,1.3],area:[1,1.1,1.2,1.3,1.4,1.7],n:[1,1,2,2,3,6],
+  txt:['Comes down on the strongest one you can see','Bigger and sharper','Two at once','Bigger and sharper','Three at once','All of it comes down, and whoever it hits freezes']},
+ print:{name:'Office printer',icon:'[=]',pair:'bank',evo:'Paper jam',
+  dmg:[12,15,18,22,28,32],cd:[1.8,1.7,1.6,1.45,1.3,.15],area:[1,1,1.1,1.1,1.2,1.3],n:[4,5,6,7,9,3],
+  txt:['Spits pages out in every direction','One more page','One more page','Pages go through one enemy','Two more pages','It will not stop printing']},
 };
 const P={
  stone:{name:'Duct tape',icon:'[@]',max:5,txt:'+12% damage'},
@@ -76,8 +88,14 @@ const P={
  coat:{name:'Puffer jacket',icon:'/#\\',max:5,txt:'+15 max health, 1 less damage per hit'},
  boots:{name:'Winter boots',icon:'_LL',max:5,txt:'+8% walking speed'},
  scarf:{name:'Wool scarf',icon:'~S~',max:5,txt:'6% of hits do nothing to you'},
- bank:{name:'Power bank',icon:'[+]',max:5,txt:'Hot tea, pigeons, snowmen, LED strips, super items and your phone last 12% longer'},
+ bank:{name:'Power bank',icon:'[+]',max:5,txt:'Hot tea, smoke, pigeons, snowmen, LED strips, super items and your phone last 12% longer'},
  strap:{name:'Carrying strap',icon:'\\#/',max:5,txt:'You can block again 8% sooner'},
+};
+/* Small extras. They fill up the cards when there is little or nothing left to raise, so every level up to TOP is worth something. */
+const EXTRA={
+ hit:{name:'Used to the weight',icon:'>>>',txt:'+4% damage',by:.04},
+ warm:{name:'Warmed up',icon:'+++',txt:'+10 max health, and 10 health right now',by:10},
+ stride:{name:'Second wind',icon:'>>~',txt:'+2% walking speed',by:.02},
 };
 /* Who you can play. hp: health on top of 100, speed, reach (picking things up) and might (damage) are multipliers, block: how long a block takes to come back,
    rr: extra rerolls, need: the keepsake that brings this one along. */
@@ -130,12 +148,18 @@ const PILE={
 };
 /* ТҮЦ. Every note is taxi money too, 10₮ a point. Prices follow what a level costs, so they climb on the way home. */
 const SHOP=[
- {k:'food',icon:'(D)',name:'Hot khuushuur',txt:'Heal 50 health. Heals and revives both friends.',min:500,at:.9},
- {k:'tea',icon:'(_)',name:'Milk tea',txt:'Walk 25% faster for 30 seconds',min:300,at:.55},
- {k:'ticket',icon:'[?]',name:'Lottery ticket',txt:'One more reroll',min:700,at:1.2},
- {k:'fizz',icon:'(Y)',name:'Champagne',txt:'The cork hits everyone near you. Then you do 40% more damage for 25 seconds, but you walk a little crooked',min:600,at:1.1,eve:1},   // only on New Year's Eve
- {k:'swap',icon:'<=>',name:'Trade your weapon',txt:'Pick another one to hold. It keeps the level',min:400,at:.5},
-];
+ {k:'food',m:'soup',name:'Hot khuushuur',txt:'Heal 50 health. Heals and revives both friends.',min:500,at:.9},
+ {k:'tea',m:'g_tea',name:'Milk tea',txt:'Walk 25% faster for 45 seconds',min:300,at:.55,secs:45},
+ {k:'ticket',m:'g_ticket',name:'Lottery ticket',txt:'One more reroll. One in six also wins five times what it cost',min:700,at:1.2,luck:1/6,pays:5},
+ {k:'fizz',m:'g_fizz',name:'Champagne',txt:'The cork hits everyone near you. Then you do 40% more damage for 25 seconds, but you walk a little crooked',min:600,at:1.1,secs:25,eve:1},   // only on New Year's Eve
+ {k:'swap',name:'Trade your weapon',txt:'Pick another one to hold. It keeps the level',min:400,at:.5},
+ {k:'news',m:'g_news',name:'Newspaper',txt:'Goes under your jacket. The next 5 hits do nothing',min:600,at:1.4,n:5},
+ {k:'sausage',m:'g_sausage',name:'Sausage',txt:'Dogs leave you alone for 90 seconds',min:400,at:.6,secs:90,plain:1},   // not on New Year's Eve: that place is for the champagne
+ {k:'boom',m:'flare',name:'Fireworks',txt:'You light them right here. Hits everyone you can see, hard',min:600,at:1.1,hit:3},
+ {k:'units',m:'g_units',name:'Phone units',txt:'Fills your battery and makes one call: Mum, or a taxi somebody else pays for',min:1500,at:3},
+ {k:'more',m:'chest',name:'From under the counter',txt:'Raise something you carry by a level. You choose what',min:900,at:2.4},
+],GOODS=Object.fromEntries(SHOP.map(o=>[o.k,o])),SHELF=['food','tea','news','sausage','fizz','boom','ticket','units','more','swap'];   // the order in the window
+const dear=l=>l<12?need(l):94+(l-12)**1.3*10;   // what the prices follow
 /* Your phone is the small map. At 22 below it loses drain percent a second, gives up long before zero, at a point between from and to,
    and comes back when it is warm again: warm percent a second, near a kiosk or inside an entrance. */
 const COLD={drain:.6,from:14,to:38,warm:45,near:80,on:55};
@@ -152,7 +176,7 @@ const TWO={speed:1.08,wait:1.1,safe:2.4,reach:66,near:52,rest:4};
 const DROP={dmg:14,odds:.35,rest:40,gone:20,from:60};
 const TAKERS={rat:1,zombie:1,skeleton:1,hand:1,spider:1,pumpkin:1,ghoul:1,knight:1,vampire:1};   // who has hands, or teeth
 /* How everything toughens up on the way. x runs from 0 at Computer Land to 1 at home. */
-const HARDER={hp:x=>1+6.2*Math.max(0,x)**2.2,dmg:x=>.6+1.1*x,spd:x=>1+.25*x};
+const HARDER={hp:x=>1+6.2*Math.max(0,x)**2.2+8*Math.max(0,x)**4,dmg:x=>.6+1.1*x,spd:x=>1+.25*x};
 /* One wave every 50 seconds: who walks in, how many to keep on the field, seconds between spawns. */
 const WAVES=[
  [['rat'],16,.8],[['rat','zombie'],30,.6],[['zombie','bat'],38,.55],[['skeleton','bat','zombie'],48,.5],
@@ -232,6 +256,7 @@ const PARRY={open:.2,miss:1.1,slow:.55,tired:.5,crowd:.8,clean:.25,heal:4,reach:
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 const C={bone:rgb('#eceaf0'),blood:rgb('#ff4a55'),lamp:rgb('#ffd9a0'),gold:rgb('#ffcf5a'),fire:rgb('#ff8a3c'),soul:rgb('#79f0dc'),soul2:rgb('#86adff'),soul3:rgb('#ff8fb0'),sodium:rgb('#ffb066'),steel:rgb('#dfe8f4'),ice:rgb('#c9dcff'),mauve:rgb('#b79ae0'),stone:rgb('#a5abbd'),off:rgb('#59627a'),led:rgb('#ff5ac8'),laser:rgb('#6dff4a'),white:[1,1,1]};
+const SMOKE=[rgb('#8d8577'),rgb('#6b6660')];
 const TONE={rat:rgb('#d3b088'),zombie:rgb('#c89a78'),bat:rgb('#8089b0'),skeleton:rgb('#ff9a52'),hand:rgb('#b98a64'),ghost:rgb('#b9ada0'),spider:rgb('#bfe6ff'),pumpkin:rgb('#f0924a'),ghoul:rgb('#c0ab8e'),knight:rgb('#ffd98a'),vampire:rgb('#97a4cc'),urn:C.white,hound:rgb('#ff7a70'),widow:rgb('#c9b8a6'),count:rgb('#e6bd86')};
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('walk-'+k));localStorage.setItem('walk-'+k,JSON.stringify(v))}catch{return null}};
 let mute=!!store('mute'),duo=!!store('duo');const vol={street:1,fx:1,song:1,...store('vol')};
@@ -421,14 +446,14 @@ function wheels(p,dt){
  }
 }
 /* the nearest kiosk that is still open; walk up to the window and it serves you */
-const shopKey=o=>(o.x|0)+','+(o.y|0),price=o=>Math.max(o.min,Math.round(need(S.lv)*o.at/10)*100),tug=n=>Math.round(n).toLocaleString('en-US')+'\u20ae';
+const shopKey=o=>(o.x|0)+','+(o.y|0),price=o=>Math.max(o.min,Math.round(dear(S.lv)*o.at/10)*100),tug=n=>Math.round(n).toLocaleString('en-US')+'\u20ae';
 let stall=null,stallT=0;
 function kiosks(p){
  let at=null;around(p.x-40,p.x+40,p.y-40,p.y+40,o=>{if(o.n==='kiosk'&&Math.hypot(p.x-o.x,(p.y-o.y)*1.5)<39)at=o});
  if((stallT-=1)<0){stallT=20;stall=null;let d=900;if(S.dead||S.cash>=Math.min(...SHOP.map(price)))around(p.x-700,p.x+700,p.y-520,p.y+520,o=>{if(o.n!=='kiosk'||(S.shut[shopKey(o)]&&!S.dead))return;const q=Math.hypot(o.x-p.x,o.y-p.y);if(q<d){d=q;stall=o}})}
  if(!at){if(S.at&&Math.hypot(p.x-S.at[0],p.y-S.at[1])>84)S.at=null;return}
  const k=shopKey(at);if((S.at&&S.at[2]===k)||S.shut[k])return;S.at=[at.x,at.y,k];
- if(SHOP.some(o=>price(o)<=S.cash))openShop();else say(T('Milk tea is {}. You have {}.',tug(price(SHOP[1])),tug(S.cash)),2);
+ if(goods().some(o=>price(o)<=S.cash))openShop();else say(T('Milk tea is {}. You have {}.',tug(price(SHOP[1])),tug(S.cash)),2);
 }
 /* the phone, and with it the small map */
 function phone(dt){
@@ -474,10 +499,10 @@ let eveKm=0;const wayKm=eve=>eve?eveKm||=Math.round(UB.guide(UB.square,{via:0}).
 const newRun=(eve=0,duo=0,{who,arm}=picked(),day=+(!eve&&byDay()))=>({eve,duo,day,pick:picks(),who,phone:100,cut:rnd(COLD.to,COLD.from),dead:0,doors:doors(),warm:null,fizz:0,dents:0,beat:{},t:eve?-EVE.lead:0,phase:'play',id:1,p:{x:(eve?UB.square:UB.start).x,y:(eve?UB.square:UB.start).y,vx:0,vy:0,hp:PLAYER.hp+(WHO[who].hp||0)+(rig.psu||0)*RIG.psu.by,fx:1,fy:0,face:1,walk:0,inv:0,guard:0,wait:-9,full:1,pop:0,shove:0,met:0,aim:0,tired:0},lv:1,xp:0,pend:0,rr:3+(WHO[who].rr||0)+(rig.ram||0),kills:0,rig:{...rig},
  stop:0,via:0,km:wayKm(eve),near:99,far:wayKm(eve),job:null,green:0,nag:0,gate:0,lamp:0,early:0,due:SHIFT,line:0,by:'',
  w:{[arm]:{lv:1,t:.4}},cash:0,put:0,shut:{},at:null,tea:0,wheels:UB.wheels.map(w=>({x:w.x,y:w.y,on:0})),blessed:0,men:[],strip:[],numb:0,box:null,boxT:0,pals:crew(who),saved:0,sup:{},silk:0,bag:[],shone:0,fuse:0,bangs:[],kept:{},
- g:{},dealt:{},en:[],pr:[],sw:[],lash:[],beams:[],rings:[],fires:[],bolts:[],shots:[],gems:[],items:[],ev:0,spawnT:0,lobT:0,clash:[],hint:0,pts:{walk:0,foes:0,blocks:0,bosses:0,home:0},streak:0,urnT:3,chest:0,endT:0});
+ g:{},more:{},cabs:[],smog:[],ices:[],news:0,sausage:0,dealt:{},en:[],pr:[],sw:[],lash:[],beams:[],rings:[],fires:[],bolts:[],shots:[],gems:[],items:[],ev:0,spawnT:0,lobT:0,clash:[],hint:0,pts:{walk:0,foes:0,blocks:0,bosses:0,home:0},streak:0,urnT:3,chest:0,endT:0});
 
-function recalc(){const g=k=>S.g[k]||0,c=WHO[S.who],r=k=>(S.rig[k]||0)*RIG[k].by;
- B={block:(c.block||1)*(1-.08*g('strap'))*(1-r('tower')),last:1+.12*g('bank'),dodge:.06*g('scarf'),might:(1+.12*g('stone'))*(c.might||1)*(1+r('cpu')),extra:g('pockets'),area:1+.1*g('gloves'),regen:.4*g('lunch')+(S.blessed?1:0)+r('paste'),cool:(1-.07*g('coffee'))*(1-r('cool')),reach:PLAYER.reach*(1+.3*g('keys'))*(c.reach||1)*(1+r('wifi')),armor:g('coat'),maxhp:PLAYER.hp+(c.hp||0)+15*g('coat')+r('psu'),speed:PLAYER.speed*(1+.08*g('boots'))*(c.speed||1)*(1+r('ssd'))}}
+function recalc(){const g=k=>S.g[k]||0,x=k=>(S.more?.[k]||0)*EXTRA[k].by,c=WHO[S.who],r=k=>(S.rig[k]||0)*RIG[k].by;
+ B={block:(c.block||1)*(1-.08*g('strap'))*(1-r('tower')),last:1+.12*g('bank'),dodge:.06*g('scarf'),might:(1+.12*g('stone'))*(c.might||1)*(1+r('cpu'))*(1+x('hit')),extra:g('pockets'),area:1+.1*g('gloves'),regen:.4*g('lunch')+(S.blessed?1:0)+r('paste'),cool:(1-.07*g('coffee'))*(1-r('cool')),reach:PLAYER.reach*(1+.3*g('keys'))*(c.reach||1)*(1+r('wifi')),armor:g('coat'),maxhp:PLAYER.hp+(c.hp||0)+15*g('coat')+r('psu')+x('warm'),speed:PLAYER.speed*(1+.08*g('boots'))*(c.speed||1)*(1+r('ssd'))*(1+x('stride'))}}
 
 function puff(x,y,chars,col,n,v=60,life=.5){
  for(let i=0;i<n&&fx.length<420;i++){const a=rnd(6.28),s=rnd(v);fx.push({ch:pick(chars),col,x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-14,l:rnd(life,life*.5),m:life,r:rnd(6.28),z:rnd(12,8)})}
@@ -565,8 +590,10 @@ function woolly(p){p.inv=.4;puff(p.x,p.y-24,['~','s','~'],C.blood,8,70,.6);nums.
 function popped(p){
  const w=S.w.wrap;if(!w||!w.n)return false;const s=stats('wrap'),r=84*s.area;w.n--;p.inv=.7;play('click');play('block');cam.sh=Math.max(cam.sh,4);
  S.clash.push({x:p.x,y:p.y,t:0,clean:s.lv===6});puff(p.x,p.y-14,['o','O','.','o'],C.ice,26,180,.6);near(p.x,p.y,r,e=>hurt(e,s.dmg,'wrap',360));return true}
+/* the newspaper took it */
+function padded(p){if(!(S.news>0))return false;S.news--;p.inv=.6;play('page');play('block');cam.sh=Math.max(cam.sh,3);puff(p.x,p.y-18,['=','-','#','='],C.bone,16,110,.7);nums.push({s:S.news?String(S.news):'0',x:p.x,y:p.y-40,l:.8});if(!S.news)say('The newspaper is in pieces.',1.8);return true}
 function wound(d,by){
- const p=S.p;if(p.inv>0||S.phase!=='play'||(B.dodge&&Math.random()<B.dodge&&woolly(p))||covered(by)||popped(p))return;
+ const p=S.p;if(p.inv>0||S.phase!=='play'||(B.dodge&&Math.random()<B.dodge&&woolly(p))||covered(by)||padded(p)||popped(p))return;
  S.streak=0;d=Math.max(1,d-B.armor);p.hp-=d;p.inv=.55;S.by=by;buzz(p.hp<=0&&!S.silk?'fall':'hit');cam.sh=Math.max(cam.sh,5);play(S.who==='dog'?'yelp':'hurt');
  puff(p.x,p.y-16,['*','.',"'"],C.blood,9,90);
  if(p.hp<=0&&S.silk)rise();
@@ -785,6 +812,35 @@ const FIRE={
  wreath(s){play('throw');const p=S.p,e=closest(p.x,p.y,420),a=e?Math.atan2(e.y-p.y,e.x-p.x):Math.atan2(p.fy,p.fx);
   for(let i=0;i<s.n;i++){const q=a+i*6.283/s.n;S.pr.push({k:'wreath',x:p.x,y:p.y,vx:Math.cos(q)*330,vy:Math.sin(q)*330,l:3,age:0,dmg:s.dmg,r:17*s.area,z:s.area>1.6?1.7:s.area>1.25?1.3:1,left:1e9,h:{}})}},
 };
+/* who is on screen; and the one of a few of them with the most others around it */
+const seen2=()=>S.en.filter(e=>!e.dead&&e.k!=='urn'&&Math.abs(e.x-S.p.x)<vw/2&&Math.abs(e.y-S.p.y)<vh/2);
+const thick=(L,r)=>{let b=null,m=-1;for(let i=0;i<9&&L.length;i++){const e=pick(L);let n=0;near(e.x,e.y,r,()=>n++);if(n>m){m=n;b=e}}return b};
+const WIND={x:15,y:-6};                          // which way the smoke goes, a second
+Object.assign(FIRE,{
+ cab(s){const L=seen2();if(!L.length){S.w.cab.t=.6;return}play('cab');const D=Math.hypot(vw,vh)/2+70,first=rnd(6.283);
+  for(let i=0;i<s.n;i++){const e=thick(L,80),a=s.lv===6?first+i*6.283/s.n+rnd(.5,-.5):(i%2?Math.PI:0)+rnd(.42,-.42)+(first>Math.PI?Math.PI:0),c=Math.cos(a),n=Math.sin(a);S.cabs.push({x:e.x-c*D,y:e.y-n*D,a,l:2*D/560,dmg:s.dmg,r:27*s.area,z:Math.sqrt(s.area),h:{}})}},
+ smog(s){play('smog');const L=seen2().filter(e=>off(e,S.p.x,S.p.y)<260);
+  for(let i=0;i<s.n;i++){const e=thick(L,70)||{x:S.p.x+rnd(130,-130),y:S.p.y+rnd(110,-110)};S.smog.push({x:e.x,y:e.y,r:14,max:60*s.area,l:(3.6+s.lv*.2)*B.last,t:0,dmg:s.dmg,evo:s.lv===6,s:Math.floor(rnd(999))})}},
+ ice(s){const L=seen2().sort((a,b)=>b.hp-a.hp);if(!L.length){S.w.ice.t=.4;return}
+  for(let i=0;i<s.n;i++){const e=L[i%L.length];S.ices.push({id:e.id,x:e.x+(i<L.length?0:rnd(40,-40)),y:e.y+(i<L.length?0:rnd(30,-30)),t:-i*.07,dmg:s.dmg,r:26*s.area,z:s.area,evo:s.lv===6})}},
+ print(s){play('sheet');const p=S.p,w=S.w.print;w.a=(w.a||rnd(6.283))+(s.lv===6?.31:.4);
+  for(let i=0;i<s.n;i++){const q=w.a+i*6.283/s.n;S.pr.push({k:'print',x:p.x,y:p.y,vx:Math.cos(q)*270,vy:Math.sin(q)*270,l:1.05,dmg:s.dmg,r:8*s.area,z:s.area,left:s.lv>=4?2:1,h:{}})}},
+});
+const FALL=.44;                                  // seconds an icicle is in the air
+/* taxis, smoke and icicles on their way */
+function passing(dt){
+ for(const c of S.cabs){c.l-=dt;const u=Math.cos(c.a),n=Math.sin(c.a);c.x+=u*560*dt;c.y+=n*560*dt;near(c.x,c.y,c.r,e=>{if(c.h[e.id])return;c.h[e.id]=1;hurt(e,c.dmg,'cab',420,c.x-u*30,c.y-n*30)})}S.cabs=S.cabs.filter(c=>c.l>0);
+ for(const f of S.smog){f.l-=dt;f.x+=WIND.x*dt;f.y+=WIND.y*dt;f.r+=(f.max-f.r)*(1-Math.exp(-2.4*dt));if((f.t-=dt)<=0){f.t=.4;near(f.x,f.y,f.r,e=>{hurt(e,f.dmg,'smog');if(f.evo)e.slow=.8})}}S.smog=S.smog.filter(f=>f.l>0);
+ for(const f of S.ices){const e=f.t<FALL*.7&&S.en.find(e=>e.id===f.id&&!e.dead);if(e){f.x=e.x;f.y=e.y}if((f.t+=dt)<FALL)continue;f.t=9;play('drop',f.x);puff(f.x,f.y-8,['*',"'",'.','V'],C.ice,f.evo?7:10,110,.5);
+  near(f.x,f.y,f.r,e=>{hurt(e,f.dmg*(e.id===f.id?1:.5),'ice',50,f.x,f.y);if(f.evo&&!e.dead&&!E[e.k].still&&!E[e.k].boss)e.stun=Math.max(e.stun||0,e.elite?.35:.8)})}S.ices=S.ices.filter(f=>f.t<9);
+}
+function drawPassing(t){const R=Render;
+ for(const f of S.smog){const a=Math.min(1,f.l*1.2)*(f.evo?.30:.42),g=15,n=Math.ceil(f.r/g);R.light(f.x,f.y,f.r*1.25,[0,0,0],0,.26*a);
+  for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){const d=Math.hypot(i*g,j*g)/f.r;if(d>1)continue;const h=hash(i,j,f.s);if(h<.3+d*d*.4)continue;const u=t*(.5+h)+h*9,x=f.x+i*g+Math.sin(u)*6,y=f.y-14+j*(g-1)+Math.cos(u*.8)*5,k=Math.min(1,Math.max(0,Math.hypot(x-S.p.x,y-S.p.y+14)/52-.35));   // thinner around you, so you can still see yourself
+   if(k>0)R.char(ch(h>.86?'@':h>.7?'%':h>.5?'o':'~'),x,y,17+h*9,Math.sin(u*.6)*.5,h>.72?C.stone:h>.5?SMOKE[0]:SMOKE[1],a*k*(1-d*.5)*(.6+.4*h))}}
+ for(const f of S.ices){if(f.t<0)continue;const q=Math.min(1,f.t/FALL),z=(1-q*q)*190;R.light(f.x,f.y+2,f.r*(1.2-.5*q),[0,0,0],0,.2+.4*q);for(let i=0;i<4;i++)R.char(ch(i===3?'V':i?'|':'"'),f.x,f.y-10-z-(3-i)*10*f.z,(i===3?21:19-i)*f.z,0,i%2?C.white:C.ice,.95,1);R.halo(f.x,f.y-14-z,14*f.z,C.ice,.45)}
+ for(const c of S.cabs){const u=Math.cos(c.a),n=Math.sin(c.a);R.figure('ride',c.x,c.y+8,{yaw:c.a,scale:c.z*1.15,seed:.3,sort:3,tint:[1,.96,.86,.42]});R.light(c.x+u*76,c.y+n*56,92*c.z,C.lamp,.5);R.halo(c.x+u*34,c.y-9+n*18,15,C.lamp,.6);for(let i=0;i<5;i++)R.char(ch('='),c.x-u*(46+i*15),c.y-6-n*(34+i*12)+(i%2?6:-6),17,c.a,i%2?C.blood:C.bone,.6-i*.11,1)}
+}
 function crowAt(i,n,s,w){const ring=s.lv===6&&i%2,a=w.a*(ring?-1:1)+i/n*6.283,r=82*s.area*(ring?.62:1);return[S.p.x+Math.cos(a)*r,S.p.y+Math.sin(a)*r*.92]}
 const stats=k=>{const d=W[k],lv=S.w[k].lv,i=lv-1;return{dmg:d.dmg[i]*B.might,area:d.area[i]*B.area,n:(d.n?d.n[i]:1)+(d.extra?B.extra:0),lv}};
 function tools(dt){
@@ -805,6 +861,7 @@ function tools(dt){
 }
 
 /* Ice. You, the dogs and the drunk guys keep sliding the way you were going; off the ice, feet hold at once. */
+const fond=e=>(S.who==='dog'||S.sausage>0)&&(e.k==='rat'||e.k==='ghoul')&&!e.elite;   // dogs that leave you alone
 const SLIPS={rat:1,ghoul:1,zombie:1},grip=(icy,hold,dt)=>icy>.05?1-Math.exp(-(30*(1-icy)+hold*icy)*dt):1;
 function step(dt){
  const p=S.p;S.endT+=dt;
@@ -815,14 +872,14 @@ function step(dt){
  }
  if(S.phase==='dead'){dust(dt);if(S.endT>1.7)finish(false);return}
  S.t+=dt;S.pts.walk=gone()/S.far*KM*1000*POINTS.metre;
- if(S.t>=S.due&&home()){S.phase='dawn';S.endT=0;S.men=[];S.strip=[];S.numb=0;S.shots=[];S.pr=[];S.lash=[];S.beams=[];S.fires=[];S.sup={};S.bangs=[];if(S.en.some(e=>e.k==='count'&&!e.dead))keepIt('count');say((!S.box?'':!S.pals[0].down?'Monitor caught the box.\n':!S.pals[1].down?'Keyboard caught the box.\n':'You ran back for the box.\n')+(S.eve?'Happy New Year!\n':'')+'0 km. The lamp is on.',S.eve?6:4);S.box=null;S.warm=null;play(S.eve?'gandan':'level');if(S.eve){play('flare');skyT=0}return}
+ if(S.t>=S.due&&home()){S.phase='dawn';S.endT=0;S.men=[];S.cabs=[];S.smog=[];S.ices=[];S.strip=[];S.numb=0;S.shots=[];S.pr=[];S.lash=[];S.beams=[];S.fires=[];S.sup={};S.bangs=[];if(S.en.some(e=>e.k==='count'&&!e.dead))keepIt('count');say((!S.box?'':!S.pals[0].down?'Monitor caught the box.\n':!S.pals[1].down?'Keyboard caught the box.\n':'You ran back for the box.\n')+(S.eve?'Happy New Year!\n':'')+'0 km. The lamp is on.',S.eve?6:4);S.box=null;S.warm=null;play(S.eve?'gandan':'level');if(S.eve){play('flare');skyT=0}return}
 
  let [mx,my]=steer();if(porch(dt,my))mx=my=0;
  if(S.fizz>0){S.fizz-=dt;const a=Math.sin(S.t*2.6)*.5,c=Math.cos(a),s=Math.sin(a);[mx,my]=[mx*c-my*s,mx*s+my*c]}
  if(S.eve&&S.early&&S.due-S.t<10&&Math.ceil(S.due-S.t)!==S.tick){S.tick=Math.ceil(S.due-S.t);play('click')}
  if(S.duo&&S.t-began()>4.5&&!S.told){S.told=1;say('Player two is Monitor: arrows to walk, Enter to shove.',4.5)}
  const ml=Math.hypot(mx,my);
- const icy=riding()?0:Render.ice(p.x,p.y),go=ml>.12,pace=B.speed*(S.tea>0?1.25:1)*(riding()?2.2:1)*(S.box?1.15:1)*(p.wait>0&&!p.met&&p.guard<=0?PARRY.slow:1);S.tea-=dt;
+ const icy=riding()?0:Render.ice(p.x,p.y),go=ml>.12,pace=B.speed*(S.tea>0?1.25:1)*(riding()?2.2:1)*(S.box?1.15:1)*(p.wait>0&&!p.met&&p.guard<=0?PARRY.slow:1);S.tea-=dt;S.sausage-=dt;
  if(go||(icy>.05&&Math.hypot(p.vx,p.vy)>4)){
   const q=Math.max(1,ml),ox=p.x,oy=p.y,k=grip(icy,2.2,dt),tx=go?mx/q*pace:0,ty=go?my/q*pace:0;p.vx+=(tx-p.vx)*k;p.vy+=(ty-p.vy)*k;p.x+=p.vx*dt;p.y+=p.vy*dt;
   if(icy>.5&&Math.hypot(tx-p.vx,ty-p.vy)>60&&Math.random()<.35)puff(p.x,p.y,["'",',','.','-'],C.ice,1,26,.4);
@@ -862,13 +919,13 @@ function step(dt){
   e.x+=e.kx*dt;e.y+=e.ky*dt;const f=Math.exp((icy*3.5-7)*dt);e.kx*=f;e.ky*=f;
   const cry=CRY[e.k];if(cry&&q<cry.near&&!(cry.once&&e.said)){e.said=1;play(cry.cue,e.x)}
   if(p.guard>0&&q<e.r+20)block(e);
-  else if(q<e.r+8&&!(e.stun>0)&&!(S.who==='dog'&&(e.k==='rat'||e.k==='ghoul')&&!e.elite))wound(d.dmg*(e.elite?1.5:1)*HARDER.dmg(S.t/SHIFT),e.k);
+  else if(q<e.r+8&&!(e.stun>0)&&!fond(e))wound(d.dmg*(e.elite?1.5:1)*HARDER.dmg(S.t/SHIFT),e.k);
  }
  missiles(dt);gather(dt);dust(dt);
  S.en=S.en.filter(e=>!e.dead);
  if(S.phase!=='play')return;
  if(S.chest)openChest();
- else if(S.pend){if(evos().length||pool().length)openLevel();else{S.pend=0;p.hp=Math.min(B.maxhp,p.hp+25);say(T('Level {}: +25 health',S.lv),1.2);play('level')}}
+ else if(S.pend)openLevel();
  else if(!riding()&&!S.warm)kiosks(p);
 }
 function boss(e,d,dt,ux,uy,sp,q){
@@ -915,6 +972,7 @@ function missiles(dt){
  for(const b of S.bolts)b.t+=dt;S.bolts=S.bolts.filter(b=>b.t<.22);
  for(const r of S.rings){r.r+=dt*330;r.x=p.x;r.y=p.y;near(r.x,r.y,r.r,e=>{if(r.h[e.id])return;r.h[e.id]=1;hurt(e,r.dmg,'bell',300);if(r.evo&&!e.dead&&!E[e.k].boss&&!e.elite&&e.hp<e.max*.5){e.hp=0;slay(e)}})}
  S.rings=S.rings.filter(r=>r.r<r.max);
+ passing(dt);
  for(const f of S.fires){f.l-=dt;f.t-=dt;if(f.t<=0){f.t=.4;near(f.x,f.y,f.r,e=>hurt(e,f.dmg,'oil'))}}
  S.fires=S.fires.filter(f=>f.l>0);
  for(const s of S.shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.l-=dt;const q=(s.x-p.x)**2+(s.y-p.y)**2;if(p.guard>0&&q<1600)sendBack(s);else if(q<196){s.l=0;wound(s.dmg,s.by)}else for(const f of S.pals)if(!f.down&&f.inv<=0&&(s.x-f.x)**2+(s.y-f.y)**2<170){s.l=0;knock(f,1);break}}
@@ -929,12 +987,18 @@ function feast(hp,text){
   f.hearts=PAL.hearts;f.mend=0;puff(f.x,f.y-18,['+'],C.lamp,8,46,.8)});
  if(said.length)say(said.join('\n'),said.length>1?2.6:1.6);
 }
+/* a note in your hand: taxi money, and something learned. At the top there is nothing left to learn, so it is worth twice the money. */
+function note(v){
+ const p=S.p;S.cash+=v*(S.lv<TOP?10:20);if(S.lv>=TOP)return;S.xp+=v;
+ while(S.lv<TOP&&S.xp>=need(S.lv)){S.xp-=need(S.lv);S.lv++;S.rise={t:0,n:S.lv};p.hp=Math.min(B.maxhp,p.hp+8);if(S.phase==='play')S.pend++}
+ if(S.lv===TOP){S.xp=0;p.hp=B.maxhp;say('Level 50, the last one.\nFrom now on every note is worth double.',4);play('flare');strike(1);cam.sh=8;salvo(p)}
+}
 function gather(dt){
  const p=S.p,two=S.duo&&!S.pals[0].down&&!S.pals[0].lost?S.pals[0]:null;                  // player two picks things up as well
  for(const g of S.gems){
   const dx=p.x-g.x,dy=p.y-g.y,q=Math.hypot(dx,dy);
   if(!g.on&&(q<B.reach||(two&&off(two,g.x,g.y)<B.reach))){g.on=true;g.s=-90}
-  if(g.on){g.s=Math.min(620,(g.s||0)+dt*900);const m=Math.min(g.s*dt,q);g.x+=dx/(q||1)*m;g.y+=dy/(q||1)*m;if(q<14){g.v0=g.v;g.v=0;S.xp+=g.v0;S.cash+=g.v0*10;play('soul');while(S.xp>=need(S.lv)){S.xp-=need(S.lv);S.lv++;S.rise={t:0,n:S.lv};p.hp=Math.min(B.maxhp,p.hp+8);if(S.phase==='play')S.pend++}}}
+  if(g.on){g.s=Math.min(620,(g.s||0)+dt*900);const m=Math.min(g.s*dt,q);g.x+=dx/(q||1)*m;g.y+=dy/(q||1)*m;if(q<14){g.v0=g.v;g.v=0;play('soul');note(g.v0)}}
  }
  S.gems=S.gems.filter(g=>g.v>0);
  for(const i of S.items)if(!i.laid){i.laid=1;blockers(i);for(let n=0;n<24&&UB.inside(i.x,i.y,6);n++){i.x+=(p.x-i.x)*.2;i.y+=(p.y-i.y)*.2}}      // enemies walk through buildings and you cannot, so what they drop comes out on your side
@@ -1072,7 +1136,9 @@ function render(dt=0){
   for(let y=-m;y<=m;y++)for(let x=-n;x<=n;x++){const d=Math.hypot(x*8,y*9)/f.r;if(d>1)continue;const h=hash(x,y,f.s+k);if(h<.52+d*.34)continue;const rise=(t*2.2+hash(x,y,f.s))%1;R.char(ch(h>.86?'S':h>.72?'~':h>.6?'o':"'"),f.x+x*8,f.y+y*9-rise*15,12+h*4,(h-.5)*.8,rise>.6?C.stone:h>.76?C.lamp:C.fire,a*(1-rise)*.8,1)}
  }
  if(S.w.crows&&(S.w.crows.on||S.w.crows.lv===6)&&S.phase==='play'&&!S.warm){const s=stats('crows');for(let i=0;i<s.n;i++){const [x,y]=crowAt(i,s.n,s,S.w.crows),dir=s.lv===6&&i%2?-1:1,a=Math.atan2(y-p.y,x-p.x)+Math.PI/2*dir;R.figure('crow',x,y+8,{yaw:Math.cos(a)<0?Math.PI:0,t:t*2.4+i*.21,scale:1.05,z:4,sort:20})}}
+ drawPassing(t);
  for(const m of S.pr){
+  if(m.k==='print'){const a=t*7+m.dmg+m.vx;R.char(ch('#'),m.x,m.y-12,19*m.z,Math.sin(a)*.6,C.white,.95,1);R.char(ch('='),m.x,m.y-12,14*m.z,Math.sin(a)*.6,C.off,1,1);R.halo(m.x,m.y-12,12,C.steel,.35);R.char(ch('-'),m.x-m.vx*.03,m.y-12-m.vy*.03,12,Math.atan2(m.vy,m.vx),C.steel,.4,1);continue}
   if(m.k==='shove'){R.light(m.x,m.y,46,C.lamp,.34);thrown(m.ch,m.x,m.y-12,20,t*16);const a=Math.atan2(m.vy,m.vx);for(let i=1;i<6;i++)R.char(ch('='),m.x-m.vx*.013*i,m.y-12-m.vy*.013*i,15,a,C.lamp,.75-i*.13,1);continue}
   if(m.k==='wreath'){R.figure('wreath',m.x,m.y+10,{t:t*2.6,scale:m.z,z:4});R.light(m.x,m.y,50*m.z,[C.soul3,C.soul,C.soul2][Math.floor(t*5+m.x*.01)%3>=0?Math.floor(t*5)%3:0],.20);continue}
   if(m.k==='bones'){const a=Math.atan2(m.vy,m.vx);R.light(m.x,m.y+4,20*m.z,[0,0,0],0,.35);R.halo(m.x,m.y-8,17*m.z,C.lamp,.4);R.figure('bones',m.x,m.y+4,{t:t*3+m.dmg,scale:m.z,z:5,sort:18});for(let i=1;i<4;i++)R.char(ch('-'),m.x-m.vx*.017*i,m.y-9-m.vy*.017*i,13,a,C.bone,.55-i*.14,1);continue}
@@ -1277,8 +1343,9 @@ let chw=8.4;
 /* The small map: the whole walk, north up. The streets are drawn once; you, the stops and the way are drawn over them. */
 const EAST=-2050,chart={x:-12750,y:-9000,W:13900,H:11120,w:0,h:0,at:0,bg:null,ways:null};   // the part of the city it shows; w and h: the corner it covers, in street units
 /* its colours by night and by day. roads: from the big streets to the yards; edge: around every dot; way: still to walk; past: behind you */
-const INK=[{block:'#27304a',roads:['#8593bd','#7683ad','#5f6b93','#46517a','#343e60','#2b3452'],edge:'#080b16',way:'#ffd9a0',past:'#59627a',next:'#ffcf5a',you:'#79f0dc'},
- {block:'#b3bfd1',roads:['#4d5a76','#5f6c89','#7b88a3','#97a3b9','#adb8ca','#bfc9d8'],edge:'#1b2338',way:'#b3400a',past:'#8a95aa',next:'#b3400a',you:'#19d3bb'}];
+const INK=[{block:'#27304a',roads:['#8593bd','#7683ad','#5f6b93','#46517a','#343e60','#2b3452'],edge:'#080b16',way:'#ffd9a0',past:'#59627a',next:'#ffcf5a',you:'#79f0dc',hut:'#ff9fd0'},
+ {block:'#b3bfd1',roads:['#4d5a76','#5f6c89','#7b88a3','#97a3b9','#adb8ca','#bfc9d8'],edge:'#1b2338',way:'#b3400a',past:'#8a95aa',next:'#b3400a',you:'#19d3bb',hut:'#ff8fc8'}];
+const SEEN=2600;                                  // how far away the map still shows a kiosk
 function smallMap(){
  const now=performance.now();if(now-chart.at<110)return;chart.at=now;const cv=$('chart'),r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1),w=Math.round(r.width*d),h=Math.round(r.height*d);if(w<8)return;
  chart.w=(innerWidth-r.left)/base+18;chart.h=(innerHeight-r.top)/base+34;
@@ -1293,10 +1360,12 @@ function smallMap(){
  const g=cv.getContext('2d'),dot=(x,y,q,col)=>{g.fillStyle=ink.edge;g.beginPath();g.arc(x,y,q+1.4*u,0,6.3);g.fill();g.fillStyle=col;g.beginPath();g.arc(x,y,q,0,6.3);g.fill()};
  g.clearRect(0,0,w,h);g.drawImage(chart.bg,0,0);g.lineCap='round';g.lineWidth=1.7*u;g.setLineDash([.1,3.6*u]);
  chart.ways.forEach((p,i)=>{if(!i&&S.eve)p=chart.eve;g.strokeStyle=i<S.stop?ink.past:ink.way;line(g,p)});g.setLineDash([]);
+ const hut=(x,y)=>{g.fillStyle=ink.edge;g.strokeStyle=ink.edge;for(const q of[1.3,0]){g.beginPath();[[-2.6,2.4],[-2.6,-.6],[0,-3.2],[2.6,-.6],[2.6,2.4]].forEach(([a,b],i)=>g[i?'lineTo':'moveTo'](x+(a+Math.sign(a)*q)*u,y+(b+Math.sign(b)*q)*u));g.closePath();g.fill();g.fillStyle=ink.hut}};
  UB.stops.forEach((o,i)=>{const x=X(o.x),y=Y(o.y),on=i===S.stop;if(i===LAST){g.strokeStyle=ink.edge;for(const q of[6,3]){g.lineWidth=q*u;g.beginPath();g.moveTo(x-4.5*u,y+5*u);g.lineTo(x-4.5*u,y);g.arc(x,y,4.5*u,Math.PI,0);g.lineTo(x+4.5*u,y+5*u);g.stroke();g.strokeStyle='#ff4a55'}}
   else dot(x,y,(i<S.stop?2:3)*u,i<S.stop?ink.past:'#ffcf5a');
   if(on){const q=calm?.5:now/1100%1;g.globalAlpha=1-q*.8;g.strokeStyle=ink.next;g.lineWidth=1.4*u;g.beginPath();g.arc(x,y,(5+7*q)*u,0,6.3);g.stroke();g.globalAlpha=1}});
- const at=(o,q,col)=>dot(Math.max(5*u,Math.min(w-5*u,X(o.x))),Math.max(5*u,Math.min(h-5*u,Y(o.y))),q*u,col);for(const f of S.pals)if(f.down)at(f,2.4,f.n==='pal1'?'#86adff':'#ffcf5a');const crate=(o,q,col)=>{const x=Math.max(5*u,Math.min(w-5*u,X(o.x))),y=Math.max(5*u,Math.min(h-5*u,Y(o.y))),r=q*u;g.fillStyle=ink.edge;g.fillRect(x-r-1.4*u,y-r-1.4*u,2*r+2.8*u,2*r+2.8*u);g.fillStyle=col;g.fillRect(x-r,y-r,2*r,2*r)};   // boxes are square, places are round
+ const at=(o,q,col)=>dot(Math.max(5*u,Math.min(w-5*u,X(o.x))),Math.max(5*u,Math.min(h-5*u,Y(o.y))),q*u,col);for(const f of S.pals)if(f.down)at(f,2.4,f.n==='pal1'?'#86adff':'#ffcf5a');
+ for(const o of chart.shops??=[...UB.all.values()].flat().filter(o=>o.n==='kiosk'))if(!S.shut[shopKey(o)]&&off(o,S.p.x,S.p.y)<SEEN)hut(X(o.x),Y(o.y));const crate=(o,q,col)=>{const x=Math.max(5*u,Math.min(w-5*u,X(o.x))),y=Math.max(5*u,Math.min(h-5*u,Y(o.y))),r=q*u;g.fillStyle=ink.edge;g.fillRect(x-r-1.4*u,y-r-1.4*u,2*r+2.8*u,2*r+2.8*u);g.fillStyle=col;g.fillRect(x-r,y-r,2*r,2*r)};   // boxes are square, places are round
  for(const i of S.items)if(i.k==='chest'&&off(i,S.p.x,S.p.y)<LEFT*STEP)crate(i,2.1,'#ff9b3d');if(S.box)crate(S.box,3,'#ff4a55');at(S.p,3.4,ink.you);
  const o=UB.stops[S.stop],s=$('place'),name=lang==='mn'?o.mn:o.n;if(s.textContent!==name)s.textContent=name;
 }
@@ -1311,12 +1380,13 @@ function carry(){
 }
 function hud(){
  smallMap();
- const n=Math.max(8,Math.floor((innerWidth/ui-26)/chw)-21),v=Math.min(n-1,Math.floor(S.xp/need(S.lv)*n));
- set('lv','Lv '+S.lv);set('lvbar','['+'='.repeat(v)+'&gt;<s>'+'-'.repeat(n-1-v)+'</s>]');set('lvnext','Lv '+(S.lv+1));$('xp').classList.toggle('up',!!S.rise);
+ const n=Math.max(8,Math.floor((innerWidth/ui-26)/chw)-21),v=S.lv<TOP?Math.min(n-1,Math.floor(S.xp/need(S.lv)*n)):n-1;
+ set('lv','Lv '+S.lv);set('lvbar','['+'='.repeat(v)+'&gt;<s>'+'-'.repeat(n-1-v)+'</s>]');set('lvnext',S.lv<TOP?'Lv '+(S.lv+1):T('MAX'));$('xp').classList.toggle('up',!!S.rise);
  const has=(name,lv='',c='',k='')=>{const up=S.fresh&&S.t-S.fresh[k]<FRESH;return`<span class="${c}${up?' up':''}"><b>${esc(T(name))}</b> <i>${up?'^ ':''}${lv}</i></span>`};       // what you carry, by name, with its level; an arrow when that just went up
  const a=Object.keys(S.w).map(k=>S.w[k].lv===6?has(W[k].evo,'','evo',k):has(W[k].name,S.w[k].lv,'',k)),b=Object.keys(S.g).map(k=>has(P[k].name,S.g[k],'',k));
- if(S.blessed)b.push(has("Gandan's blessing",'','evo'));if(S.silk)b.push(has('Blue khadag','','silk'));
- set('super',Object.keys(S.sup).map(k=>{const n=Math.min(10,Math.ceil(S.sup[k]/SUPER[k].secs*10));return`<span>${esc(T(SUPER[k].name))} [<i>${'='.repeat(n)}</i>${'-'.repeat(10-n)}]</span>`}).join(''));
+ if(S.blessed)b.push(has("Gandan's blessing",'','evo'));if(S.silk)b.push(has('Blue khadag','','silk'));if(S.news>0)b.push(has('Newspaper',S.news,'paper'));const xs=Object.values(S.more).reduce((n,v)=>n+v,0);if(xs)b.push(has('Extras',xs));
+ const left=(name,t,secs,c='')=>{const n=Math.min(10,Math.ceil(t/secs*10));return t>0?`<span${c}>${esc(T(name))} [<i>${'='.repeat(n)}</i>${'-'.repeat(10-n)}]</span>`:''};
+ set('super',Object.keys(S.sup).map(k=>left(SUPER[k].name,S.sup[k],SUPER[k].secs)).join('')+['tea','sausage','fizz'].map(k=>left(GOODS[k].name,S[k],GOODS[k].secs,' class="buy"')).join(''));
  set('slots',`<div>${a.join('')}</div>${b.length?`<div>${b.join('')}</div>`:''}`);
  const q=charge(S.p),c=armed()?Math.floor(q*8):0;carry();set('push',(S.box?'':`<span class="${!armed()?'none':q>=1?'on':'wait'}"><kbd>${keyOf(1)}</kbd>${T('Block')}<b>[<i>${'='.repeat(c)}</i>${'-'.repeat(8-c)}]</b></span>`)+(S.duo?mateBar():''));
  set('score',num(score()));
@@ -1340,23 +1410,24 @@ function openShelf(){
  <div class="keeps">${a.map(k=>{const o=KEEP[k],c=shelf[k];return c?tile('k_'+k,T(o.name)+(c>1?' x'+c:''),T(o.txt),T(o.foe)+': +'+known(k)*10+'%'):tile('k_'+k,'???',T('Belongs to: {}',T(o.foe)),'',1)}).join('')}</div><div class="row"><button class="go" data-do="close">${T('Close')}</button></div>`,'notes');
  $('box').classList.add('wide');
 }
-/* The book that came with the computer. Three chapters, each a left and a right page: what turns into what, the computer at home, what lies in the street.
+/* The book that came with the computer. Four chapters, each a left and a right page: what turns into what, the computer at home, what lies in the street, what the kiosk sells.
    how: 'open' lifts the cover, 1 and -1 turn a leaf, 0 changes nothing. During a walk you can read about the parts, but not buy them. */
-const CHAPTERS={pairs:'What turns into what',rig:'Your computer',finds:'What you find'};
+const CHAPTERS={pairs:'What turns into what',rig:'Your computer',finds:'What you find',shop:'The kiosk'};
 let chapter='pairs';
 const shot=(m,x=17,y=11)=>`<canvas data-m="${m}" data-x="${x}" data-y="${y}" aria-hidden="true"></canvas>`;
-const mix=k=>{const w=W[k],l=S?.w[k]?.lv||0,g=S?.g[w.pair]||0,box=q=>S?(q?'[x] ':'[ ] '):'';
- return`<li${l===6?' class="done"':l===5&&g?' class="soon"':''}><pre aria-hidden="true">${esc(w.icon)}</pre><div><b>${esc(T(w.evo))}</b><span><u${l?' class="got"':''}>${box(l)}${esc(T(w.name))} ${S?Math.min(l,5)+'/5':T('level 5')}</u> + <u${g?' class="got"':''}>${box(g)}${esc(T(P[w.pair].name))}</u></span></div></li>`};
+const mix=k=>{const w=W[k],l=S?.w[k]?.lv||0,g=S?.g[w.pair]||0,box=q=>S?(q?'[x]\u00a0':'[\u00a0]\u00a0'):'';
+ return`<li${l===6?' class="done"':l===5&&g?' class="soon"':''}>${face(k,14,9)}<div><b>${esc(T(w.evo))}</b><span><u${l?' class="got"':''}>${box(l)}${esc(T(w.name))} ${S?Math.min(l,5)+'/5':T('level 5')}</u> + <u${g?' class="got"':''}>${box(g)}${esc(T(P[w.pair].name))}</u></span></div></li>`};
 const part=k=>{const o=RIG[k],l=rig[k]||0,f=rigFull(k),p=f?0:rigPrice(k);
  return`<li>${shot('c_'+k)}<div><b>${esc(T(o.name))}</b><span>${esc(T(o.txt))}</span><em>[${'#'.repeat(l)}${'-'.repeat(o.max-l)}]${l?' '+T('Now {}',o.as(l)):''}</em></div>${f?`<i>${T('Best there is')}</i>`:reading()?`<i>${tug(p)}</i>`:`<button data-r="${k}" aria-label="${esc(T(o.name))}: ${tug(p)}"${p>money?' disabled':''}>${tug(p)}</button>`}</li>`};
-const thing=(m,o)=>`<li>${shot(m)}<div><b>${esc(T(o.name))}</b><span>${esc(T(o.txt))}</span></div></li>`;
+const dot=s=>/[.!?]$/.test(s)?s:s+'.',thing=(m,o)=>`<li>${shot(m)}<div><b>${esc(T(o.name))}</b><span>${esc(dot(T(o.txt)))}</span></div></li>`;
 const reading=()=>!!S&&S.phase==='play';       // the walk is only paused
 const PAGES={
  pairs(){const a=Object.keys(W).filter(k=>!S||!W[k].main||S.w[k]),n=Math.floor((a.length-1)/2);
-  return[`<p>${T('You carry 4 things that fight and 4 that help. Raise one to level 5 while holding its partner, and the next level-up or box can evolve it.')}</p><ul class="mix">${a.slice(0,n).map(mix).join('')}</ul>`,`<ul class="mix">${a.slice(n).map(mix).join('')}</ul>`]},
+  return[`<p>${T('You carry 4 things that fight, 5 from level 20, and 4 that help. Raise one to level 5 while holding its partner, and the next level-up or box can evolve it.')}</p><ul class="mix">${a.slice(0,n).map(mix).join('')}</ul>`,`<ul class="mix">${a.slice(n).map(mix).join('')}</ul>`]},
  rig(){const a=Object.keys(RIG),n=a.reduce((q,i)=>q+(rig[i]||0),0),all=a.reduce((q,i)=>q+RIG[i].max,0);
   return[`<p>${T('What is left in your pocket after a walk goes into your savings, and getting home adds the {} you did not spend on a taxi. Every part helps on every walk after that.',tug(TAXI))}</p><p class="sum"><b>${tug(money)}</b> ${T('saved')}<br>${T('{} of {} levels',n,all)}${reading()?'. '+T('You can buy parts when the walk is over.'):n===all?'. '+T('There is nothing left to buy. It still needs a desk.'):''}</p><ul>${a.slice(0,3).map(part).join('')}</ul>`,`<ul>${a.slice(3).map(part).join('')}</ul>`]},
  finds:()=>[`<h3>${T('Super items')}</h3><ul>${Object.entries(SUPER).map(([k,o])=>thing('s_'+k,o)).join('')}</ul>`,`<h3>${T('In the snow piles')}</h3><ul>${Object.entries(PILE).map(([k,o])=>thing(k,o)).join('')}</ul>`],
+ shop(){const a=SHELF.map(k=>thing(GOODS[k].m||'a_'+(S&&mainOf()||picked().arm),GOODS[k]));return[`<p>${T('Kiosks are the small huts on your map. Every note is worth 10₮, and prices climb with your level.')}</p><ul>${a.slice(0,4).join('')}</ul>`,`<ul>${a.slice(4).join('')}</ul>`]},
 };
 function openBook(c=chapter,how='open',keep=''){
  const y=$('veil').scrollTop,[l,r]=PAGES[chapter=c]();
@@ -1451,36 +1522,40 @@ const aimLine=()=>T(aiming==='auto'?'Ranged weapons aim by themselves.':thumbs()
 function setAim(k){aiming=k==='manual'?k:'auto';store('aim',aiming);thumb=null;dirty=true;for(const b of $('box').querySelectorAll('[data-aim]'))b.setAttribute('aria-pressed',String(b.dataset.aim===aiming));$('aimIs').textContent=aimLine()}
 function openSettings(){from='settings';show(`<h2>${T('Settings')}</h2>${sliders()}<div class="row"><button class="go" data-do="close">${T('Close')}</button></div>`,'notes')}
 const found=()=>{const a=Object.keys(S.kept);return a.length?`<h3>${T('Keepsakes from this walk')}</h3><div class="keeps few">${a.map(k=>tile('k_'+k,T(KEEP[k].name)+(S.kept[k].n>1?' x'+S.kept[k].n:''),T(KEEP[k].txt),S.kept[k].fresh?T('New'):'')).join('')}</div>`:''};
+const room4=()=>SLOTS+(S.lv>=WIDE?1:0);          // how many tools you can carry now
 const evos=()=>Object.keys(S.w).filter(k=>S.w[k].lv===5&&S.g[W[k].pair]);
 const mates=k=>Object.keys(S.w).some(w=>W[w].pair===k);
 function pool(){
  const o=[],nw=Object.keys(S.w).length,ng=Object.keys(S.g).length;
- for(const k in W){const l=S.w[k]?.lv||0;if(l?l<5:nw<SLOTS&&!W[k].main)o.push([k,l?1.5:1])}
+ for(const k in W){const l=S.w[k]?.lv||0;if(l?l<5:nw<room4()&&!W[k].main)o.push([k,l?1.5:1])}
  for(const k in P){const l=S.g[k]||0;if(l?l<P[k].max:ng<SLOTS)o.push([k,l?1.1:mates(k)?1.5:.9])}
  return o.map(([k,w])=>[k,Math.random()**(1/w)]).sort((a,b)=>b[1]-a[1]).map(a=>a[0]);
 }
-const offer=n=>{const o=[...evos(),...pool()].slice(0,n);while(o.length<Math.min(n,1)||!o.length)o.push('soup');return o};
+const offer=n=>{const o=[...evos(),...pool()].slice(0,n);for(const k in EXTRA)if(o.length<n)o.push(k);return o};
 function take(k){
  (S.fresh=S.fresh||{})[k]=S.t;
  if(k==='soup')feast(40);
+ else if(EXTRA[k]){S.more[k]=(S.more[k]||0)+1;if(k==='warm')S.p.hp+=EXTRA.warm.by}
  else if(W[k])S.w[k]?S.w[k].lv++:S.w[k]={lv:1,t:.2};
  else{S.g[k]=(S.g[k]||0)+1;if(k==='coat')S.p.hp+=15}
  recalc();
 }
+/* the drawing of anything you can carry */
+const face=(k,x=20,y=13)=>shot(['a_','p_','x_',''].map(q=>q+k).find(m=>Models.sheet[m])||'pcbox',x,y);
 function card(k,i,tag='button',taken=false){
- if(k==='soup')return`<${tag} class="card" data-k="soup"><pre aria-hidden="true">(D)</pre><b>${T('Hot khuushuur')}</b><i>${tag==='button'?i+1:''}</i><span>${T('Heal 40 health. Heals and revives both friends.')}</span></${tag}>`;
+ if(k==='soup')return`<${tag} class="card" data-k="soup">${face('soup')}<b>${T('Hot khuushuur')}</b><i>${tag==='button'?i+1:''}</i><span>${T('Heal 40 health. Heals and revives both friends.')}</span></${tag}>`;
+ if(EXTRA[k])return`<${tag} class="card" data-k="${k}">${face(k)}<b>${T(EXTRA[k].name)}</b><i>${S.more[k]?'x'+S.more[k]:''}${tag==='button'?` [${i+1}]`:''}</i><span>${T(EXTRA[k].txt)}.</span></${tag}>`;
  const w=W[k],d=w||P[k],lv=(w?S.w[k]?.lv||0:S.g[k]||0)+(taken?0:1),evo=w&&lv===6;
  const mates=w?[]:Object.keys(W).filter(x=>W[x].pair===k),mate=mates.find(x=>S.w[x])||mates[0],pair=w?P[w.pair].name:W[mate].name,own=w?S.g[w.pair]:S.w[mate];
  const hint=evo?'':own?` <em>${esc(T('Pairs with your {}.',T(pair)))}</em>`:'';
- return`<${tag} class="card${evo?' evo':''}" data-k="${k}"><pre aria-hidden="true">${esc(d.icon)}</pre><b>${esc(T(evo?w.evo:d.name))}</b><i>${evo?T('Evolved'):lv===1?T('New'):T('Level {}',lv)}${tag==='button'?` [${i+1}]`:''}</i><span>${esc(T(w?w.txt[lv-1]:d.txt))}.${hint}</span></${tag}>`;
+ return`<${tag} class="card${evo?' evo':''}" data-k="${k}">${face(k)}<b>${esc(T(evo?w.evo:d.name))}</b><i>${evo?T('Evolved'):lv===1?T('New'):T('Level {}',lv)}${tag==='button'?` [${i+1}]`:''}</i><span>${esc(T(w?w.txt[lv-1]:d.txt))}.${hint}</span></${tag}>`;
 }
 let openAt=0,opts=[];
 function show(html,m){mode=m;lib=null;$('box').classList.remove('wide','open');$('box').innerHTML=html;$('veil').hidden=false;openAt=performance.now();const b=$('box').querySelector('h2');b.id='ttl';$('box').setAttribute('aria-labelledby','ttl');for(const c of $('box').querySelectorAll('canvas[data-m]'))portrait(c);const f=$('box').querySelector('button:enabled');if(f)f.focus({preventScroll:true});$('veil').scrollTop=0}
 function hide(){$('veil').hidden=true;mode='play';last=performance.now()}
 function openLevel(keep){
- if(!evos().length&&!pool().length){S.pend=0;hide();return}
  if(!keep){play('level');opts=offer(3)}
- show(`<h2>${T('Level {}',S.lv-S.pend+1)}</h2>${opts.map((k,i)=>card(k,i)).join('')}<div class="row"><button id="reroll"${S.rr?'':' disabled hidden'}>${T('Reroll [R], {} left',S.rr)}</button></div>`,'level');
+ const at=S.lv-S.pend+1;show(`<h2>${T('Level {}',at)}</h2>${at===WIDE?`<p class="note wide">${T('From now on you can carry five things that fight.')}</p>`:''}${opts.map((k,i)=>card(k,i)).join('')}<div class="row"><button id="reroll"${S.rr?'':' disabled hidden'}>${T('Reroll [R], {} left',S.rr)}</button></div>`,'level');
 }
 function choose(i){if(!opts[i])return;play('click');take(opts[i]);S.pend--;S.pend>0?openLevel():hide()}
 function reroll(){if(S.rr<1)return;play('click');S.rr--;opts=offer(3);openLevel(true)}
@@ -1490,18 +1565,28 @@ function openChest(){
  show(`<h2>${T('The box was not empty')}</h2>${got.join('')}<div class="row"><button class="go" data-do="resume">${T(n>1?'Take them':'Take it')}</button></div>`,'chest');
 }
 /* the kiosk window: each thing once, then it closes */
-let sold={};const goods=()=>SHOP.filter(o=>!o.eve||S.eve);
+let sold={};const goods=()=>SHELF.map(k=>GOODS[k]).filter(o=>S.eve?!o.plain:!o.eve);
 function openShop(keep){
  if(!keep){sold={};play('soul')}
- show(`<h2>ТҮЦ</h2><p class="note">${T('You have {}.',tug(S.cash))}</p>${goods().map((o,i)=>`<button class="card" data-b="${SHOP.indexOf(o)}"${sold[o.k]||price(o)>S.cash?' disabled':''}><pre aria-hidden="true">${esc(o.icon)}</pre><b>${T(o.name)}</b><i>${sold[o.k]?T('Sold'):tug(price(o))+` [${i+1}]`}</i><span>${T(o.txt)}</span></button>`).join('')}<div class="row"><button class="go" data-do="resume">${T(keep?'Keep walking':'Keep your money')}</button></div>`,'shop');
+ show(`<div class="till">${shot('kiosk',22,14)}<div><h2>ТҮЦ</h2><p class="note">${T('Buy as many of these as you like. Then it closes.')}</p></div><b class="cash"><small>${T('In your pocket')}</small>${tug(S.cash)}</b></div><div class="goods">${goods().map((o,i)=>{const p=price(o),gone=sold[o.k];return`<button data-b="${SHOP.indexOf(o)}"${gone||p>S.cash?' disabled':''} class="${gone?'gone':p>S.cash?'dear':''}">${shot(o.m||'a_'+mainOf(),20,13)}<b>${T(o.name)}</b><i>${gone?T('Sold'):tug(p)}</i><span>${dot(T(o.txt))}</span><kbd aria-hidden="true">${i+1}</kbd></button>`}).join('')}</div><div class="row stay"><button class="go" data-do="resume">${T(keep?'Keep walking':'Keep your money')}</button></div>`,'shop');
+ $('box').classList.add('wide');
 }
+/* from under the counter: up to three things you carry, and you pay when you pick one */
+function openMore(){
+ opts=[...evos(),...pool().filter(k=>S.w[k]||S.g[k])].slice(0,3);for(const k in EXTRA)if(opts.length<3)opts.push(k);
+ show(`<h2>${T('From under the counter')}</h2><p class="note">${T('Pick one. It costs {}.',tug(price(GOODS.more)))}</p>${opts.map((k,i)=>card(k,i)).join('')}<div class="row"><button data-do="shop">${T('Back')}</button></div>`,'more')}
+function raise1(i){const k=opts[i],j=SHOP.indexOf(GOODS.more);if(!k||sold.more||price(GOODS.more)>S.cash)return;take(k);buy(j,1)}
 function openTrade(){const k=mainOf();if(!k)return;
  show(`<h2>${T('Trade your weapon')}</h2><p class="note">${T('You are holding: {}, level {}. The new one keeps the level.',T(S.w[k].lv===6?W[k].evo:W[k].name),S.w[k].lv)}</p>${armTiles(k,0)}<div class="row"><button class="go" data-do="shop">${T('Keep this one')}</button></div>`,'swap');$('box').classList.add('wide')}
 function trade(k){const old=mainOf(),i=SHOP.findIndex(o=>o.k==='swap');if(!W[k]||!W[k].main||k===old||sold.swap||price(SHOP[i])>S.cash)return;S.w=Object.fromEntries(Object.entries(S.w).map(([n,v])=>n===old?[k,{lv:v.lv,t:.3}]:[n,v]));S.lash=[];S.beams=[];buy(i,1);say(T('Now you are holding: {}',T(S.w[k].lv===6?W[k].evo:W[k].name)),2)}
 function buy(i,to){
- const o=SHOP[i];if(!o||(o.eve&&!S.eve)||sold[o.k]||price(o)>S.cash)return;if(o.k==='swap'&&!to){openTrade();return}S.cash-=price(o);sold[o.k]=1;S.shut[S.at[2]]=1;stallT=0;
- if(o.k==='food'){feast(50);play('soup')}if(o.k==='tea'){S.tea=30;play('soup')}if(o.k==='ticket'){S.rr++;play('chest')}
- if(o.k==='fizz'){S.fizz=25;play('block');cam.sh=6;puff(S.p.x,S.p.y-20,['*','o','.','\''],C.gold,30,190,.9);near(S.p.x,S.p.y,150,e=>hurt(e,50+age()*.4,'fizz',420))}
+ const o=SHOP[i];if(!o||(o.eve&&!S.eve)||sold[o.k]||price(o)>S.cash)return;if(o.k==='swap'&&!to){openTrade();return}if(o.k==='more'&&!to){openMore();return}const cost=price(o),p=S.p;S.cash-=cost;sold[o.k]=1;S.shut[S.at[2]]=1;stallT=0;
+ if(o.k==='food'){feast(50);play('soup')}if(o.k==='tea'){S.tea=o.secs;play('soup')}
+ if(o.k==='ticket'){S.rr++;play('chest');if(Math.random()<o.luck){const n=cost*o.pays;S.cash+=n;say(T('The ticket won: +{}',tug(n)),2.6);play('level');puff(p.x,p.y-20,['*','+','.'],C.gold,30,150,.9)}else say('No luck. One more reroll.',1.8)}
+ if(o.k==='news'){S.news=o.n;play('page')}if(o.k==='sausage'){S.sausage=o.secs;play('soup')}if(o.k==='more')play('chest')
+ if(o.k==='boom'){say('Firework!',1.2);play('flare');strike(1);cam.sh=9;salvo(p);for(const e of S.en)if(!e.dead&&Math.abs(e.x-p.x)<vw/2&&Math.abs(e.y-p.y)<vh/2)hurt(e,(120+age()*.4)*o.hit,'flare',160)}
+ if(o.k==='units'){S.phone=100;S.dead=0;S.cut=rnd(COLD.to,COLD.from);grab(Math.random()<.5?'mum':'taxi')}
+ if(o.k==='fizz'){S.fizz=o.secs;play('block');cam.sh=6;puff(S.p.x,S.p.y-20,['*','o','.','\''],C.gold,30,190,.9);near(S.p.x,S.p.y,150,e=>hurt(e,50+age()*.4,'fizz',420))}
  goods().some(o=>!sold[o.k]&&price(o)<=S.cash)?openShop(true):hide();
 }
 function pause(){if(mode==='play'&&S.phase==='play')paused()}
@@ -1616,8 +1701,8 @@ addEventListener('keydown',e=>{
   e.preventDefault();if(e.repeat)return;const b=[...$('box').querySelectorAll('button:enabled:not([hidden]),input')],i=b.indexOf(document.activeElement),d=DIR[c][0]+DIR[c][1];if(b.length)b[(i+d+b.length)%b.length].focus();return}
  if(e.repeat){if(c==='Enter'||c==='Space')e.preventDefault();return}
  if(mode==='level'&&ready()){const n=/^(?:Digit|Numpad)([1-3])$/.exec(c);if(n)choose(n[1]-1);if(c==='KeyR')reroll()}
- if(mode==='shop'&&ready()){const n=/^(?:Digit|Numpad)([1-5])$/.exec(c),o=n&&goods()[n[1]-1];if(o)buy(SHOP.indexOf(o));else if(c==='Escape')hide()}
- if(mode==='swap'&&c==='Escape')openShop(true);
+ if(mode==='shop'&&ready()){const n=/^(?:Digit|Numpad)([1-9])$/.exec(c),o=n&&goods()[n[1]-1];if(o)buy(SHOP.indexOf(o));else if(c==='Escape')hide()}
+ if((mode==='swap'||mode==='more')&&c==='Escape')openShop(true);if(mode==='more'&&ready()){const n=/^(?:Digit|Numpad)([1-3])$/.exec(c);if(n)raise1(n[1]-1)}
  if(mode==='pause'&&(c==='KeyP'||c==='Escape'))hide();
  if(mode==='notes'&&c==='Escape')$('box').querySelector('[data-do=close]').click();
 });
@@ -1653,6 +1738,7 @@ addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button'
 $('box').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset.do;
  if(mode==='level'){if(!ready())return;if(b.id==='reroll')reroll();else choose([...$('box').querySelectorAll('.card')].indexOf(b));return}
+ if(mode==='more'&&b.dataset.k){if(ready())raise1([...$('box').querySelectorAll('.card')].indexOf(b));return}
  if(mode==='shop'&&!ready())return;if(b.dataset.b){buy(+b.dataset.b);return}
  if(d==='resume'){if(mode==='chest'&&!ready())return;hide()}
  if(mode==='name'){if(!ready())return;if(b.dataset.l)turn(+b.dataset.l,+b.dataset.d);else sign();return}
@@ -1691,12 +1777,17 @@ function padTap(c){const el=document.activeElement||document.body;for(const t of
 function padPress(){
  const a=document.activeElement,b=$('veil').hidden?$('pick'):$('box');if(a&&a.tagName==='BUTTON'&&b.contains(a)){a.click();return}
  if(b===$('pick'))padTap('Enter');else{const g=b.querySelector('.go')||b.querySelector('button:enabled');if(g)g.focus()}}
+/* Steam and DS4Windows show one controller to the browser twice. A pad that presses the same button as another at the same moment is that
+   other one's echo and is left out, until it presses something on its own. */
+const ECHO=140;                                   // milliseconds
 function padStep(now,dt){
  for(const g of navigator.getGamepads()){
   if(!g||!g.connected)continue;const i=g.index,s=padSeen[i]||(padSeen[i]={id:g.id,was:[],dir:'',at:0}),b=g.buttons.map(q=>q.pressed||q.value>.5),hit=n=>b[n]&&!s.was[n],ax=n=>g.axes[n]||0;
   let x=(b[15]?1:0)-(b[14]?1:0),y=(b[13]?1:0)-(b[12]?1:0);if(x||y){const l=Math.hypot(x,y);x/=l;y/=l}else{const m=Math.hypot(ax(0),ax(1)),k=m<.24?0:Math.min(1,(m-.24)/.6)/m;x=ax(0)*k;y=ax(1)*k}
   const rx=ax(2),ry=ax(3),r=Math.hypot(rx,ry),any=b.some((v,n)=>v&&!s.was[n]);s.x=x;s.y=y;
-  if(any&&!pads.includes(i)){pads.push(i);padHint()}
+  const n=any?b.findIndex((v,n)=>v&&!s.was[n]):-1,join=()=>{s.echo=null;pads.push(i);padHint()};if(any)s.hit={n,at:now};
+  if(s.echo){const h=padSeen[s.echo.of]?.hit;if(any)s.echo.hit=s.hit;const e=s.echo.hit;if(e){if(h&&h.n===e.n&&Math.abs(h.at-e.at)<ECHO)s.echo.hit=null;else if(now-e.at>ECHO)join()}}
+  else if(any&&!pads.includes(i)){const of=pads.find(k=>{const h=padSeen[k]?.hit;return h&&h.n===n&&now-h.at<ECHO});if(of===undefined)join();else s.echo={of,hit:null}}
   if(pads.includes(i)){
    if(any||x||y||r>.35){padLast=i;padOn(1)}
    if(mode==='play'){

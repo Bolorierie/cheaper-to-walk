@@ -11,10 +11,11 @@ const MIX={rain:[.10,0,0],thunder:[.30,.10,900],swing:[.20,.12,90],hit:[.16,.18,
  throw:[.16,.15,120],glass:[.24,.12,160],crows:[.24,.08,900],step:[.11,.10,150],soul:[.16,0,75],soup:[.90,.06,100],magnet:[.40,0,200],flare:[.60,.05,200],urn:[.32,.12,80],chest:[.45,.03,0],level:[.36,.02,0],
  bark:[.34,.10,2600],taxi:[.60,.03,0],four:[.62,.03,0],gandan:[.55,.02,0],
  block:[.50,.10,90],parry:[.62,.05,90],
- yard:[.17,.02,3800],lash:[.20,.12,90],bones:[.34,.12,90],pop:[.20,.10,300],burst:[.28,.12,140],laser:[.11,.08,200],ting:[.20,.10,110],yelp:[.40,.06,260],
+ yard:[.17,.02,3800],cab:[.11,.10,4500],smog:[.10,.10,400],drop:[.13,.14,220],sheet:[.09,.16,260],lash:[.20,.12,90],bones:[.34,.12,90],pop:[.20,.10,300],burst:[.28,.12,140],laser:[.11,.08,200],ting:[.20,.10,110],yelp:[.40,.06,260],
  click:[.55,.08,40],hover:[.20,.04,45],bats:[.40,.12,600],groan:[.52,.07,600],hound:[.70,.03,0],widow:[.72,.03,0],count:[.72,.03,0],boss:[.75,.05,0],over:[.70,0,0],dawn:[.62,0,0],
  open:[.44,.04,0],page:[.75,.08,60],shut:[.28,.04,0],coins:[.65,.04,400],chop:[.20,.12,1100],moo:[.42,.10,3500],vest:[.45,.06,200],tag:[.40,.03,200],
  cpu:[.80,.04,0],cool:[.60,.04,0],psu:[.50,.04,0],paste:[.55,.06,0],tower:[.34,.04,0],ssd:[.60,.04,0],wifi:[.34,.02,0],ram:[.75,.04,0]};      // the parts: named like their entries in RIG
+const SAME={cab:'taxi',smog:'salt',drop:'glass',sheet:'page'};      // quieter uses of a recording that is already here
 const TURN={bell:0};                            // these play their clips one after another, so the car alarm never sounds the same twice in a row
 const VOL=2.8;                                  // everything together
 let ac=null,out=null,muted=false,street=null,fx=null,rainGain=null,rainLevel=.8;const buf={},last={};let voices=0;
@@ -50,7 +51,7 @@ function next(){
 document.addEventListener('visibilitychange',sing);
 /* side: -1 left to 1 right */
 function play(k,side=0){
- const m=MIX[k],b=(buf[k]||[]).filter(Boolean);if(!ac||muted||!m||!b.length||ac.state!=='running'||voices>28)return;
+ const m=MIX[k],b=(buf[SAME[k]||k]||[]).filter(Boolean);if(!ac||muted||!m||!b.length||ac.state!=='running'||voices>28)return;
  const n=performance.now(),since=n-(last[k]||-1e9);if(since<m[2])return;last[k]=n;
  let rate=1+(Math.random()*2-1)*m[1];if(k==='soul'){rung=since<SOON?(rung+1)%LADDER.length:0;rate=2**(LADDER[rung]/12)}
  const s=ac.createBufferSource(),g=ac.createGain(),p=ac.createStereoPanner();s.buffer=b[k in TURN?TURN[k]++%b.length:Math.floor(Math.random()*b.length)];s.playbackRate.value=rate;
