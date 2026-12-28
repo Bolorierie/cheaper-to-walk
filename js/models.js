@@ -237,6 +237,17 @@ M.conductor={yaws:[.5,-.5],n:8,scale:1.62,make(t){const c=hex('#2d3f74'),c2=hex(
  s.e(s.hx-1.6,s.hy-.6,0,4,5,5,hex('#5a4a52')).e(s.hx-.2,s.hy+4.4,0,5.4,1.5,5.4,hex('#c2303a'),{em:.1}).e(s.hx-.5,s.hy+6.6,0,6.6,1.9,6.6,c).e(s.hx+4.6,s.hy+3.6,0,2.7,.8,4.2,K.black).e(s.hx+4.9,s.hy+5,0,.8,1.1,1.2,K.gold,{em:.6});
  return eyes(s,K.lamp,4,.2,1.7,.8)}};
 
+/* the oldest brother at the karaoke: a big man in a leather jacket, his tie round his head, and the microphone */
+M.singer={yaws:[.5,-.5],n:8,scale:1.72,make(t){const c=hex('#3d2a30'),c2=hex('#523640'),w=hex('#f0e9ee'),skin=hex('#e2ab8c'),q=sin(t*TAU);
+ const s=body({leg:hex('#2a2f45'),boot:hex('#5a3420'),body:w,coat:c,skin,stride:.3,skirt:5,h:1},t);
+ s.e(s.cx+2.6,s.cy-3.4,0,6.6,6.6,7.4,w).e(s.cx+.4,s.cy+4,0,5.6,5.4,7.4,w);                                                    // the shirt does not quite close
+ for(const k of[-1,1]){s.e(s.cx-.6,s.cy+1,k*5.6,5.8,9.6,3.4,c).e(s.cx+1.2,s.cy-6,k*6.4,5.2,4.4,2.8,c2).e(s.cx+3.6,s.cy+7,k*3.6,2.2,3.4,1.7,c2)}s.e(s.cx-3.6,s.cy,0,4.4,9.8,6.6,c);
+ s.box(s.cx+6.6,s.cy-9.2,0,2,1.1,5.6,K.black).box(s.cx+8.6,s.cy-9.2,0,.6,1.3,1.4,K.gold,{em:.5});for(let i=0;i<7;i++){const a=(i/6-.5)*2.2;s.e(s.cx+5.6+cos(a)*1.4,s.cy+4.6-cos(a)*3.4,sin(a)*4.4,.8,.8,.8,K.gold,{em:.55})}                 // a belt, a chain
+ s.e(s.hx-1,s.hy+3.6,0,4.8,3,4.8,hex('#2b211f')).e(s.hx+3.8,s.hy-1.6,0,1.5,1.3,1.4,hex('#e0705c')).box(s.hx+3.4,s.hy-3.4,0,1.2,.7,2.2,hex('#7a2f2f'));
+ s.e(s.hx,s.hy+2.4,0,5.3,1.3,5.2,K.red,{em:.15}).box(s.hx-4.6,s.hy-1.8,3.2,1,4.4,1.1,K.red,{rx:.3,em:.15}).box(s.hx-5,s.hy-1,1.2,1,3.4,1,hex('#e0525c'),{rx:-.2});      // the tie
+ const h=[s.cx+10.5,s.cy+8.4+q*.9,3.4];arm(s,1,h,c,skin,2.6);arm(s,-1,[s.cx+9+q*2,s.cy+3-q*3,-12],c,skin,2.6);
+ s.cap([h[0]+.4,h[1]-2.6,h[2]],[h[0]-1.4,h[1]+3.4,h[2]-1.6],1,1.2,K.black).e(h[0]-2,h[1]+5.2,h[2]-2.2,2.3,2.3,2.3,K.steel,{em:.35});
+ return s}};
 /* the photographer from the square: an old camera on three wooden legs that walks by itself, with somebody under the cloth */
 M.snap={yaws:[.5,-.5],n:6,scale:1.62,make(t){const s=new Clay(),a=t*TAU,b=Math.abs(cos(a))*1.2,w=hex('#a8743c'),w2=hex('#7a5028'),c=hex('#4a2f52'),c2=hex('#5e3d68'),y=40+b;
  for(let i=0;i<3;i++){const q=[.2,2.5,-2.1][i],l=sin(a+i*2.1),x=cos(q)*11+l*3.4,z=sin(q)*9,u=Math.max(0,cos(a+i*2.1))*2.6;s.cap([cos(q)*2.4+3,y-7,sin(q)*2.2],[x+3,1.2+u,z],1.25,.9,w).e(x+3,1.2+u,z,1.6,1.2,1.6,K.black).e((cos(q)*2.4+x)/2+3,(y-7)/2,(sin(q)*2.2+z)/2,1.9,1.3,1.9,hex('#d9b04a'),{em:.2})}
@@ -315,10 +326,46 @@ M.tb_front=still(()=>{const s=new Clay(),c=hex('#4a5475');s.box(0,14,-36,1.6,14,
  s.cap([-22,32,-53],[-35,29,-54],2.2,1.8,c).box(-46,11,-36,3,11,70,blue).box(-46,23,-36,3.4,1,70,iron);for(let i=0;i<4;i++)s.e(-42,24,-90+i*9,1.2,1.2,1.2,[hex('#58ff8e'),hex('#ffcf5a'),hex('#ff5a5a')][i%3],{em:1});return s},1);
 M.tb_pole=still(()=>new Clay().cap([0,0,0],[0,58,0],1.3,1.3,rail,{em:.22}).e(0,.6,0,3,1,3,iron),1)}
 
-/* ---------- super items (s_) and what the enemies leave behind (k_) ---------- */
-M.ride={...M.knight,scale:.9};                       // the taxi somebody else paid for
+/* ---------- the karaoke. kr_: the room, in pieces 64 wide like the trolleybus ---------- */
+{const plum=hex('#4a2a5e'),plum2=hex('#5c3674'),dark=hex('#2a1838'),pink=hex('#ff4fae'),cyan=hex('#46dcff'),gold=hex('#ffcf4a'),hide=hex('#b03a58'),hide2=hex('#cc4c6a'),iron=hex('#77819a');
+const pad=(s,x0,x1,y0,y1)=>{for(let y=y0,j=0;y<=y1;y+=9,j++)for(let x=x0+(j%2?5.5:0);x<=x1;x+=11)s.e(x,y,-1,5.6,5,1.8,j%2?plum:plum2)};
+const base=s=>s.box(0,29,-3,32.1,29,1.2,plum).box(0,57.6,-.6,32.1,1,1.4,gold,{em:.25}).box(0,2,-1.6,32.1,2,1,dark);
+const sofa=(neon,k)=>still(()=>{const s=base(new Clay());pad(s,-27,27,31,50);s.box(0,54.4,.6,30,.9,.7,neon,{em:1}).box(0,26,.4,30,.6,.6,neon,{em:.8});
+ for(const x of[-16,16])s.box(x,8,9,15.2,3.4,8,hide).box(x,17,2.8,15.2,7.4,2.4,hide2).e(x,17.6,5,1.1,1.1,.6,gold);s.box(0,3,9,31,2,7,dark);
+ if(k)s.box(-4,13,14,1.5,1.5,1.5,hex('#4fa86a')).cap([-4,14,14],[-4,20,14],1.8,1.6,hex('#4fa86a'),{em:.2}).cap([-4,20,14],[-4,23.6,14],.8,.7,hex('#9fe0b0'),{em:.2});
+ else s.e(6,13,13,6,.9,4,hex('#f3efe4')).e(4,14.4,13,2.6,1.6,1.8,hex('#e6a24c')).e(8,14.4,12.6,2.6,1.6,1.8,hex('#d58f3c'));return s},1);
+M.kr_sofa=sofa(pink,0);M.kr_sofa2=sofa(cyan,1);
+M.kr_tv=still(()=>{const s=new Clay();s.box(0,29,-3,64.1,29,1.2,plum).box(0,57.6,-.6,64.1,1,1.4,gold,{em:.25}).box(0,2,-1.6,64.1,2,1,dark).box(0,39.6,-.4,59,17,1.4,K.black).box(0,39.6,1.2,56.4,14.8,.3,hex('#151a4a'),{em:.5});
+ for(const k of[-1,1])s.box(k*60.6,39.6,.8,.8,17,.8,pink,{em:1});s.box(0,8,5,46,8,6,dark).box(0,16.6,5,47,.9,6.6,iron);for(let i=0;i<9;i++)s.box(-34+i*8.4,10,11.4,2.8,1.1,.3,[pink,cyan,gold][i%3],{em:1});
+ for(const x of[-14,6])s.cap([x,18.4,6],[x+9,19.6,8],1,1.1,K.black).e(x+11,20,8.4,2,2,2,K.steel,{em:.3});return s},1);
+const door=open=>still(()=>{const s=base(new Clay());for(const k of[-1,1])s.box(k*25,28,-.4,1.8,28,2,gold,{em:.12});s.box(0,54,-.2,26,1.6,2.2,hex('#58ff8e'),{em:open?1:.25});
+ if(open)s.box(0,26.5,-1,23,26,.4,hex('#ffdca0'),{em:.9}).box(-20,26.5,9,1.2,26,11,hide,{ry:-.3});
+ else{s.box(0,26.5,-.6,23,26,1.2,hide);for(let y=0;y<4;y++)for(let x=0;x<4;x++)s.e(-15.6+x*10.4,8+y*12,.8,4.9,5.6,1.2,(x+y)%2?hide:hide2).e(-10.4+x*10.4,14+y*12,1.8,.8,.8,.6,gold);s.e(18.6,26,2.6,1.6,1.6,1.4,gold,{em:.3})}return s},1);
+M.kr_door=door(0);M.kr_open=door(1);
+M.kr_side=still(()=>new Clay().box(0,-9,0,32.05,12,1.4,plum).box(0,3.4,0,32.05,1,1.8,pink,{em:.75}).box(0,-20.6,.6,32.05,1,1.4,dark),1);
+M.kr_end=still(()=>{const s=new Clay();s.box(0,12,-34,1.6,12,72,plum).box(0,24.6,-34,1.9,.9,72,pink,{em:.8}).box(0,56,-34,1.8,2.2,72,plum2).box(0,30,38,1.8,28,1.8,plum2).box(0,59,38,2.2,1.4,2.2,gold,{em:.4});return s},1);
+M.kr_box=still(()=>{const s=new Clay();s.box(0,21,0,10,21,8,K.black).box(0,21,8.2,9,20,.4,hex('#262138'));for(const[y,r]of[[12,7.4],[29,5.6],[38,2.6]])s.e(0,y,8.6,r,r,.9,iron).e(0,y,9.4,r*.8,r*.8,.9,hex('#15121f')).e(0,y,10,r*.3,r*.3,.9,pink,{em:.5});return s},1)}
+
+/* ---------- super items (s_) and what/* ---------- super items (s_) and what the enemies leave behind (k_) ---------- */
+/* A car like half of the cars in town: something between an Aqua and a Prius. Low nose, one line up over the windscreen, the roof highest over
+   the driver and then slowly down to a tail that is cut off straight, with tall lights. x is the way it faces, k: how big, o: how much it glows */
+const hatch=(s,k=1,paint=hex('#eef1f6'),o)=>{
+ const B=(x,y,z,a,b,c,col,q)=>s.box(x*k,y*k,z*k,a*k,b*k,c*k,col,q||o),O=(x,y,z,a,b,c,col,q)=>s.e(x*k,y*k,z*k,a*k,b*k,c*k,col,q||o),glass=hex('#1f2c46'),black=hex('#181c28'),shade=hex('#c3cad8');
+ B(-1,8.4,0,24.5,3.4,10.6,paint);B(-1,5,0,22,.9,10.7,black);O(21.5,8.6,0,7,3.8,10.3,paint);O(-23.5,11.6,0,4,6.2,10.3,paint);
+ for(let i=0;i<7;i++)B(23-i*2.2,11.2+i*.42,0,1.4,1.1,9.7-i*.08,paint);
+ const top=x=>x>-2?23.6-Math.pow((x+2)/13.5,1.7)*9.6:23.6-Math.pow((-2-x)/22,1.6)*5.2;
+ for(let x=11;x>=-23;x-=2){const y=top(x),h=(y-13)/2,w=9.4-(y-13)*.13;if(h<.5)continue;B(x,13+h,0,1.15,h,w-.5,x<-20.5?paint:glass);B(x,y+.3,0,1.2,.8,w-1.1,paint);if(x===-9||x===-19)for(const z of[-1,1])B(x,13+h,z*(w-.4),.7,h,.35,paint)}
+ B(-1,13.2,0,22.5,.55,10.1,paint);for(const z of[-1,1]){B(-2,10.2,z*10.7,.35,2.8,.15,shade);B(-5,12,z*10.8,1.6,.4,.2,shade);O(8.4,15.6,z*10.6,1.7,1.4,1.2,paint)}
+ for(const x of[-16,16.5])for(const z of[-1,1]){O(x,4.8,z*9.9,5.1,5.1,2.1,black);O(x,4.8,z*11.6,2.9,2.9,.7,hex('#b9c2d2'))}
+ for(const z of[-1,1]){B(25,10.8,z*7.1,2,1,2.7,hex('#fff4d2'),{em:1});B(-26.4,14.4,z*9,1.2,4,1.1,K.red,{em:.95})}
+ B(27.6,6.6,0,.6,1.5,6.2,black);B(28.2,8.9,0,.3,.7,1.2,hex('#5aa9f0'),{em:.6});B(-22.8,17.6,0,1.4,2.2,7.2,glass);B(-27.2,9.4,0,.4,1.3,3.6,hex('#f6f2e4'),{em:.3});return s};
+M.ride={yaws:[.35,-.35,1.2,-1.2],n:1,scale:.98,make:()=>hatch(new Clay())};
+/* somebody's speaker, with a strap and its lights on */
+M.speaker=still(()=>{const s=new Clay(),c=hex('#2f9e97'),d=hex('#1f6f74');s.cap([-9.5,8,0],[9.5,8,0],6.6,6.6,c,{em:.12});for(let i=0;i<8;i++)for(let j=0;j<5;j++){const q=.35+j*.5;s.e(-8.4+i*2.4,8+cos(q)*6.7,sin(q)*6.7,.75,.75,.75,(i+j)%2?d:hex('#54c9c0'))}
+ for(const k of[-1,1]){s.e(k*13.4,8,0,2.6,5.4,5.4,hex('#2a3145')).e(k*15.4,8,0,1.2,3.4,3.4,K.red,{em:1});ring(s,14,5.8,(a,b)=>s.e(k*12.4,8+a,b,.9,.9,.9,hex('#ff8a3c'),{em:.8}))}
+ s.box(0,8.6,6.8,3.6,1.5,.4,hex('#f4f6fb'),{em:.55});for(let i=0;i<9;i++){const q=i/8*Math.PI;s.e(-9+cos(q)*4.4,14.4+sin(q)*3.4,0,1,1,1.4,hex('#ffb13d'))}for(const x of[-6,6])s.box(x,1.6,2,1.4,1,2.6,K.black);return s},1.15,[.35]);
 const find=make=>still(()=>make(new Clay()),1.5,[.35]);
-M.s_taxi=find(s=>{s.box(0,2,0,14,2,6.4,hex('#2c3042')).box(0,9.4,0,12.5,5.6,4.6,hex('#ffc62e'),{em:.75});for(let i=0;i<6;i++)for(let j=0;j<2;j++)if((i+j)%2)s.box(-10.4+i*4.16,5.6+j*2.1,4.8,2.08,1.05,.3,K.black);return s.box(0,12,4.8,7,1.1,.3,K.black)});
+M.s_taxi=still(()=>hatch(new Clay(),.72,hex('#46b4f0'),{em:.28}),1.2,[.5]);
 M.s_mum=find(s=>{s.box(0,13,0,7,13,1.8,hex('#e9ecf5')).box(0,15,2,5.6,9,.3,hex('#2fb872'),{em:.85});for(const k of[-1,1])s.e(k*1.9,18.4,2.6,2.3,2.2,.8,hex('#ff5a78'),{em:1});return s.e(0,16,2.6,2.6,2.8,.8,hex('#ff5a78'),{em:1}).e(-2.8,9,2.6,1.7,1.7,.6,K.red,{em:1}).e(2.8,9,2.6,1.7,1.7,.6,K.bone,{em:1})});
 M.s_card=find(s=>{s.box(0,9,0,19,7,2.4,hex('#39415c')).box(0,16.2,0,19,.8,2.6,hex('#9aa6c4')).box(-19.6,8,0,.7,9,4,hex('#c5cede')).box(3,1.4,0,9,1.2,.7,K.gold);['#ff4d6d','#58e08c','#5ab8ff'].map(hex).forEach((c,i)=>{const x=-12+i*12;ring(s,16,4.9,(a,b)=>s.e(x+a,9+b,2.8,1.2,1.2,.7,c,{em:1}));ring(s,5,2.4,(a,b,j,q)=>s.e(x+a,9+b,2.7,1.9,.8,.5,hex('#c6d2ee'),{rz:q+.6}))});return s});
 M.s_salute=find(s=>{s.box(0,6.5,0,11,6.5,9,hex('#d0303c')).box(0,7,9.2,8,3.4,.3,hex('#ffcf5a'),{em:.5});for(let i=0;i<4;i++)for(let j=0;j<3;j++)s.cap([-7.8+i*5.2,12,-5.6+j*5.6],[-7.8+i*5.2,15.4,-5.6+j*5.6],1.9,1.9,hex('#f3e3c0')).e(-7.8+i*5.2,16.4,-5.6+j*5.6,1.2,1,1.2,K.black);
@@ -353,6 +400,7 @@ M.k_snap=find(s=>{const r={rz:-.1};s.box(0,11,0,10.4,11,.7,hex('#f3ead2'),{em:.1
 M.k_widow=find(s=>{s.box(0,6,0,12.5,6,6.6,hex('#b2543f'));for(let i=0;i<3;i++)s.e(-7.4+i*7.4,6,6.5,2.3,2.6,.7,hex('#ffb13d'),{em:.95});for(let i=0;i<7;i++)s.e(-9+i*3,12.2+(i%2),-1+(i%3),2.4,1.1,2.4,i%3?hex('#3b3230'):hex('#ff8a3c'),i%3?{}:{em:.8});return s.e(-9,17,0,1,1.8,1,hex('#b9ada0')).e(4,18.4,0,1,2,1,hex('#b9ada0'))});
 M.k_meter=find(s=>{s.box(0,2.2,0,12.4,2.2,6.4,hex('#2c3042')).box(0,10,0,11.4,5.8,4.4,hex('#ffe08a'),{em:.8}).box(0,16.4,0,9.6,.9,3.6,hex('#c99a2e'));for(let i=0;i<4;i++)s.box(-6.6+i*4.4,10,4.6,1.5,3.4,.3,hex('#2a2f45'));return s.cap([-8,2,5],[-14,1,8],.9,.8,K.iron).cap([-14,1,8],[-17,3,9],.8,.7,K.iron).e(-17.6,3.6,9.2,1.3,1.3,1.3,hex('#d9b04a'))});
 M.k_hare=find(s=>{const f=hex('#b59a7c'),d=hex('#8f7558');s.e(0,7,0,10.4,6.4,8,f).e(0,5,6,8.6,3.6,3.4,hex('#d9c4a4')).e(0,2.4,1,9.4,2,7.4,d);for(const k of[-1,1])s.cap([k*5,11,0],[k*8.4,25,0],3,2.1,f).cap([k*5.2,13,1.8],[k*8,23.4,1.6],1.4,1,hex('#f0c9c0'));return s});
+M.k_singer=find(s=>s.cap([-9,4,0],[5,12.4,0],2,2.9,K.black).cap([-3,7.6,0],[-1,8.8,0],2.9,2.9,K.gold,{em:.3}).e(8,14.4,0,5,5,5,K.steel,{em:.35}).cap([5.6,12.8,0],[6.4,13.2,0],5,5,K.iron));
 M.k_conductor=find(s=>{const c=K.steel,o={em:.2};s.cap([-9,4,0],[5,9.6,0],1.8,1.8,c,o).cap([-9,17,0],[5,11.6,0],1.8,1.8,c,o).e(5,10.6,0,3.2,3.2,2.2,K.iron).e(5,10.6,2,1.2,1.2,.8,K.gold,{em:.5}).box(11,13.4,0,5.4,1.6,2.2,c,{...o,rz:.12}).box(11,7.8,0,5.4,1.6,2.2,c,{...o,rz:-.12});return s.box(12.6,10.6,0,4.6,.5,5.4,hex('#ff8fa6'),{em:.35}).e(12,11.4,2.4,.9,.5,.9,K.black)});
 M.k_count=find(s=>{const c=hex('#7a4a33'),d=hex('#96603f');s.box(0,3,0,5.6,3,3.4,hex('#5c4638')).e(0,10,0,6.2,6,3.2,c);for(let i=0;i<4;i++){const x=-4.4+i*2.95,h=20.6-Math.abs(i-1.4)*1.5;s.cap([x,12,0],[x*1.3,h,.4],1.7,1.4,i%2?c:d)}return s.cap([5,8,.6],[10.6,13.4,1.4],1.8,1.5,d).e(0,9.4,3,2.2,2.2,.5,d)});
 
@@ -383,6 +431,11 @@ const entry=open=>still(()=>{const s=new Clay(),w=hex('#c3c6d0'),d=hex('#6b4a38'
  else s.box(0,23,.6,11.6,23,.7,d).box(0,30,1.4,8.4,.6,.3,hex('#4f3629')).box(0,16,1.4,8.4,.6,.3,hex('#4f3629')).e(8,23,1.8,1.2,1.2,1.2,K.gold);
  return s.box(0,51,1.2,5.4,2.6,.6,hex('#3f74b8'),{em:.2}).e(0,55,3.4,2.8,1.7,2,open?K.lamp:K.iron,{em:open?1:0})},1.12);
 M.entry=entry(1);M.entryshut=entry(0);
+/* the way into the karaoke, with tubes round the door, and after closing time */
+const den=on=>still(()=>{const s=new Clay(),w=hex('#5a3f6e'),pink=hex('#ff4fae'),cyan=hex('#46dcff'),o=k=>({em:on?k:0});s.box(0,33,-8,24,33,8,w).box(0,67,-7,26,1.8,11,hex('#7f879c')).box(0,69.6,-7,25.6,1.3,10.5,SNOW).e(9,71.4,-5,10,2,7,SNOW);
+ s.box(0,59,1,22.6,6.4,1.6,hex('#1c1430')).box(0,52,1.4,22.6,.8,.8,pink,o(1));for(const k of[-1,1])s.box(k*13.8,24,1.2,.9,24,.9,cyan,o(1)).box(k*16.4,25.5,1.2,.7,25.5,.7,pink,o(1)).box(k*7,24,.8,6.2,23.4,.8,hex(on?'#a83256':'#4c2f42'),{em:on?.25:0});
+ for(let i=0;i<4;i++)for(const k of[-1,1])s.e(k*7,8+i*11,1.8,3.8,4.4,.9,hex(on?'#c44a6c':'#5a3a4c'),{em:on?.2:0});return s.box(0,1,9,13,.7,8,hex('#8e1c34')).e(1.6,24,2.4,1,1.6,1,K.gold)},1.12);
+M.entrysong=den(1);M.entrydark=den(0);
 /* the last picture: three chairs seen from behind, and the computer */
 const chair=s=>{const w=hex('#8a5f3c'),w2=hex('#a97a4e');for(const z of[-1,1]){s.cap([-8,0,z*8.4],[-8,34,z*8.4],1.5,1.4,w).cap([8,0,z*8.4],[8,15,z*8.4],1.5,1.4,w)}s.box(0,15.6,0,9.4,1.5,9.8,w2);for(let i=0;i<3;i++)s.box(-8.6,22+i*5,0,1,1.6,9,w2);return s};
 const sat=(c,c2,head)=>still(()=>{const s=new Clay();for(let i=0;i<5;i++)s.e(1.4,19+i*4.3,0,6.4,2.8,8.4-Math.max(0,i-3)*1.6,i%2?c:c2);for(const k of[-1,1])s.cap([1.4,35,k*7],[6,25,k*10.4],3,2.6,c).cap([6,25,k*10.4],[13,25,k*7],2.5,2.2,c2);s.e(2.6,46,0,4.6,5.2,4.6,K.skin);head(s);return chair(s)},1.15,[-TAU/4]);
@@ -449,8 +502,7 @@ M.a_wreath=good(s=>{const c=hex('#39415c');for(const k of[-1,1])s.box(0,13+k*12.
  for(let i=0;i<6;i++){const a=i/6*TAU;for(let j=0;j<5;j++){const r=4+j*1.75,q=a+j*.13;s.e(cos(q)*r,13+sin(q)*r,1,2.1+j*.28,2.1+j*.28,1,HUE[i],{em:.75})}}return s.e(0,13,1.8,3.4,3.4,1.4,PALE,{em:.4})});
 M.a_led=good(s=>{for(let i=0;i<54;i++){const f=i/53,a=f*TAU*2.35,r=4+f*8.6;s.e(cos(a)*r,13+sin(a)*r,0,1.9,1.9,1.7,INKY);if(i%2===0)s.e(cos(a)*r,13+sin(a)*r,1.5,1.55,1.55,1,HUE[(i>>1)%6],GLOW)}for(let i=0;i<6;i++)s.e(13+i*1.6,8.6-i*1.7,0,1.9,1.7,1.5,INKY).e(13+i*1.6,8.6-i*1.7,1.5,1.4,1.4,1,HUE[i%6],GLOW);return s});
 M.a_wrap=good(s=>{s.box(-1,12.6,-1,12,12,.8,hex('#5f8fd8'),{em:.25});for(let j=0;j<5;j++)for(let i=0;i<5;i++)s.e(-10.4+i*4.75,3.2+j*4.75,.4,2.1,2.1,1.6,hex('#bfe0ff'),{em:.35}).e(-11+i*4.75,3.9+j*4.75,1.9,.8,.8,.5,hex('#ffffff'),GLOW);return s.cap([13,1.6,0],[13,24,0],3,3,hex('#9cc4f5'),{em:.3})});
-M.a_cab=good(s=>{const c=hex('#e8edf8');s.box(0,8.6,0,12.4,4.6,4,c,{em:.1}).box(0,16.6,-1,9.6,4.6,3,hex('#b9c5de')).box(0,16.8,2.2,8.2,3.5,.4,hex('#5aa9f0'),{em:.55}).box(-3,17.6,2.8,1.2,2.6,.2,hex('#bfe2ff'),{em:.7,rz:-.5}).box(0,24.6,0,6.2,2.4,1.8,hex('#ffcf3a'),GLOW);for(let i=-1;i<2;i++)s.box(i*3.4,24.6,2,.8,1.1,.3,INKY);
- for(const k of[-1,1])s.e(k*9.2,9.6,4.2,2.9,2.7,1,hex('#fff3b8'),GLOW).box(k*8.8,2.4,0,2.9,2.6,3,K.black).box(k*13.4,15,1,1.5,1.3,1,c);return s.box(0,9.2,4.2,4.8,1.9,.4,INKY).box(0,5.4,4.3,3.4,1.1,.4,hex('#e23b4b'),{em:.5})});
+M.a_cab=still(()=>hatch(new Clay(),.6,hex('#eef1f6'),{em:.12}),1.12,[.5]);
 M.a_smog=good(s=>{for(let j=0;j<5;j++)for(let i=0;i<2;i++)s.box(-4+(i-.5)*5.6+(j%2?.8:-.8),1.8+j*3.2,0,2.6,1.4,3.6,(i+j)%2?hex('#d9654a'):hex('#a8452f'),{em:.1});s.box(-4,17.6,0,7.6,1.5,4.4,PALE,{em:.1});
  [[-3.4,21.6,3.4],[.6,25.4,4.4],[5.6,29,5.2],[-1,31,4.6],[10.8,33,5],[4,35.4,4.6],[14.4,29.4,3.6]].forEach(([x,y,r],i)=>s.e(x,y,1-i%2*2,r,r*.86,r*.8,[hex('#a39c8e'),hex('#d8d1c2'),hex('#857f76')][i%3],{em:.12}));return s});
 M.a_ice=good(s=>{s.box(0,24,0,15.4,2,4,hex('#8f5140')).box(0,26.6,.4,15.8,1.3,4.6,PALE,{em:.2});[[-12,8],[-6.6,15],[-.6,21],[5.4,12],[11,17]].forEach(([x,l],i)=>s.cap([x,21.6,2],[x,22-l,2],2.7,.5,i%2?hex('#8fd0ff'):hex('#c4eaff'),{em:.4}));return s});
@@ -485,8 +537,9 @@ M.c_fibre=find(s=>{for(let k=0;k<3;k++)ring(s,30,8.6-k*2,(x,y)=>s.e(-2+x,9.6+y,k
 M.c_hub=find(s=>{s.box(0,8,0,14,3.4,5,hex('#4a5476'));for(let i=0;i<4;i++)s.box(-10.2+i*6.8,8,5.2,2.3,1.3,.4,hex('#0d1322')).e(-10.2+i*6.8,12,3,1,.6,.8,hex('#58e08c'),{em:1}).cap([-10.2+i*6.8,12,-2],[-13+i*8.6,21+(i%2)*3,-2],1.2,1.2,HUE[[0,1,4,5][i]],{em:.5}).box(-13+i*8.6,23+(i%2)*3,-2,1.9,2.4,1.2,hex('#dfe5f2'));return s});
 M.x_bless=good(s=>{s.box(0,2,0,8.4,1.4,6,hex('#8f5140')).cap([0,4,0],[0,28,0],1.3,1.3,SILVER).e(0,28.4,0,2.6,2,2.2,hex('#ffcf5a'),{em:.6});for(let j=0;j<8;j++)s.box(0,6+j*2.4,0,8.6,1.25,7,[hex('#ffcf5a'),hex('#e23b4b'),hex('#ffcf5a'),hex('#ffcf5a')][j%4],{em:.35});for(let i=0;i<3;i++)s.box(-4.6+i*4.6,15,7.2,1.3,3.2,.3,hex('#7a2a1c'));return s});
 /* Bake everything. Returns name -> {n, yaws, frames:[yaw][frame]} */
-const out={};
-for(const k in M){const m=M[k];out[k]={n:m.n,yaws:m.yaws,scale:m.scale,frames:m.yaws.map(y=>Array.from({length:m.n},(_,i)=>bake(m.make(i/m.n),y,m.scale)))}}
+const out={},todo=[];
+for(const k in M){const m=M[k],o=out[k]={n:m.n,yaws:m.yaws,scale:m.scale,frames:m.yaws.map(()=>[])};m.yaws.forEach((y,a)=>{for(let i=0;i<m.n;i++)todo.push(()=>{o.frames[a][i]=bake(m.make(i/m.n),y,m.scale)})})}
+if(typeof window!=='undefined'&&window.Load)Load.bake(todo);else for(const f of todo)f();      // with a loading screen: a few at a time, while it keeps moving
 out.meter=out.knight;                            // the big taxi is the empty taxi, seen larger
 /* a new sticker: every picture with your box in it is made again, where it already is. Returns the places that changed, for render.js */
 function restick(){

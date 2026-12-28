@@ -27,7 +27,7 @@ const Logo=(()=>{
   return s;
  }
  function size(){
-  const r=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight,k=Math.min(w*.94/WIDE,h*(w>h?.37:.27)/HIGH,30);u=Math.max(4,Math.round(k*r));
+  const r=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight,k=h<=520?Math.min(w*.42/WIDE,h*.27/HIGH):w<900?Math.min(w*.9/WIDE,h*.21/HIGH,16):440/WIDE*Math.max(.7,Math.min(1.7,h/749,w/900));u=Math.max(4,Math.round(k*r));
   cv.width=Math.ceil(WIDE*u);lift=Math.round(Math.max(8,h*.022)*r);cv.height=Math.ceil(HIGH*u)+lift;cv.style.width=cv.width/r+'px';cv.style.height=cv.height/r+'px';
   list=[];let n=0;LINES[lang].forEach((w,row)=>{const x0=(41-(w.length*6-1))/2;[...w].forEach((c,i)=>{if(c!==' ')list.push({s:letter(c,n++),x:(x0+i*6)*u,y:row*PITCH*u,i,row})})});
  }

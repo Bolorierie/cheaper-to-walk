@@ -18,7 +18,7 @@ const LOOK={edge:1.7,tufts:.5,ink:.36,road:.45,sparkle:.25,flakes:450},f1=n=>n.t
 /* ---------- shaders ---------- */
 const COMMON=`#version 300 es
 precision highp float;precision highp int;
-uniform vec2 uRes,uView,uCam;uniform float uT,uFlash,uDawn,uK,uRain,uDim,uSmoke,uDay,uPower;uniform vec3 uLamp;uniform float uGlow;uniform vec2 uMan;uniform vec3 uTone;uniform vec4 uBus;      /* the floor of the trolleybus while you are in it: middle, half length, half depth */
+uniform vec2 uRes,uView,uCam;uniform float uT,uFlash,uDawn,uK,uRain,uDim,uSmoke,uDay,uPower;uniform vec3 uLamp;uniform float uGlow;uniform vec2 uMan;uniform vec3 uTone;uniform vec4 uBus;uniform vec3 uRoom;uniform vec3 uMelt[8];      /* the floor of the trolleybus while you are in it: middle, half length, half depth */
 uniform sampler2D uGlyph,uMap,uNoise,uRand,uPicA,uPicN,uStreet;
 vec4 rnd(vec2 c){return texelFetch(uRand,ivec2(c)&255,0);}
 /* character lookup: f runs 0..1 inside the cell, px is the cell height on screen */
@@ -42,7 +42,8 @@ vec3 FL=vec3(.95,.97,1.12);
 float roadAt(vec2 w){return(texture(uStreet,(w-vec2(${UB.X0}.,${UB.Y0}.))/vec2(${UB.W}.,${UB.H}.)).r*255.-128.)*.5;}
 float dirtAt(vec2 w){vec4 a=texture(uNoise,w/1500.),b=texture(uNoise,w/430.+.37);
  float e=(b.r-.5)*14.;float road=1.-smoothstep(-3.5,3.5,roadAt(w)+e);if(uBus.z>0.)road=max(road,1.-smoothstep(96.,112.,abs(w.y-uBus.y)+e));return max(road,smoothstep(.68,.80,a.r*.5+b.g*.5)*.85);}
-float wetAt(vec2 w,float dirt){vec4 b=texture(uNoise,w/210.+.71);return smoothstep(.60,.65,b.a)*smoothstep(.55,.9,dirt);}
+float pool(vec2 w){float a=0.;for(int i=0;i<8;i++){float r=uMelt[i].z;if(r>0.)a=max(a,1.-smoothstep(r*.74,r,length((w-uMelt[i].xy)*vec2(1.,1.08))));}return a;}      /* where hot tea melted it */
+float wetAt(vec2 w,float dirt){vec4 b=texture(uNoise,w/210.+.71);return smoothstep(.60,.65,b.a)*smoothstep(.55,.9,dirt)*(1.-pool(w));}
 vec3 fin(vec3 c,vec2 fc){vec2 v=fc/uRes-.5;float g=1.-smoothstep(.30,.86,length(v*vec2(1.,.92)))*.72*(1.-uDawn*.7)*(1.-uDay*.8);
  if(uSmoke>0.){vec2 h=(fc-uRes*.5)/uRes.y;float bank=sin(h.x*5.1+uT*.32+1.7*sin(h.y*4.3-uT*.21))*sin(h.y*6.7-uT*.27+1.3*sin(h.x*3.9+uT*.17));
   c=mix(c,mix(vec3(.150,.118,.096),vec3(.40,.35,.30),uDay)+vec3(.62,.52,.44)*(1.-.45*uDay)*dot(c,vec3(.3,.5,.2)),uSmoke*clamp(.30+.50*smoothstep(.10,.62,length(h*vec2(.8,1.)))+.17*bank,0.,.84));}c*=g;c=c/(1.+max(max(c.r,c.g),c.b)*.16);return pow(c,vec3(.93))*uDim;}
@@ -55,6 +56,12 @@ const int DIRT[16]=int[16](48,81,56,48,79,66,38,48,56,81,68,100,99,97,48,111);
 const int CRACK[8]=int[8](47,92,95,120,45,47,92,44);
 void main(){
  vec2 w=uCam+(gl_FragCoord.xy/uRes-.5)*uView*vec2(1.,-1.);
+ /* at the karaoke: tiles that light up on the beat, and nothing round it. uRoom: whether you are in there, how fresh the beat is, which beat */
+ if(uRoom.x>0.){vec2 l=w-uBus.xy;float sb;vec3 eb=lit(w,sb);sb=mix(1.,sb,.45);vec2 cb=vec2(5.6,8.4),qb=w/cb,ib=floor(qb),fb=qb-ib;vec3 cc=vec3(.010,.008,.016);
+  if(abs(l.x)<uBus.z&&abs(l.y)<uBus.w){vec2 T=l/vec2(28.,23.),c=floor(T),g=T-c;vec4 h=rnd(c+vec2(floor(uRoom.z*.5)*3.,7.)),h2=rnd(ib+vec2(9.,55.));float edge=smoothstep(.0,.06,min(min(g.x,1.-g.x),min(g.y,1.-g.y))),on=step(.70,h.x);
+   vec3 tint=h.y<.34?vec3(1.,.25,.64):h.y<.67?vec3(.21,.84,1.):vec3(.54,.36,1.),Lb=vec3(.10,.08,.15)+eb*1.15*sb+LAMP*lampAt(w)*.20;
+   cc=mix(vec3(.050,.038,.075),vec3(.120,.095,.165),edge)*(.35+Lb*1.5);cc+=vec3(.30,.24,.40)*glyph(mod(c.x+c.y,2.)<.5?46:58,fb,cb.y*uK).r*Lb*(.35+.5*h2.w);cc+=tint*on*edge*(.05+.30*uRoom.y)*(.55+.45*glyph(35,fb,cb.y*uK).r);cc*=smoothstep(0.,7.,uBus.w-abs(l.y)+3.);}
+  else cc+=eb*.05;o=vec4(fin(cc,gl_FragCoord.xy),1.);return;}
  /* on the trolleybus: ribbed rubber down the middle, studs along the seats, and the snow everybody brought in */
  if(uBus.z>0.){vec2 l=w-uBus.xy;if(abs(l.x)<uBus.z&&abs(l.y)<uBus.w){
   float sb;vec3 eb=lit(w,sb);sb=mix(1.,sb,.45);vec2 cb=vec2(5.6,8.4),qb=l/cb,ib=floor(qb),fb=qb-ib;vec4 hb=rnd(ib+vec2(9.,55.));float mid1=1.-smoothstep(14.,16.,abs(l.y-6.)),pb=cb.y*uK;
@@ -112,6 +119,7 @@ void main(){
   vec4 r=rnd(id+vec2(41.,9.));float vein=smoothstep(.035,.0,abs(texture(uNoise,w/120.+.2).b-.5));
   float a=glyph(CRACK[int(r.x*7.99)],f,px).r*max(step(.93,r.y),vein);col+=vec3(.46,.60,.76)*a*wet*(mix(.05,.30,uPower)+L*.55);
  }
+ {float m=pool(w);if(m>.01){col=mix(col,col*vec3(.50,.58,.70)+vec3(.012,.026,.045),m*.8);col+=vec3(.34,.50,.62)*m*(1.-m)*2.2*(.05+L*.3);}}      /* water: dark, with a wet rim */
  /* snow crystals that catch the light */
  vec4 fh=rnd(floor(w/8.)+vec2(19.,140.));vec2 ff=w-(floor(w/8.)+.5+(fh.xy-.5)*.6)*8.;
  float fz=smoothstep(.60,.70,n3.r*.5+n1.g*.5)*(1.-dirt);
@@ -199,7 +207,7 @@ void main(){
  /* a thin edge, so that people and pickups stand out from the street without their colour too: dark by day, at night a soft rim in its own colour, brighter where the light falls. Below 0: by day only */
  if(uMode==0&&vLook.w!=0.){float r=mix(1.4,${f1(LOOK.edge)},uDay)/sc,m=min(min(pic(l+vec2(r,0.)).a,pic(l-vec2(r,0.)).a),min(pic(l+vec2(0.,r)).a,pic(l-vec2(0.,r)).a));
   m=max(m,min(1.,vFall.z*4.));if(m<.5){col=mix(col,vec3(.020,.026,.050),abs(vLook.w)*uDay*.85);float lit=smoothstep(-.45,.75,dot(n.xy,vec2(-.75,.66))),k=max(0.,vLook.w)*(1.-uDay)*mix(min(1.,.20+1.5*dot(ex+LAMP*ld,vec3(.34))),1.,uPower);col=mix(col,(alb*vec3(.55,.60,.70)+vec3(.32,.38,.51))*(.75+.5*nn.y),k*mix(.40,.74,lit));}}
- if(uMode==2){float dirt=dirtAt(vWorld),wet=uBus.z>0.&&abs(vWorld.x-uBus.x)<uBus.z&&abs(vWorld.y-uBus.y)<uBus.w?.30:wetAt(vWorld,dirt);al*=wet*.52;if(al<.02)discard;col*=vec3(.75,.85,1.05);}
+ if(uMode==2){float dirt=dirtAt(vWorld),wet=uBus.z>0.&&abs(vWorld.x-uBus.x)<uBus.z&&abs(vWorld.y-uBus.y)<uBus.w?.30+.12*uRoom.x:uRoom.x>0.?0.:wetAt(vWorld,dirt);al*=wet*.52;if(al<.02)discard;col*=vec3(.75,.85,1.05);}
  col=fin(col,gl_FragCoord.xy);o=vec4(col*al,al);
 }`;
 
@@ -297,9 +305,9 @@ const text=(s,x,y,size,col,a=1)=>{for(let i=0;i<s.length;i++)if(s[i]!==' ')char(
 const halo=(x,y,r,col,a=1)=>char(0,x,y,r*2,0,col,a);        // soft glow drawn over everything
 const light=(x,y,r,col,a=1,shade=0)=>{if(lit.n>=lit.max)return;const d=lit.d,i=lit.n++*8;d[i]=x;d[i+1]=y;d[i+2]=r;d[i+3]=r*.8;d[i+4]=col[0]*a;d[i+5]=col[1]*a;d[i+6]=col[2]*a;d[i+7]=shade};
 const begin=()=>{queue.length=0;gly.n=low.n=0;lit.n=0};
-const WHITE=[1,1,1],NOBUS=[0,0,0,0];
+const WHITE=[1,1,1],NOBUS=[0,0,0,0],pools=new Float32Array(24);
 function use(pr,e){gl.useProgram(pr.p);const u=pr.u;gl.uniform2f(u.uRes,cv.width,cv.height);gl.uniform2f(u.uView,vw,vh);gl.uniform2f(u.uCam,e.x,e.y);gl.uniform1f(u.uT,e.t);gl.uniform1f(u.uFlash,e.flash);gl.uniform1f(u.uDawn,e.dawn);gl.uniform1f(u.uK,K);gl.uniform1f(u.uRain,e.rain);gl.uniform1f(u.uDim,e.dim??1);gl.uniform1f(u.uSmoke,e.smoke||0);gl.uniform1f(u.uDay,e.day||0);gl.uniform1f(u.uPower,e.power??1);
- gl.uniform3f(u.uLamp,e.lx,e.ly,e.lr);gl.uniform1f(u.uGlow,e.glow);{const n=e.tone||WHITE;gl.uniform3f(u.uTone,n[0],n[1],n[2])}gl.uniform2f(u.uMan,e.lx,e.ly);if(u.uBus){const b=e.bus||NOBUS;gl.uniform4f(u.uBus,b[0],b[1],b[2],b[3])}['uGlyph','uMap','uNoise','uRand','uPicA','uPicN','uStreet'].forEach((n,i)=>{if(u[n])gl.uniform1i(u[n],i)})}
+ gl.uniform3f(u.uLamp,e.lx,e.ly,e.lr);gl.uniform1f(u.uGlow,e.glow);{const n=e.tone||WHITE;gl.uniform3f(u.uTone,n[0],n[1],n[2])}gl.uniform2f(u.uMan,e.lx,e.ly);if(u.uBus){const b=e.bus||NOBUS;gl.uniform4f(u.uBus,b[0],b[1],b[2],b[3])}if(u.uRoom){const b=e.room||NOBUS;gl.uniform3f(u.uRoom,b[0],b[1],b[2])}if(u['uMelt[0]']){pools.fill(0);(e.melt||[]).slice(-8).forEach((m,i)=>{pools[i*3]=m.x;pools[i*3+1]=m.y;pools[i*3+2]=m.r*Math.min(1,m.l*.7)});gl.uniform3fv(u['uMelt[0]'],pools)}['uGlyph','uMap','uNoise','uRand','uPicA','uPicN','uStreet'].forEach((n,i)=>{if(u[n])gl.uniform1i(u[n],i)})}
 function end(e){
  queue.sort((a,b)=>a.sort-b.sort);spr.n=Math.min(queue.length,spr.max);const d=spr.d;
  for(let i=0;i<spr.n;i++){const q=queue[i],f=q.f,j=i*24,t=q.tint,g=q.fall;
