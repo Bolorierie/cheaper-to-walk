@@ -8,7 +8,7 @@
 const ONLINE={url:'https://nrdzpynsczxwzncayuva.supabase.co',key:'sb_publishable_udtc8gIyErHr-Kw0VEIzmA_J91dhXjP'};
 /* Where "Buy us a khuushuur" leads: a payment link where people choose the amount, from Wire (https://pay.wire.mn/link/...), PayLink or
    anybody else. While it is empty, the game does not ask. Only the link: a key that starts with sk_ is secret, and everybody can read this file. */
-const DONATE='https://pay.wire.mn/link/plink_mxe7g3cekarkn652a7tmtekr34';
+const DONATE='https://pay.wire.mn/link/plink_cun76ju7tujl37326ofxdtyixe';
 
 const Online=(()=>{
 'use strict';
