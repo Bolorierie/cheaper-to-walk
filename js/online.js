@@ -23,6 +23,8 @@ return{
  get on(){return!!(ONLINE.url&&ONLINE.key)},
  pay:n=>shop('',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:n})}).then(r=>{if(!/^pi_\w+$/.test(r.id)||!/^https:\/\/pay\.wire\.mn\/c\/\w+$/.test(r.url))throw Error('helper answer');return r}),
  paid:id=>shop('?id='+encodeURIComponent(id)),
+ /* a crown somebody was given by hand: the table crowns on Supabase, publish.md says how. The answer is when it was given, or nothing */
+ gift:n=>shop('?name='+encodeURIComponent(n)),
  /* e: a finished walk, or a review if it has stars */
  send:e=>ask(e.stars?'reviews':'scores',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(e.stars?{name:e.n||null,stars:e.stars,comment:e.text,lang:e.lang}:{name:e.n,score:Math.round(e.s),km:e.k,home:!!e.w,eve:!!e.e,two:!!e.d})}),
  crash:e=>ask('crashes',{method:'POST',keepalive:true,headers:{Prefer:'return=minimal'},body:JSON.stringify(e)}),

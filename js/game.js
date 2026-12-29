@@ -2905,7 +2905,7 @@ const treat=()=>typeof DONATE==='string'&&/^https:\/\/[\w-]+(\.[\w-]+)+(\/\S*)?$
 /* The crown: whoever paid wears it for 24 hours. owing: the payment pages this browser has opened and not seen paid yet, the newest last.
    The helper (js/online.js) is asked about them when you come back to the game. thanks: paid, but you have not been told yet */
 const H24=864e5,LEAST=1000,MOST=1000000,SUMS=[[3000,'one khuushuur'],[9000,'one each'],[20000,'and milk tea']];
-let crownTill=Math.min(+store('crown')||0,Date.now()+H24),owing=[].concat(store('owing')||[]).filter(o=>o&&/^pi_\w+$/.test(o.id)&&Date.now()-o.at<7*H24),thanks=false,asking=false,askedAt=0,payUrl='',payTab=null;
+let crownTill=Math.min(+store('crown')||0,Date.now()+H24),owing=[].concat(store('owing')||[]).filter(o=>o&&/^pi_\w+$/.test(o.id)&&Date.now()-o.at<7*H24),thanks=false,loading=!!window.Load,asking=false,askedAt=0,payUrl='',payTab=null;
 const crowned=()=>crownTill>Date.now(),offers=()=>typeof CROWN!=='undefined'&&CROWN===true&&Online.on,sumNow=()=>+$('sum').value.replace(/\D/g,'');
 function openTreat(){
  if(offers()){
@@ -2933,10 +2933,16 @@ async function askPaid(){
  for(const o of[...owing].reverse())try{const r=await Online.paid(o.id);if(r.paid){crownTill=Date.now()+H24;store('crown',crownTill);thanks=true}else if(r.over)over=1;if(r.paid||r.over){owing=owing.filter(p=>p!==o);store('owing',owing)}}catch{break}
  asking=false;if(thanks)thankNow();else if(over&&!owing.length&&from==='treat'&&$('paid')&&$('box').querySelector('[data-do=topay]')){$('paid').textContent=T('This payment page has closed. Start again.');$('box').querySelector('[data-do=topay]').disabled=true;$('box').querySelector('[data-do=close]').focus()}}
 /* every four seconds while you wait, now and then for an hour after that, and each time you come back to the page */
-setInterval(()=>{if(!owing.length||document.hidden||mode==='play')return;const wait=from==='treat'&&mode==='notes'&&$('box').querySelector('[data-do=topay]'),late=Date.now()-owing[owing.length-1].at>36e5;if(performance.now()-askedAt>(wait?4e3:late?6e5:3e4))askPaid()},1000);
+setInterval(()=>{if(document.hidden||mode==='play')return;if(thanks)thankNow();if(!owing.length)return;const wait=from==='treat'&&mode==='notes'&&$('box').querySelector('[data-do=topay]'),late=Date.now()-owing[owing.length-1].at>36e5;if(performance.now()-askedAt>(wait?4e3:late?6e5:3e4))askPaid()},1000);
+/* Crowns that are given by hand, by initials (the table crowns on Supabase). The game asks when you come to the menu, every ten minutes at most, and
+   takes each gift once in this browser */
+const hadGifts=[].concat(store('gifts')||[]);let giftAt=-1e9,giftFor='';
+async function gifted(){
+ const n=me,now=performance.now();if(!n||!offers()||n===giftFor&&now-giftAt<6e5)return;giftFor=n;giftAt=now;
+ try{const g=(await Online.gift(n)).gift,k=n+' '+g;if(!g||n!==me||hadGifts.includes(k))return;hadGifts.push(k);store('gifts',hadGifts.slice(-20));crownTill=Date.now()+H24;store('crown',crownTill);thanks=true;thankNow()}catch{giftAt=now-54e4}}      // no answer: again in a minute
 /* never in the middle of a walk: then it waits for the menu or the last page */
 function thankNow(){
- if(!thanks)return;const end=mode==='over'&&$('box').querySelector('[data-do=menu]');if(mode!=='menu'&&!end&&!(mode==='notes'&&from==='treat'))return;
+ if(!thanks||loading)return;const end=mode==='over'&&$('box').querySelector('[data-do=menu]');if(mode!=='menu'&&!end&&!(mode==='notes'&&from==='treat'))return;
  thanks=false;const h=$('box').innerHTML;payTab=null;      // their page stays open: it may be showing the receipt
  from='treat';show(`<h2>${T('Thank you!')}</h2><div class="treat you"><canvas aria-hidden="true" data-m="${suit(picked().who)}" data-crown="1" data-x="40" data-y="26"></canvas><div><p>${T('The khuushuur arrived hot. We ate it standing up, with our gloves on.')}</p><p class="note">${T('The crown is yours for the next 24 hours.')}</p></div></div><div class="row"><button class="go" data-do="close">${T('Put it on')}</button></div>`,'notes');
  if(end)back=()=>{show(h,'over');purse()};play('chest');play('level')}
@@ -3186,7 +3192,7 @@ const tonight=()=>{const d=new Date(),n=d.getMonth()*100+d.getDate();return n===
 function toMenu(){
  back=null;$('wave').hidden=true;tally();keepWalk();S=null;scene.at=scene.want='';zoomTo=ZOOM.menu;keys.clear();stick=null;cv.style.cursor='';mode='menu';endCue();tempo=1;slowFor=0;fade=1;$('veil').hidden=true;$('hud').hidden=true;clearTimeout(leaving);$('menu').classList.remove('leave');$('menu').inert=false;$('menu').hidden=false;
  words();dress();tuneIcon();Sound.songs(true);Logo.enter();mid();
- const b=$($('goon').hidden?tonight()?'eve':'start':'goon');for(const x of $('pick').querySelectorAll('button'))x.classList.toggle('on',x===b);b.focus({preventScroll:true});news();if(thanks)thankNow();else askPaid();
+ const b=$($('goon').hidden?tonight()?'eve':'start':'goon');for(const x of $('pick').querySelectorAll('button'))x.classList.toggle('on',x===b);b.focus({preventScroll:true});news();gifted();if(thanks)thankNow();else askPaid();
 }
 
 /* ------------------------------------------------------------------
@@ -3309,7 +3315,7 @@ $('box').addEventListener('click',e=>{
 });
 addEventListener('pagehide',()=>{tally();keepWalk()});addEventListener('online',()=>{post();news()});
 addEventListener('blur',()=>{keys.clear();stick=null;if(thumb)thumb.id=null;pause()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();keepWalk()}else{news();if(mode!=='play')askPaid()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();keepWalk()}else{news();if(mode!=='play')askPaid();if(mode==='menu')gifted()}});
 let rz=0;const again=()=>{clearTimeout(rz);rz=setTimeout(()=>{resize();fit()},80)};addEventListener('resize',again);addEventListener('orientationchange',()=>{again();for(const t of[350,900])setTimeout(again,t)});      // iPhones say that they are turned before the new size is there
 
 /* ---- Gamepads and the buzz. A pad counts once you press something on it. Alone, you may use any of them. With two players, one pad is
@@ -3398,7 +3404,7 @@ function start(d){
 }
 /* with a loading screen (js/load.js) the game starts behind it, once every picture is drawn */
 if(!Render)for(const e of $('gl').querySelectorAll('[data-t]'))e.textContent=T(e.textContent);
-if(!window.Load){if(Render)start()}else if(!Render)Load.off();else{Load.entered=()=>{Logo.enter();scene.at=scene.want='';$('pick').querySelector('button.on')?.focus({preventScroll:true})};Load.then(()=>{Render.repaint([[0,0,Models.SIZE,Models.TALL]]);start()})}
+if(!window.Load){if(Render)start()}else if(!Render)Load.off();else{Load.entered=()=>{Logo.enter();scene.at=scene.want='';$('pick').querySelector('button.on')?.focus({preventScroll:true});loading=false;thankNow()};Load.then(()=>{Render.repaint([[0,0,Models.SIZE,Models.TALL]]);start()})}
 
 /* For tinkering from the browser console. */
 window.walk={PILE,lure,stats,wound,get B(){return B},get S(){return S},SUPER,SHINE,KEEP,KNOWN,shelf,RIG,rig,setAim,bearing,hand,get aiming(){return aiming},set mouse(v){mouse=v},get thumb(){return thumb},openBook,turnTo,upgrade,get money(){return money},shine,grab,keepIt,openShelf,finish,PAL,knock,buy,SHOP,price,DROP,lost,T,get stall(){return stall},get mode(){return mode},get opts(){return opts},step,render,hud,brace,PARRY,choose,hide,begin,take,evos,strike,W,P,E,WHO,pool,picked,suit,openPick,openShop,openTrade,trade,mainOf,get B(){return B},set bot(f){bot=f},set bot2(f){bot2=f},shove,newRun,homeward,openFoes,tally,met,vol,POINTS,score,askName,sign,openBoard,openReview,board,enter,post,get me(){return me},set me(v){me=v},phone,rocket,sky,COLD,DOOR,EVE,TWO,ABOUT,get reach(){return UB.reach}};
