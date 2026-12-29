@@ -61,7 +61,7 @@ button.go:hover{background:#ff6b75}
 #pick button:active{transform:translateY(2px)}
 #pick .more{margin-top:14px;padding-top:12px;border-top:2px dotted #43507a}
 #pick .more button{font-size:29px;line-height:34px;color:#a9b6d8}#pick .more button.on{color:#ffcf5a;padding-left:36px}#pick .more button.on::before{font-size:15px;line-height:33px}
-#tunes canvas{position:static;inset:auto;display:inline-block;width:34px;height:36px;margin:-4px 0 -4px 12px;vertical-align:middle}#pick #left{display:none}#pick #high{margin-left:12px;font:500 14px/1 "JetBrains Mono",Consolas,monospace;letter-spacing:0;color:#79f0dc;vertical-align:3px}
+#tunes canvas,#treat canvas{position:static;inset:auto;display:inline-block;width:34px;height:36px;margin:-4px 0 -4px 12px;vertical-align:middle}#pick #left{display:none}#pick #high{margin-left:12px;font:500 14px/1 "JetBrains Mono",Consolas,monospace;letter-spacing:0;color:#79f0dc;vertical-align:3px}
 @keyframes carry{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 #where{position:absolute;right:28px;bottom:24px;max-width:460px;text-align:right;font-size:14px;line-height:21px;color:#b9c4e0;text-shadow:0 0 6px #05070f,0 0 6px #05070f;zoom:var(--k)}
 #where b{display:block;font:600 40px/42px Handjet,"JetBrains Mono",monospace;color:var(--bone)}#where p{min-height:42px}#tale:empty::before{content:"_"}
@@ -90,7 +90,7 @@ button.go:hover{background:#ff6b75}
 #menu .col{position:relative;left:0;flex:1 1 0;min-height:0;justify-content:flex-start;padding:0}#menu h1{align-self:center;margin:0}
 #gap{display:block;flex:1 1 0;min-height:64px;align-self:stretch}#where{display:none}
 #pick button{min-height:44px;font-size:34px;line-height:42px}#pick .main #left:not(:empty){display:block;margin:-5px 0 4px;font:500 13px/17px "JetBrains Mono",Consolas,monospace;letter-spacing:0;color:#79f0dc}
-#pick .more{display:grid;grid-template-columns:auto auto;gap:0 22px;margin-top:6px;padding-top:6px}#pick .more button{min-width:134px;min-height:40px;font-size:27px;line-height:38px}#pick #high{display:none}
+#pick .more{display:grid;grid-template-columns:auto auto;gap:0 22px;margin-top:6px;padding-top:6px}#treat{grid-column:1/-1}#pick .more button{min-width:134px;min-height:40px;font-size:27px;line-height:38px}#pick #high{display:none}
 #tongue{position:static}#pick #lang{min-width:134px;padding:0;font-size:27px;line-height:38px;background:none;border:0}#pick #lang.on{padding-left:36px}#pick #lang.on::before{display:block}
 #pick #news{position:static;flex-direction:row;flex-wrap:wrap;align-items:flex-start;margin-bottom:4px}#pick #news button{min-height:34px;font-size:21px;line-height:30px;padding:0 10px}
 #menu .low{position:relative;left:0;bottom:0;max-width:none;margin-top:8px}}
@@ -197,7 +197,7 @@ button.go:hover{background:#ff6b75}
 #shout{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:min(760px,calc(100% - 24px));background:#080b1699;padding:1px 10px 2px;top:calc(var(--under,128px) + 2px);text-align:center;font-size:16px;line-height:22px;font-weight:600}
 
 /* Home: a picture made of letters, over everything */
-.appy{display:flex;align-items:center;gap:14px}.appy img{border-radius:18px;flex:none}.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:8px}.steps li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;align-items:center;line-height:1.35}.steps li::before{content:counter(s);font:600 34px/34px Handjet,"JetBrains Mono",monospace;color:#ffcf5a}
+.treat{display:flex;align-items:center;gap:22px}.treat canvas{flex:none;position:static;inset:auto;width:130px;height:112px}.treat p{margin:0 0 .6em;text-wrap:balance}.treat p:last-child{margin:0}@media(max-width:560px){.treat{flex-direction:column;gap:12px}.treat+.row button{flex:1 1 100%}}.appy{display:flex;align-items:center;gap:14px}.appy img{border-radius:18px;flex:none}.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:8px}.steps li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;align-items:center;line-height:1.35}.steps li::before{content:counter(s);font:600 34px/34px Handjet,"JetBrains Mono",monospace;color:#ffcf5a}
 #home{position:fixed;inset:0;background:#070a14}#skip{position:absolute;right:calc(12px + var(--sr));bottom:calc(12px + var(--sb));font-size:14px}
 
 /* Panels */
@@ -399,7 +399,7 @@ div.card{cursor:default}
     <div id="pick">
       <div id="news" aria-live="polite" hidden></div>
       <div class="main"><button id="goon" hidden><span data-t>Continue the walk</span><small id="left"></small></button><button id="start" class="on" data-t>Start walking</button><button id="eve" data-t>New Year's Eve</button></div>
-      <div class="more"><button id="rig" data-t>Upgrades</button><button id="hoard" data-t>Collection</button><button id="tops"><span data-t>Leaderboard</span><small id="high" hidden></small></button><button id="tunes"><span data-t>Music</span><canvas aria-hidden="true" data-x="18" data-y="12"></canvas></button><button id="settings" data-t>Settings</button><span id="tongue"><button id="lang">Монгол</button></span></div>
+      <div class="more"><button id="rig" data-t>Upgrades</button><button id="hoard" data-t>Collection</button><button id="tops"><span data-t>Leaderboard</span><small id="high" hidden></small></button><button id="tunes"><span data-t>Music</span><canvas aria-hidden="true" data-x="18" data-y="12"></canvas></button><button id="settings" data-t>Settings</button><span id="tongue"><button id="lang">Монгол</button></span><button id="treat" hidden><span data-t>Buy us a khuushuur</span><canvas aria-hidden="true" data-m="soup" data-x="18" data-y="12"></canvas></button></div>
     </div>
   </div>
   <div id="where" aria-hidden="true"><b></b><p></p><p id="tale"></p></div>

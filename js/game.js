@@ -2899,6 +2899,11 @@ async function news(){
  try{await post();passed(await Online.top());if(mode==='menu')tidings()}catch{}}
 /* Reviews: one to five stars and a few words. back: the panel to return to, if it was not the menu */
 let stars=0,back=null;
+/* a khuushuur for the three of them. The payment is made on somebody else's page, in a tab of its own: the game never sees any of it.
+   The address is in js/online.js. A secret key pasted there by mistake is not an address, so nothing happens with it */
+const treat=()=>typeof DONATE==='string'&&/^https:\/\/[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(DONATE)&&!/sk_(live|test)_/.test(DONATE)?DONATE:'';
+function openTreat(){
+ from='treat';show(`<h2>${T('Buy us a khuushuur')}</h2><div class="treat"><canvas aria-hidden="true" data-m="soup" data-x="26" data-y="14"></canvas><div><p>${T('The game is free. If you liked the walk, you can buy the three of us a khuushuur.')}</p><p class="note">${T('You choose how much. It changes nothing in the game.')}</p></div></div><div class="row"><button class="go" data-do="pay">${T('Open the payment page')}</button><button data-do="close">${T('Close')}</button></div>`,'notes')}
 function openReview(){
  from='review';stars=0;
  show(`<h2>${T('Feedback')}</h2><p class="note">${T('How was the walk? Only the one who made the game reads this.')}</p><div class="stars" role="group" aria-label="${T('Stars')}">${[1,2,3,4,5].map(i=>`<button data-s="${i}" aria-pressed="false" aria-label="${T('{} of 5',i)}">*</button>`).join('')}</div><label class="words"><span>${T('What did you like? What should change?')}</span><textarea id="words" rows="4" maxlength="1000"></textarea></label><div class="row"><button class="go" data-do="send" disabled>${T('Send')}</button><button data-do="close">${T('Close')}</button><p class="note" id="sent" aria-live="polite"></p></div>`,'notes')}
@@ -3092,7 +3097,7 @@ function finish(won){
  <div class="how">${[['Distance',q.walk],['Enemies',q.foes],['Clean blocks',q.blocks],['Bosses',q.bosses],['At the stops',q.jobs],[far?'Home':'Getting there',q.home]].filter((a,i)=>i<4||a[1]).map(([k,v])=>`<span>${T(k)} <b>${num(v)}</b></span>`).join('')}${S.comboTop>=COMBO.from?`<span>${T('Best combo')} <b>x${S.comboTop}</b></span>`:''}</div></div>
  <div><div class="nums"><div><b>${km(gone())}</b>${T('walked')}</div><div><b>${S.kills}</b>${T('left behind')}</div><div><b>${S.lv}</b>${T('level')}</div><div><b>${tug(S.cash)}</b>${T('in your pocket')}</div></div><p class="note" id="purse" data-n="${S.cash+(won?c.fare:0)}"></p>
  <div class="dealt">${d.map(([k,v])=>`<span>${esc(T(W[k]?(S.w[k]?.lv===6?W[k].evo:W[k].name):k==='shove'?'The box':k==='pals'?'Your friends':k==='super'?'Super items':k==='kick'?'What you kicked':k==='bomb'?"Somebody's speaker":k==='react'?'Reactions':k==='road'?'Cars in the street':k==='fizz'?'Champagne':'Fireworks'))}</span><span>${'#'.repeat(Math.max(1,Math.round(v/m*28)))}</span><span>${Math.round(v).toLocaleString('en-US')}</span>`).join('')}</div></div></div>${fresh()}${found()}
- <div class="row">${won&&next?`<button class="go" data-do="next" data-trip="${next}">${T('Next: {}',T(STAGE[next].name))}</button><button data-do="restart">`:'<button class="go" data-do="restart">'}${T('Walk it again')}</button><button class="pic" data-do="pic">${T('Share picture')}</button><button data-do="again">${T('Change character or weapon')}</button><button data-do="rig"${canUpgrade()?' class="can"':''}>${T('Upgrades')}</button><button data-do="menu">${T('Quit to title')}</button><button data-do="review">${T('Feedback')}</button>${pocket?`<button data-do="nums" aria-expanded="false">${T('All the numbers')}</button>`:''}</div>`,'over');purse();
+ <div class="row">${won&&next?`<button class="go" data-do="next" data-trip="${next}">${T('Next: {}',T(STAGE[next].name))}</button><button data-do="restart">`:'<button class="go" data-do="restart">'}${T('Walk it again')}</button><button class="pic" data-do="pic">${T('Share picture')}</button><button data-do="again">${T('Change character or weapon')}</button><button data-do="rig"${canUpgrade()?' class="can"':''}>${T('Upgrades')}</button><button data-do="menu">${T('Quit to title')}</button><button data-do="review">${T('Feedback')}</button>${won&&treat()?`<button data-do="treat">${T('Buy us a khuushuur')}</button>`:''}${pocket?`<button data-do="nums" aria-expanded="false">${T('All the numbers')}</button>`:''}</div>`,'over');purse();
  if(Online.on)shared(pocket?3:5);
 }
 /* The share picture: js/share.js draws it from the walk that just ended. Phones hand it to another app, computers copy or save it.
@@ -3133,7 +3138,7 @@ function words(){
  document.documentElement.lang=lang;document.title=T('Cheaper to walk');Logo(lang);
  for(const e of document.querySelectorAll('[data-t]')){e.dataset.t=e.dataset.t||e.textContent;e.textContent=T(e.dataset.t)}
  for(const[k,s]of[['mute','Toggle sound'],['pause','Pause'],['view','A winter street in Ulaanbaatar']])$(k).setAttribute('aria-label',T(s));
- $('menu').classList.toggle('duo',duo);
+ $('menu').classList.toggle('duo',duo);$('treat').hidden=!treat();if(treat())portrait($('treat').querySelector('canvas'));
  $('lang').textContent=lang==='mn'?'English':'\u041c\u043e\u043d\u0433\u043e\u043b';$('lang').lang=lang==='mn'?'en':'mn';
  const g=kept();$('goon').hidden=!g;$('menu').classList.toggle('has',!!g);mid();if(g)$('left').textContent=(g.stage&&g.stage!=='home'?T(STAGE[g.stage].name)+'. ':'')+T('Level {}, {} to go',g.lv,km(g.km));
  hint();padHint();tidings();const b=store('best');$('high').hidden=!(b&&b.score);if(b&&b.score)$('high').textContent=(me?me+'  ':'')+num(b.score);
@@ -3223,7 +3228,7 @@ $('pick').addEventListener('pointerover',e=>{const b=e.target.closest('button');
 let lastOver=null;
 addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const x=e.clientX,y=e.clientY,still=[mouse,lastOver].some(m=>m&&m.x===x&&m.y===y);lastOver={x,y};if(still)return;
  const at=x=>x&&x.closest?x.closest('#pick button,#box button'):null,b=at(e.target);if(b&&!b.disabled&&b!==at(e.relatedTarget))play('hover')});
-$('eve').onclick=()=>openPick(1);$('settings').onclick=()=>openSettings();$('tunes').onclick=()=>openTunes();$('tops').onclick=()=>openBoard();$('rig').onclick=()=>{from='rig';openBook('rig')};
+$('eve').onclick=()=>openPick(1);$('settings').onclick=()=>openSettings();$('treat').onclick=()=>openTreat();$('tunes').onclick=()=>openTunes();$('tops').onclick=()=>openBoard();$('rig').onclick=()=>{from='rig';openBook('rig')};
 $('skip').onclick=()=>Ending.end();
 $('box').addEventListener('input',e=>{const k=e.target.dataset.v,v=+e.target.value;if(!k)return;vol[k]=v/100;store('vol',vol);e.target.nextElementSibling.textContent=v+'%';if(mute)toggleMute();Sound.level(k,vol[k]);if(k==='fx')play('block')});
 $('news').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.n==='beat'){span='all';openBoard()}else if(b.dataset.n==='app')openApp();else{b.disabled=true;b.textContent=T('Loading')+'...';Fresh.get()}};
@@ -3251,6 +3256,8 @@ $('box').addEventListener('click',e=>{
  if(d==='sets'){openSettings();back=paused;return}
  if(d==='book'){openBook();back=()=>{paused();$('box').querySelector('[data-do=book]').focus()};return}
  if(d==='rig'){const h=$('box').innerHTML;openBook('rig');back=()=>{show(h,'over');purse();const c=$('box').querySelector('[data-do=rig]');c.classList.toggle('can',canUpgrade());c.focus()};return}
+ if(d==='pay'){if(treat())window.open(treat(),'_blank','noopener,noreferrer');return}
+ if(d==='treat'){const h=$('box').innerHTML;openTreat();back=()=>{show(h,'over');purse();$('box').querySelector('[data-do=treat]').focus()};return}
  if(d==='review'){const h=$('box').innerHTML;openReview();back=S?()=>show(h,'over'):openSettings;return}
  if(b.dataset.hoard){const k=b.dataset.hoard;HOARD[k][2]();back=()=>openHoard(k);return}if(d==='duo'){duo=!duo;store('duo',duo);b.textContent=both();b.setAttribute('aria-pressed',String(duo));$('menu').classList.toggle('duo',duo);padHint();return}
  if(d==='pic'){openPic();return}if(d&&/^p(send|copy|save|link)$/.test(d)){givePic(d);return}

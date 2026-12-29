@@ -88,7 +88,7 @@ window.WORDS_MN={
 /* the kiosk */
 'You have {}.':'Чамд {} байна.',
 'Milk tea is {}. You have {}.':'Сүүтэй цай {}. Чамд {} байна.',
-'Hot khuushuur':'Халуун хуушуур',
+'Hot khuushuur':'Халуун хуушуур','Buy us a khuushuur':'Хуушуураар дайлах','The game is free. If you liked the walk, you can buy the three of us a khuushuur.':'Тоглоом үнэгүй. Таалагдсан бол гурвууланг минь хуушуураар дайлж болно шүү.','You choose how much. It changes nothing in the game.':'Хэдийг өгөхөө өөрөө сонгоно. Тоглоомд юу ч өөрчлөгдөхгүй.','Open the payment page':'Төлбөрийн хуудас нээх',
 'Heal 50 health. Heals and revives both friends.':'Амь +50. Хоёр найз чинь ч сэргэнэ, унасан бол босно.',
 'Milk tea':'Сүүтэй цай',
 'Walk 25% faster for 45 seconds':'45 секунд 25% хурдан алхана',
