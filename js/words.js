@@ -27,7 +27,7 @@ window.WORDS_MN={
 'Got it home {} times.':'Гэртээ {} удаа хүргэсэн.',
 'Longest walk: {}.':'Хамгийн холдоо {} алхсан.',
 'Most left behind: {}.':'Хамгийн олондоо {} дайсан дийлсэн.',
-'This game draws with WebGL 2, which this browser has turned off. Open it in a current Chrome, Edge or Firefox.':'Тоглоомд WebGL 2 хэрэгтэй, энэ хөтөч дээр унтраалттай байна. Chrome, Edge, Firefox-ын шинэ хувилбараар нээгээрэй.',
+'This game draws with WebGL 2, which this browser has turned off. Open it in a current Chrome, Edge or Firefox.':'Тоглоомд WebGL 2 хэрэгтэй, энэ хөтөч дээр унтраалттай байна. Chrome, Edge, Firefox-ын шинэ хувилбараар нээгээрэй.','The game cannot draw in this browser. Update the browser, or try another one.':'Энэ хөтөч дээр тоглоомын дүрс гарахгүй байна. Хөтчөө шинэчлэх юм уу өөр хөтчөөр нээгээд үзээрэй.',
 'A winter street in Ulaanbaatar':'Өвлийн Улаанбаатарын гудамж',
 'Toggle sound':'Дуу нээх, хаах',
 'Pause':'Түр зогсоох',

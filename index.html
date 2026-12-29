@@ -228,7 +228,7 @@ div.card{cursor:default}
 /* the share picture */
 .row .pic{border:1px solid var(--lamp);color:var(--lamp);font-weight:700}#pic{display:block;justify-self:center;width:auto;height:auto;max-width:100%;max-height:max(300px,62vh);border:1px solid var(--line)}#picSay{min-height:1.5em}@media(max-width:560px){#picSay{min-height:3em}}
 #gl{display:none;position:fixed;inset:0;place-items:center;padding:24px;text-align:center;background:var(--night)}
-.nogl #gl{display:grid}
+.nogl #gl{display:grid}#gl>div{max-width:44em;text-wrap:balance}#gl .broke,.nodraw #gl .off{display:none}.nodraw #gl .broke{display:block}#why{display:block;margin-top:.8em;color:var(--dim);overflow-wrap:anywhere}
 #call{position:absolute;left:calc(0px - var(--sl));top:calc(0px - var(--st));font-size:clamp(15px,1.7vw,24px);line-height:1.2;font-weight:700;color:#ffe2a0;text-shadow:var(--rim);white-space:pre}#hud.day #call{background:#080b16b8;padding:0 8px}
 /* super items and keepsakes */
 /* on bright snow these need something dark behind them */
@@ -435,7 +435,7 @@ div.card{cursor:default}
 
 <div id="veil" hidden><div id="box" role="dialog" aria-modal="true"></div></div>
 
-<div id="gl" data-t>This game draws with WebGL 2, which this browser has turned off. Open it in a current Chrome, Edge or Firefox.</div>
+<div id="gl"><div><p class="off" data-t>This game draws with WebGL 2, which this browser has turned off. Open it in a current Chrome, Edge or Firefox.</p><p class="broke" data-t>The game cannot draw in this browser. Update the browser, or try another one.</p><small id="why"></small></div></div>
 
 <script src="js/online.js"></script>
 <script src="landmarks.js"></script>
@@ -451,8 +451,8 @@ div.card{cursor:default}
 <script src="js/words.js"></script>
 <script src="js/game.js"></script>
 <script>
-/* Just after an update a browser can mix old and new files. If the game did not start, fetch them all again, once. */
-if(!window.walk)try{if(!sessionStorage.getItem('walk-again')){sessionStorage.setItem('walk-again','1');
+/* Just after an update a browser can mix old and new files. If the game did not start, or cannot draw, fetch them all again, once. */
+if(!window.walk||document.body.matches('.nogl.nodraw'))try{if(!sessionStorage.getItem('walk-again')){sessionStorage.setItem('walk-again','1');
  Promise.all([...document.scripts].filter(s=>s.src).map(s=>fetch(s.src,{cache:'reload'}).catch(()=>0))).then(()=>location.reload())}}catch{}
 </script>
 </body>

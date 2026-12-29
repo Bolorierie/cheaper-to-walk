@@ -3,11 +3,22 @@
    1. a small light map (shadows, glows)   2. ground: smooth snow with a few tufts, 0Q8 roads, ice
    3. reflections   4. figures and trees   5. glyph effects   6. snowfall
    ------------------------------------------------------------------ */
-const Render=(()=>{
+/* A browser can say no, some of them only to the fast graphics card. So there is a second try, on a new canvas, with whatever it picks by itself.
+   If that fails as well, there is no Render: the page says so, and the reason goes where crashes go (js/online.js) */
+const Render=(make=>{
+'use strict';
+for(const how of[{powerPreference:'high-performance'},{}]){
+ try{const r=make(how);if(r)return r}catch(e){
+  if(e instanceof ReferenceError)throw e;      // one of the files before this one did not arrive: that is not the browser's fault, see js/load.js and the end of index.html
+  console.error(e);document.body.classList.add('nodraw');if(typeof Crash==='object')Crash.report(e);
+  const w=document.getElementById('why');if(w)w.textContent=String(e&&e.message||e).replace(/[\0-\x1f]+/g,' ').slice(0,160)}
+ const c=document.getElementById('view');c.replaceWith(c.cloneNode())}
+document.body.classList.add('nogl');return null
+})(how=>{
 'use strict';
 const cv=document.getElementById('view');
-const gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
-if(!gl){document.body.classList.add('nogl');return null}
+const gl=cv.getContext('webgl2',{antialias:false,alpha:false,...how});
+if(!gl)return null;
 const FONT='"JetBrains Mono",Consolas,Menlo,monospace';
 
 /* How busy the ground is. Turn these down for a calmer picture, up for a busier one.
@@ -240,9 +251,10 @@ const RAIN=`#version 300 es
 precision highp float;in float vA;out vec4 o;void main(){o=vec4(vec3(.70,.78,.92)*vA,vA*.3);}`;
 
 /* ---------- set-up ---------- */
-const compile=(v,f)=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}
- gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name)}return{p,u}};
-const PR={ground:compile(VQUAD,GROUND),spr:compile(VSPR,SPR),gly:compile(VGLY,GLY),lit:compile(VLIT,LIT),rain:compile(VRAIN,RAIN)};
+const refused=(what,log)=>Error(what+': '+(String(log||'').trim()||'no reason, '+(gl.isContextLost()?'the graphics card went away':'error '+gl.getError())));
+const compile=(name,v,f)=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw refused(name+(t===gl.VERTEX_SHADER?' corners':' colours'),gl.getShaderInfoLog(h));gl.attachShader(p,h)}
+ gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw refused(name+' together',gl.getProgramInfoLog(p));const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name)}return{p,u}};
+const PR={ground:compile('ground',VQUAD,GROUND),spr:compile('figures',VSPR,SPR),gly:compile('letters',VGLY,GLY),lit:compile('light',VLIT,LIT),rain:compile('snow',VRAIN,RAIN)};
 const tex=(unit,w,h,data,o={})=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
  const f=o.near?gl.NEAREST:gl.LINEAR,r=o.repeat?gl.REPEAT:gl.CLAMP_TO_EDGE;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,f);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,f);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,r);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,r);return t};
 /* units: 0 characters, 1 light map, 2 smooth noise, 3 random, 4 colour pictures, 5 surface pictures */
@@ -334,4 +346,4 @@ function repaint(list){
 }
 letters();
 return{repaint,ice,resize,zoom,begin,end,figure,char,mark,text,halo,light,letters,FONT,cv,gl,get vw(){return vw},get vh(){return vh},get K(){return K}};
-})();
+});

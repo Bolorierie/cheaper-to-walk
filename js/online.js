@@ -33,6 +33,9 @@ const Crash=(()=>{
 const OURS=/\b(?:load|app|sw|game|render|models|sound|sounds-data|songs-data|logo|ending|share|online|words|landmarks|street|ubmap)\.js\b/,MOST=5;
 const keep=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('walk-'+k));localStorage.setItem('walk-'+k,JSON.stringify(v))}catch{return null}};
 const tidy=s=>String(s||'').replace(/(?:https?|file|blob):[^\s)]*?([\w-]+\.(?:js|html))(?:\?[^\s:)]*)?(?=[:)\s]|$)/g,'$1').replace(/(?:https?|file|blob|data):[^\s)]+/g,'').replace(/[A-Za-z]:[\\/]\S+/g,'');
+/* the database takes no invisible characters and no half of an emoji: with one of them in it the whole report would be refused */
+const safe=(s,n)=>s.replace(/[\0-\x08\x0b-\x1f\x7f]/g,'').slice(0,n).replace(/[\ud800-\udbff](?![\udc00-\udfff])|(^|[^\ud800-\udbff])[\udc00-\udfff]/g,'$1');
+const NO=[400,409,413,422],bare=x=>({what:('(short) '+x.what).replace(/[^ -~]+/g,' ').slice(0,300),spot:String(x.spot).replace(/[^ -~]+/g,' ').slice(0,600),version:x.version});
 /* the game has no version number: the moment these files went online does it */
 const version=()=>{const d=new Date(document.lastModified);return isNaN(d)?'':d.toISOString().slice(0,16).replace('T',' ')};
 let sent=0,busy=false;
@@ -40,15 +43,15 @@ const me={anywhere:false,where:()=>({}),
  report(e,at=''){
   try{
    if(!Online.on||!(me.anywhere||location.protocol==='https:')||sent>=MOST)return;
-   const spot=(tidy(e&&e.stack).split('\n').filter(l=>OURS.test(l)).slice(0,5).map(l=>l.trim()).join(' < ')||tidy(at)).slice(0,600);if(!OURS.test(spot))return;      // somebody else's fault: an extension, or the browser
-   const what=tidy(e&&e.message||e).trim().slice(0,300)||'?',v=version(),k=what+' @ '+spot.split(' < ')[0],told=keep('told'),old=told&&told.v===v&&Array.isArray(told.k)?told.k:[];if(old.includes(k))return;
+   let spot=(tidy(e&&e.stack).split('\n').filter(l=>OURS.test(l)).slice(0,5).map(l=>l.trim()).join(' < ')||tidy(at));spot=safe(spot,600);if(!OURS.test(spot))return;      // somebody else's fault: an extension, or the browser
+   const what=safe(tidy(e&&e.message||e).trim(),300)||'?',v=version(),k=what+' @ '+spot.split(' < ')[0],told=keep('told'),old=told&&told.v===v&&Array.isArray(told.k)?told.k:[];if(old.includes(k))return;
    sent++;keep('told',{v,k:[...old,k].slice(-40)});let where={};try{where=me.where()}catch{}
    keep('broken',[...(keep('broken')||[]),{what,spot,version:v,...where}].slice(-MOST));me.post();
   }catch{}},
  async post(){
   if(busy||!Online.on||!(me.anywhere||location.protocol==='https:'))return;busy=true;
   try{for(;;){const l=keep('broken')||[];if(!l.length)break;
-   try{await Online.crash(l[0])}catch(e){if(![400,409,413,422].includes(e.status))break}      // these will never be taken, so the rest do not wait for them
+   try{await Online.crash(l[0])}catch(e){if(!NO.includes(e.status))break;try{await Online.crash(bare(l[0]))}catch(e){if(!NO.includes(e.status))break}}      // refused: once more in plain letters. If they do not want that either, the rest do not wait for it
    keep('broken',(keep('broken')||[]).slice(1))}}finally{busy=false}}};
 addEventListener('error',e=>{if(e.message)me.report(e.error||e.message,e.filename+':'+e.lineno+':'+e.colno)});
 addEventListener('unhandledrejection',e=>{if(e.reason&&e.reason.stack)me.report(e.reason)});

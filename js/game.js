@@ -3351,6 +3351,7 @@ function start(d){
  const letters=()=>Promise.all([document.fonts.load(`700 16px ${Render.FONT}`),document.fonts.load(`500 16px ${Render.FONT}`),document.fonts.load('600 30px Handjet','Aя')]).then(fit).catch(()=>{});if(document.fonts){letters();$('fonts')?.addEventListener('load',letters)}
 }
 /* with a loading screen (js/load.js) the game starts behind it, once every picture is drawn */
+if(!Render)for(const e of $('gl').querySelectorAll('[data-t]'))e.textContent=T(e.textContent);
 if(!window.Load){if(Render)start()}else if(!Render)Load.off();else{Load.entered=()=>{Logo.enter();scene.at=scene.want='';$('pick').querySelector('button.on')?.focus({preventScroll:true})};Load.then(()=>{Render.repaint([[0,0,Models.SIZE,Models.TALL]]);start()})}
 
 /* For tinkering from the browser console. */
