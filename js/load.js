@@ -143,7 +143,7 @@ const eat=e=>{e.stopImmediatePropagation();e.preventDefault()},plain=e=>/^(Tab|F
 function keydown(e){if(hold&&e.code===hold&&e.repeat){eat(e);return}if(!on||over||plain(e))return;eat(e);if(e.repeat)return;if(done){hold=e.code;enter()}else if(e.code==='Space')toss()}
 function keyup(e){if(hold&&e.code===hold){eat(e);hold=null;if(!on)quiet()}}
 let ripe=false;
-el.addEventListener('pointerdown',()=>{ripe=!!done;toss()});el.addEventListener('click',()=>{if(ripe)enter()});
+el.addEventListener('contextmenu',e=>e.preventDefault());el.addEventListener('pointerdown',()=>{ripe=!!done;toss()});el.addEventListener('click',()=>{if(ripe)enter()});
 let down=false,pressed=false;
 function pad(){if(!navigator.getGamepads)return;let any=false;for(const g of navigator.getGamepads())if(g&&g.connected&&g.buttons.some(b=>b.pressed||b.value>.5))any=true;if(any&&!down){pressed=!!done;toss()}if(!any&&down&&pressed)enter();down=any}      // when you let go, so that the menu does not feel it
 addEventListener('keydown',keydown,true);addEventListener('keyup',keyup,true);

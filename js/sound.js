@@ -129,7 +129,7 @@ function fight(h,low,dt){
  band.g.gain.cancelScheduledValues(now);band.g.gain.setTargetAtTime(v,now,rest||!was?1.6:v?.18:.08);band.f.frequency.cancelScheduledValues(now);band.f.frequency.setTargetAtTime(low?480:2e4,now,low?.06:.12);
  for(const{p,g}of band.parts){const on=n>=p.at&&n<=(p.last??9);g.gain.cancelScheduledValues(now);g.gain.setTargetAtTime(on?p.v:0,on&&!p.soft?next:now,on?p.soft?.4:.02:.3)}}
 /* it is knocked out of you together with the combo */
-function drop(){if(!band.on||!band.heat)return;band.heat=0;band.cool=0;band.said='';const t=ac.currentTime;for(const{p,g}of band.parts)if(p.at){g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,.05)}}
+function drop(to=0){if(!band.on||band.heat<=to)return;band.heat=to;band.cool=0;band.said='';const t=ac.currentTime;for(const{p,g}of band.parts)if(p.at>to){g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,.05)}}
 /* side: -1 left to 1 right */
 function play(k,side=0){
  const m=MIX[k],b=(buf[SAME[k]||k]||[]).filter(Boolean);if(!ac||muted||!m||!b.length||ac.state!=='running'||voices>28)return;

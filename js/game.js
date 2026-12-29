@@ -543,7 +543,7 @@ const GIFTS={
  ovoo:{name:'Stones at your back',txt:'+25 max health',by:25},
 };
 const giftOf=k=>k==='clock'&&S.silk?'ovoo':k,thanked=k=>(S.thanks[k]||0)*GIFTS[k].by,payday=()=>Math.round(dear(S.lv)*JOB.pay/10)*100;       // he cannot owe you a second one
-function thank(k){k=giftOf(k);S.thanks[k]=(S.thanks[k]||0)+1;if(k==='clock')S.silk=1;const v=payday();S.cash+=v;S.gift={k,v};S.chest=JOB.box;recalc();points('jobs',POINTS.job,S.p.x,S.p.y-60)}
+function thank(k){k=giftOf(k);S.thanks[k]=(S.thanks[k]||0)+1;if(k==='clock')S.silk=1;const v=payday();S.cash+=v;S.gift={k,v};S.chest=JOB.box;recalc();points('jobs',POINTS.job,S.p.x,S.p.y-60);plus(COMBO.stop,S.p.x,S.p.y-34)}
 const course=()=>STAGE[S.stage],doing=()=>{const l=course().ask[S.stop];return l&&(l[S.pick?.[S.stop]]||l[0])},task=()=>JOBS[doing()];
 const told=k=>S.stage==='home'?k.say:`${T('{} km',S.km.toFixed(1))}. ${T(UB.stops[S.stop].n)}. ${T(LEAD[doing()])}\n${T(k.how||k.say.split('\n')[1])}`;
 const pickKey=k=>k==='home'?'tasks':'tasks-'+k,picks=k=>{const l=STAGE[k].ask,m=Math.min(2,l.filter(s=>s.length>1).length),was=store(pickKey(k))||[];for(let n=0;;n++){const a=l.map(s=>Math.floor(Math.random()*s.length));if(n>40||a.filter((v,i)=>v!==was[i]).length>=m){store(pickKey(k),a);return a}}};
@@ -787,7 +787,7 @@ function hurt(e,dmg,k,push=0,ox=S.p.x,oy=S.p.y){
  if(e.k!=='urn'){const n=nums.find(n=>n.id===e.id&&n.l>.12&&S.t-n.at<.8&&n.safe===safe);if(n){n.v+=dmg;n.s=String(Math.round(n.v));n.l=Math.max(n.l,.42);n.big||=dmg>=60}else if(nums.length<32)nums.push({s:String(Math.max(1,Math.round(dmg))),v:dmg,id:e.id,at:S.t,x:e.x+rnd(8,-8),y:e.y-e.r-6,l:.6,big:dmg>=60,safe})}
  const m=E[e.k].m*(e.elite?5:1);
  if(push&&!E[e.k].still){const dx=e.x-ox,dy=e.y-oy,q=Math.hypot(dx,dy)||1;e.kx+=dx/q*push/m;e.ky+=dy/q*push/m}
- if(e.hp<=0)slay(e);else play('hit',e.x);
+ if(e.hp<=0){slay(e);if(!E[e.k].still){if(E[e.k].boss)plus(COMBO.boss,e.x,e.y-24);else if(e.elite)plus(COMBO.red,e.x,e.y-6);else if(k!=='kick'&&k!=='shove')aided()}}else play('hit',e.x);
 }
 /* Whoever you beat does not just vanish: they tip over, land in the snow and crumble into their own letters.
    This is only a picture. For the rules they are gone already, and none of it uses up any luck. */
@@ -822,28 +822,45 @@ function popped(p){
  if(S.w.rod){const d=stats('rod').dmg*.8,L=[];near(p.x,p.y,175,e=>{if(!E[e.k].still)L.push(e)});for(const e of L.sort((a,b)=>off(a,p.x,p.y)-off(b,p.x,p.y)).slice(0,7)){spark1(p,e);hurt(e,d,'react');daze(e,.9)}if(L.length){play('zap');mixed('static')}}return true}
 /* the newspaper took it */
 function padded(p){if(!(S.news>0))return false;S.news--;p.inv=.6;play('page');play('block');cam.sh=Math.max(cam.sh,3);puff(p.x,p.y-18,['=','-','#','='],C.bone,16,110,.7);nums.push({s:S.news?String(S.news):'0',x:p.x,y:p.y-40,l:.8});return true}
-/* THE COMBO. Only what you do yourself: a shove that hits somebody, a clean block, everybody a kicked thing runs into, a hit on the
-   trolleybus, a friend's big move. What you carry fights on its own and does not count. It is gone when something hurts you, or when you
-   have done nothing for secs. from: when it is shown, worth: from here on points for clean blocks count double, three times and so on,
-   pays: money on the way, as a share of what a khuushuur costs, and again every hundred */
-const COMBO={secs:6,from:3,hit:1,clean:3,pal:5,worth:[5,12,25,50],pays:{10:.15,25:.4,50:.8,100:1.5}};
+/* THE COMBO. What you do yourself starts it: a shove that hits somebody (hit, and one more for every crowd of them), a clean block, everybody
+   a kicked thing runs into, a hit on the trolleybus, a friend's big move (pal), a red one or a boss beaten, a stop done, a super item found, and
+   something that only just missed you (close: closer than graze to your edge). Once it runs, what you carry helps: every kills beaten are one
+   more, and each of them gives back hold seconds, up to half of the bar. When you have done nothing for secs it loses the share lose, and so it does when
+   you get hurt. It waits while there is nobody within near of you. from: when it is shown, worth: from here on points for clean blocks count
+   double, three times and so on, pays: money on the way, as a share of what a khuushuur costs, and again every hundred. Each only once until
+   the combo is over, however often you fall back */
+const COMBO={secs:8,from:3,hit:1,crowd:4,clean:3,pal:5,red:5,boss:15,stop:10,find:3,close:2,graze:34,kills:25,hold:.08,near:340,lose:.5,worth:[5,15,40,80],pays:{10:.15,25:.4,50:.8,100:1.5}};
 const worth=()=>1+COMBO.worth.filter(n=>S.combo>=n).length;
 function chain(n){
  const was=S.combo;S.combo+=n;S.comboT=COMBO.secs;S.comboTop=Math.max(S.comboTop,S.combo);
- for(let k=was+1;k<=S.combo;k++){const pay=COMBO.pays[k]||(k%100?0:COMBO.pays[100]);if(!pay)continue;
+ for(let k=Math.max(was,S.comboMax||0)+1;k<=S.combo;k++){const pay=COMBO.pays[k]||(k%100?0:COMBO.pays[100]);if(!pay)continue;
   const v=Math.max(50,Math.round(price(SHOP[0])*pay/50)*50);S.cash+=v;S.comboPay=v;S.comboPayT=1.6;play('coins');if(k>=25){slowly(.26,.4);buzz('ding')}}
- if(S.combo>=6&&shoutT<=0&&!store('combo')){store('combo',1);say('Combo! Block, kick and hit to keep it going.\nIf you get hurt, it is gone.',3.6)}
+ S.comboMax=Math.max(S.comboMax||0,S.combo);
+ if(S.combo>=6&&shoutT<=0&&!store('combo')){store('combo',1);say('Combo! Block, kick and hit to keep it going.\nIf you get hurt, you lose half of it.',3.6)}
 }
-/* how: 1 it was knocked out of you, 0 you let it run out */
+/* the same, and you see how many at x,y */
+function plus(n,x,y){chain(n);nums.push({s:'+'+n,x,y,l:1,co:1})}
+/* a shove into a crowd: n others felt it too */
+const crowd=n=>{const k=Math.min(3,Math.floor(n/COMBO.crowd));if(k)chain(k)};
+/* what you carry beat somebody */
+function aided(){if(!S.combo)return;S.comboT=Math.max(S.comboT,Math.min(COMBO.secs/2,S.comboT+COMBO.hold));if((S.comboK=(S.comboK||0)+1)>=COMBO.kills){S.comboK=0;const t=S.comboT;chain(1);S.comboT=Math.max(t,COMBO.secs/2)}}
+/* a charge, something thrown or a car only just missed you */
+function brushed(){const p=S.p;if(p.inv>0||S.closeT>S.t||S.warm||riding()||S.phase!=='play')return;S.closeT=S.t+.5;plus(COMBO.close,p.x,p.y-44);play('swing');puff(p.x,p.y-16,["'",'-','.'],C.ice,7,110,.4)}
 /* how hot the fight is, for the music (js/sound.js): 0 walking, 1 to 3 a combo that grows, 4 a boss. null: nobody is walking, or they are singing */
 function heat(){
  if(!S||S.phase!=='play'||mode==='home'||mode==='over'||karaoke())return null;if(S.en.some(e=>!e.dead&&E[e.k].boss))return 4;
  const n=COMBO.worth.slice(0,3).filter(n=>S.combo>=n).length;return S.bus&&stood().length?Math.max(2,n):n}
-function unchain(how){if(how&&S.combo>=COMBO.worth[0])Sound.drop?.();if(S.combo>=COMBO.from)S.comboEnd={n:S.combo,t:how?.9:.5,how};S.combo=S.comboT=0}
-/* it waits while there is nobody to hit: in a doorway, and between two lots of passengers */
+/* how: 1 it was knocked out of you, 0 you let it run out. Either way a part of it stays, and then you have half of the time */
+function unchain(how){
+ const n=S.combo,left=Math.floor(n*(1-COMBO.lose));
+ if(left>=COMBO.from){S.combo=left;S.comboT=Math.max(S.comboT,COMBO.secs/2);if(how)S.comboCut=.5}
+ else{if(n>=COMBO.from)S.comboEnd={n,t:how?.9:.5,how};S.combo=S.comboT=S.comboMax=S.comboK=0}
+ if(how&&n>=COMBO.worth[0])Sound.drop?.(heat()||0)}
+/* it waits while there is nobody to hit: in a doorway, between two lots of passengers, and in an empty street */
 function chaining(dt){
  if(S.comboPayT>0)S.comboPayT-=dt;if(S.comboEnd&&(S.comboEnd.t-=dt)<=0)S.comboEnd=null;
- if(S.combo&&!S.warm&&!(S.bus&&!stood().length)&&(S.comboT-=dt)<=0)unchain(0)}
+ if(S.comboCut>0)S.comboCut-=dt;
+ if(S.combo&&!S.warm&&(S.bus?stood().length:closest(S.p.x,S.p.y,COMBO.near))&&(S.comboT-=dt)<=0)unchain(0)}
 function wound(d,by){
  const p=S.p;if(p.inv>0||S.phase!=='play'||(B.dodge&&Math.random()<B.dodge&&woolly(p))||(by!=='lid'&&by!=='ride'&&covered(by))||padded(p)||popped(p))return;
  S.row=0;unchain(1);S.hurtAt=S.t;d=Math.max(1,d-B.armor);p.hp-=d;p.inv=.55;S.by=by;buzz(p.hp<=0&&!S.silk?'fall':'hit');cam.sh=Math.max(cam.sh,5);play(S.who==='dog'?'yelp':'hurt');
@@ -861,7 +878,7 @@ function shine(x,y){
  const k=pick(left()),i={k:'s_'+k,sup:k,x,y};S.bag.splice(S.bag.indexOf(k),1);for(let n=0;n<4;n++)blockers(i);S.items.push(i);
 }
 function grab(k){
- const d=SUPER[k],p=S.p;play('level');play(d.cue);strike(.7);cam.sh=7;puff(p.x,p.y-16,['*','+','.','#'],C.gold,30,170,.9);
+ const d=SUPER[k],p=S.p;plus(COMBO.find,p.x,p.y-34);play('level');play(d.cue);strike(.7);cam.sh=7;puff(p.x,p.y-16,['*','+','.','#'],C.gold,30,170,.9);
  if(k==='silk')S.silk=1;else S.sup[k]=d.secs*B.last;
 }
 /* a share of whatever health they have in total, so it still counts at the end of the way. Big red ones and bosses take far less. */
@@ -961,7 +978,7 @@ function second(f,dt){
  if(f.guard>0&&!f.met){                       // the shove: charging ones are stunned, thrown things go back
   let clean=false,hit=0;for(const s of S.shots)if(s.l>0&&off(s,f.x,f.y)<44){fling(s,'pals');clean=true;hit++}
   near(f.x,f.y,20,e=>{if(E[e.k].still)return;hit++;if(e.k==='micro'){slam(e,f);return}if(e.strike&&!(e.stun>0)){clean=true;e.stun=E[e.k].boss?2.4:1.6;e.strike=e.warn=e.ai=0;hurt(e,e.max*(E[e.k].boss?.04:.11),'pals',900,f.x,f.y)}});
-  if(hit){chain(clean?COMBO.clean:COMBO.hit);f.met=clean?2:1;f.inv=Math.max(f.inv,.5);f.full=f.wait=clean?PARRY.clean:PARRY.crowd;near(f.x,f.y,TWO.reach,e=>hurt(e,12+age()*.08,'pals',PARRY.push*Math.sqrt(E[e.k].m),f.x,f.y));
+  if(hit){chain(clean?COMBO.clean:COMBO.hit);f.met=clean?2:1;f.inv=Math.max(f.inv,.5);f.full=f.wait=clean?PARRY.clean:PARRY.crowd;let n=0;near(f.x,f.y,TWO.reach,e=>{if(!E[e.k].still)n++;hurt(e,12+age()*.08,'pals',PARRY.push*Math.sqrt(E[e.k].m),f.x,f.y)});crowd(n);
    S.clash.push({x:f.x+Math.cos(f.aim)*20,y:f.y+Math.sin(f.aim)*20,t:0,clean});play(clean?'parry':'block',f.x);cam.sh=Math.max(cam.sh,clean?6:3);if(clean){hold=.05;buzz('ding',2);points('blocks',POINTS.block*worth(),f.x,f.y-52)}}
  }
  if(f.inv<=0){let by=null;near(f.x,f.y,5,e=>{if(!E[e.k].still&&!(e.stun>0))by=e});if(by){knock(f,1);buzz('hit',2);if(!f.down)f.inv=TWO.safe}}
@@ -989,7 +1006,7 @@ function block(e){
  if(e.k==='micro'){slam(e);return}
  const p=S.p,d=E[e.k],first=!p.met,hit=e.strike&&!(e.stun>0);clash(e.x,e.y,hit);
  if(hit){e.stun=d.boss?2.4:1.6;e.strike=e.warn=e.ai=0;hurt(e,e.max*(d.boss?.04:.11),'shove',d.boss?3000:900)}
- if(first)near(p.x,p.y,PARRY.reach,o=>{if(o!==e||!hit)hurt(o,8+age()*.05,'shove',PARRY.push*Math.sqrt(E[o.k].m))});
+ let n=0;if(first)near(p.x,p.y,PARRY.reach,o=>{if(!E[o.k].still)n++;if(o!==e||!hit)hurt(o,8+age()*.05,'shove',PARRY.push*Math.sqrt(E[o.k].m))});crowd(n);
 }
 /* whatever was thrown goes back to whoever threw it */
 function sendBack(s){
@@ -1482,6 +1499,7 @@ function traffic(dt){
   for(const f of S.pals){if(f.down||f.lost)continue;const[l,w]=rel(f);if(l>-30&&l<c.v*.4+44&&Math.abs(w)<30){const s=(w<0?-1:1)*170*dt;f.x-=n*s;f.y+=u*s}}       // they hear it coming
   const[l,w]=rel(p),on=l>-24&&l<ROAD.long+9&&Math.abs(w)<ROAD.deep+7;c.warn-=dt;if(S.warm||p.sunk>0)continue;
   if(l>0&&l<c.v*ROAD.horn&&Math.abs(w)<31&&c.v>70&&!(c.hit>S.t)){c.warn=.18;if(hornT<=0){hornT=1.7;play('taxi',c.x)}if(!S.carTip){S.carTip=1;const k=store('cars')||0;store('cars',k+1);if(k<3)tip('cars','Cars at night do not stop.\nGet off the road, or stop one with the box.',3.2)}}
+  if(c.v>120&&!(c.hit>S.t)&&Math.abs(l)<ROAD.long&&Math.abs(w)<ROAD.deep+COMBO.graze)c.shy=1;else if(c.shy&&l<-ROAD.long){c.shy=0;if(!(c.hit>S.t)&&!c.past){c.past=1;brushed()}}
   if(!on)continue;const s=w<0?-1:1;
   if(c.v<=70){if(Math.abs(w)<ROAD.deep+7){const m=(ROAD.deep+7-Math.abs(w))*s;p.x-=n*m*.5;p.y+=u*m*.5;blockers(p)}continue}
   if(c.hit>S.t)continue;
@@ -1975,6 +1993,8 @@ function step(dt){
   if(p.guard>0&&q<e.r+20)block(e);
   else if(e.trick==='thief'&&(e.away>0||q<e.r+8&&!(e.stun>0)&&!(p.inv>0)&&rob(e))){}
   else if(q<e.r+8&&!(e.stun>0)&&!d.soft&&!fond(e))wound(d.dmg*(e.elite?1.5:1)*HARDER.dmg(tough()),e.k);
+  if(e.strike&&!(e.stun>0)){e.shy=Math.min(e.shy??1e9,q-e.r);e.shyT??=S.t}      // how close its charge came
+  else if(e.shy!==undefined){if(e.shy<COMBO.graze&&!(e.stun>0)&&!e.dead&&!(S.hurtAt>=e.shyT))brushed();delete e.shy;delete e.shyT}
   if(e.k==='mimic')swallow(e);if(e.k==='micro'&&!e.dead)roundit(e);
  }
  missiles(dt);gather(dt);dust(dt);
@@ -2044,7 +2064,7 @@ function missiles(dt){
  for(const f of S.fires){f.l-=dt;f.t-=dt;if(f.t<=0){f.t=.4;near(f.x,f.y,f.r,e=>hurt(e,f.dmg,'oil'))}}
  {let n=0,l=0;for(const f of[...S.fires,...S.melt]){const k=wet(f,dt);n+=k;if(k&&f.led>S.t)l=1}if(n&&!(S.zapT>S.t)){S.zapT=S.t+.8;play('zap',p.x)}if(l)mixed('live')}
  S.fires=S.fires.filter(f=>f.l>0);for(const m of S.melt)m.l-=dt;S.melt=S.melt.filter(m=>m.l>0);
- for(const s of S.shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.l-=dt;const q=(s.x-p.x)**2+(s.y-p.y)**2;if(p.guard>0&&q<1600)sendBack(s);else if(q<196){s.l=0;wound(s.dmg,s.by)}else for(const f of S.pals)if(!f.down&&f.inv<=0&&(s.x-f.x)**2+(s.y-f.y)**2<170){s.l=0;knock(f,1);break}}
+ for(const s of S.shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.l-=dt;const q=(s.x-p.x)**2+(s.y-p.y)**2;if(p.guard>0&&q<1600)sendBack(s);else if(q<196){s.l=0;wound(s.dmg,s.by)}else if(q<COMBO.graze**2&&q>(s.shy??1e9)&&!s.past){s.past=1;brushed()}else for(const f of S.pals)if(!f.down&&f.inv<=0&&(s.x-f.x)**2+(s.y-f.y)**2<170){s.l=0;knock(f,1);break}s.shy=q}
  S.shots=S.shots.filter(s=>s.l>0);
  for(const c of S.clash)c.t+=dt;S.clash=S.clash.filter(c=>c.t<.32);
 }
@@ -2463,7 +2483,7 @@ function render(dt=0){
  if(S.eve&&S.early&&S.phase==='play'&&S.due-t<10){const n=S.due-t,u=1-n%1;R.text(String(Math.ceil(n)),p.x,p.y-118,calm?74:92-22*Math.min(1,u*4),C.gold,Math.min(1,(1-u)*3))}
  breath();
  for(const f of fx.concat(chips))if(!f.mute&&!(f.wait>0))R.char(ch(f.ch),f.x,f.y,f.z||11,(f.r||0)+f.l*3,f.col,Math.min(1,f.l/f.m*1.6),2);
- for(const n of nums)if(!pocket||n.pts||n.big)R.text(n.s,n.x,n.y-16,n.pts?23:n.big?15.5:12.5,n.pts?C.gold:n.safe?C.off:n.big?C.lamp:C.bone,Math.min(1,n.l*3));
+ for(const n of nums)if(!pocket||n.pts||n.big||n.co)R.text(n.s,n.x,n.y-16,n.pts?23:n.co?20:n.big?15.5:12.5,n.pts?C.gold:n.co?C.soul:n.safe?C.off:n.big?C.lamp:C.bone,Math.min(1,n.l*3));
  if(S.phase==='play'){
   const n=8,v=Math.max(0,Math.min(n,Math.ceil(p.hp/B.maxhp*n)));R.text('['+'#'.repeat(v)+' '.repeat(n-v)+']',p.x,p.y+13,13,C.blood);if(v<n)R.text(' '.repeat(v+1)+'-'.repeat(n-v)+' ',p.x,p.y+13,13,C.off);
   if(!bus&&armed()&&p.wait>0&&p.guard<=0){const c=Math.floor(charge(p)*n);R.text('['+'='.repeat(c)+' '.repeat(n-c)+']',p.x,p.y+28,16,C.gold);if(c<n)R.text(' '.repeat(c+1)+'-'.repeat(n-c)+' ',p.x,p.y+28,16,C.off)}
@@ -2732,7 +2752,7 @@ function hud(){
 let comboWas=0;
 function comboBar(){
  const e=$('combo'),end=S.comboEnd,n=S.combo>=COMBO.from?S.combo:end?end.n:0,on=S.combo>=COMBO.from,k=Math.ceil(Math.max(0,S.comboT)/COMBO.secs*8);
- e.className=!n?'':on?'on c'+worth():end.how?'lost':'out';if(!n){comboWas=0;return}
+ e.className=!n?'':on?'on c'+worth()+(S.comboCut>0?' cut':''):end.how?'lost':'out';if(!n){comboWas=0;return}
  set('combo',`<b>x${n}</b><small>${T('combo')}</small><i>${on?'['+'='.repeat(k)+'-'.repeat(8-k)+']':''}</i>${on&&S.comboPayT>0?`<em>+${tug(S.comboPay)}</em>`:''}`);
  if(on&&n!==comboWas){if(!calm&&n>comboWas&&e.animate)e.firstElementChild.animate([{transform:`scale(${S.comboPayT>1.5?1.7:1.28})`},{transform:'none'}],{duration:S.comboPayT>1.5?320:170,easing:'cubic-bezier(.2,.8,.3,1)'});comboWas=n}
 }
@@ -3187,8 +3207,10 @@ let pinnedStick=store('stick')==='fixed';
 const stickHome=()=>({x:Math.max(84,Math.min(120,innerWidth*.13)),y:innerHeight-(innerHeight<480?86:112)});
 const tilt=e=>{let x=(e.clientX-stick.x)/46,y=(e.clientY-stick.y)/46;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}stick.dx=x;stick.dy=y};
 function setStick(k){pinnedStick=k==='fixed';store('stick',pinnedStick?'fixed':'free');stick=null;dirty=true;for(const b of $('box').querySelectorAll('[data-stick]'))b.setAttribute('aria-pressed',String((b.dataset.stick==='fixed')===pinnedStick))}
+/* the right button does not open the browser's menu. It still does where you need it: to paste, on a link, and to save a picture */
+addEventListener('contextmenu',e=>{if(!(e.target.closest&&e.target.closest('textarea,input:not([type=range]),a,img')))e.preventDefault()});
 /* aiming yourself: a mouse button blocks; on a touch screen the right half of the picture aims, and a tap there blocks */
-cv.addEventListener('pointerdown',e=>{if(mode!=='play')return;
+cv.addEventListener('pointerdown',e=>{if(mode!=='play'||e.pointerType==='mouse'&&e.button&&!hand())return;
  if(hand()){if(e.pointerType==='mouse'){mouse={x:e.clientX,y:e.clientY};brace();return}
   mouse=null;if(e.clientX>innerWidth/2){if(thumb&&thumb.id!==null){brace();return}thumb={a:0,d:0,...thumb,id:e.pointerId,x:e.clientX,y:e.clientY,at:performance.now(),moved:0};try{cv.setPointerCapture(e.pointerId)}catch{}return}}
  const still=pinnedStick&&e.pointerType!=='mouse';if(stick||still&&e.clientX>innerWidth/2){brace();return}stick={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};if(still){Object.assign(stick,stickHome());tilt(e)}try{cv.setPointerCapture(e.pointerId)}catch{}});

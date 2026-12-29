@@ -595,7 +595,7 @@ window.WORDS_MN={
 "Comes down the aisle when everybody else has gone out of the window.":"Бусдыг нь цонхоор гаргасны дараа салоноор алхаад ирдэг.",  "Press {}. {} has an idea.":"{} дар. {} нэг юм бодоод олчихлоо.", "Your friends can help: tap the button below.":"Найзууд чинь тусалж чадна. Доорх товчийг дар.",
 "Trolleybus: {}":"Троллейбус: {}", "Trolleybus: {} of {}":"Троллейбус: {}/{}", "First finish at {}.":"Эхлээд эндхийн ажлаа дуусга: {}.", "West Crossroads":"Баруун дөрвөн зам",
 "Ger streets":"Гэр хороолол", "Fourth khoroolol":"4-р хороолол", "Then the driver opens the doors.":"Тэгвэл жолооч хаалгаа онгойлгоно.", "Hit":"Цохих",
-"combo":"комбо","Best combo":"Шилдэг комбо","Best combo: x{}.":"Шилдэг комбо: x{}.","Combo! Block, kick and hit to keep it going.":"Комбо! Хамгаалж, өшиглөж, цохиод л бай, өснө.","If you get hurt, it is gone.":"Цохиулбал тасарна.",
+"combo":"комбо","Best combo":"Шилдэг комбо","Best combo: x{}.":"Шилдэг комбо: x{}.","Combo! Block, kick and hit to keep it going.":"Комбо! Хамгаалж, өшиглөж, цохиод л бай, өснө.","If you get hurt, you lose half of it.":"Цохиулбал тал нь алга болно.",
 "Throw":"Шидэх",
 /* the LED strip */
 'Shocks whoever steps on it. Walk a circle round them, and everyone inside gets it':'Гишгэснийг нь тог цохино. Дайснуудыг тойроод битүүлчихвэл доторх бүгдийг нь цохино',
