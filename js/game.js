@@ -1238,7 +1238,7 @@ function strange(t){
   for(let i=0;i<7;i++){const u=(t*.42+i/7+h.s*.013)%1;R.char(ch('~o~.'[i%4]),h.x+Math.sin(u*6+i*2+h.s)*(4+u*11),h.y-4-u*52,13+u*9,Math.sin(i+t)*.5,C.bone,(1-u)*Math.min(1,u*5)*.6*a,1)}}
  const f=S.fake;if(f&&seen1(f,-90)){const q=off(f,p.x,p.y),m=q<200?1.7:3.3,b=(t+f.x*.01)%m,shut=b<.17||q<200&&b>.3&&b<.42,s=calm?0:f.itch>0?Math.sin(t*34)*.8:0;
   R.figure(shut?'kioskwink':'kiosk',f.x+s,f.y,{edge:0,sort:inFront(f.x,f.y)});R.light(f.x,f.y+14,70,C.lamp,shut?.05:.3);R.text('-90%',f.x,f.y-66-(calm?0:Math.sin(t*3)*2),19,C.gold,.95);R.halo(f.x,f.y-66,34,C.gold,.28)}
- if(p.sunk>0){const u=p.sunk/WELL.sink,k=calm?0:Math.sin(t*26)*.16*u;if(S.box)R.figure(suit(S.who,1),p.x,p.y,{edge:1,yaw:1.2,scale:1.2,fall:[k,1,.55,0],sort:4});else R.figure('pcbox',p.x,p.y,{edge:1,scale:1.34,z:3+(1-u)*7,fall:[k,1,1,0],sort:4})}}
+ if(p.sunk>0){const u=p.sunk/WELL.sink,k=calm?0:Math.sin(t*26)*.16*u;if(S.box)R.figure(suit(S.who,1),p.x,p.y,{crown:crowned(),edge:1,yaw:1.2,scale:1.2,fall:[k,1,.55,0],sort:4});else R.figure('pcbox',p.x,p.y,{edge:1,scale:1.34,z:3+(1-u)*7,fall:[k,1,1,0],sort:4})}}
 function antics(e,t){
  const R=Render,l=e.lick,y=e.y-24;
  if(e.k==='lid'){for(let i=0;i<(e.lids||0);i++)R.figure('lidflat',e.x,e.y,{edge:1,z:52+i*5+(calm?0:Math.sin(t*14+i)*1.2),scale:.86,sort:3+i*.1,noShadow:1});if(e.work>0)R.char(ch('!'),e.x,e.y-70-(e.lids||0)*6,22,0,C.gold,1,2);return}
@@ -2367,10 +2367,10 @@ function render(dt=0){
  friends(riding()||S.warm?S.pals.filter(f=>f.down):S.pals);
  if(riding())taxi(p,yaw,t);
  else if(S.warm){const n=8,v=Math.ceil((1-S.warm.t/DOOR.secs)*n);R.text('['+'='.repeat(Math.max(0,v))+' '.repeat(Math.min(n,n-v))+']',S.warm.x,S.warm.y-86,18,C.lamp)}
- else if(S.phase==='dead'){const k=Math.min(1,S.endT*2);R.figure(suit(S.who,S.box),p.x,p.y,{yaw,t:0,alpha:1-k,tint:[.9,.1,.15,.6]})}
+ else if(S.phase==='dead'){const k=Math.min(1,S.endT*2);R.figure(suit(S.who,S.box),p.x,p.y,{crown:crowned(),yaw,t:0,alpha:1-k,tint:[.9,.1,.15,.6]})}
  else if(p.sunk>0);
- else if(p.shove>0&&!S.box){const k=Math.sin(Math.min(1,p.shove/.26)*Math.PI),d=9+17*k;R.figure(suit(S.who,1),p.x,p.y,{edge:1,yaw:p.aim,t:p.walk/2,scale:1.2,seed:.42,sort:3});R.figure('pcbox',p.x+Math.cos(p.aim)*d,p.y+Math.sin(p.aim)*d*.8,{z:7,scale:1.2+.12*k,hit:p.met===2?.45:0,sort:Math.sin(p.aim)<-.3?0:5})}
- else R.figure(suit(S.who,S.box),p.x,p.y,{edge:1,yaw,t:p.walk/2,scale:1.2,hit:hurtNow?1:0,seed:.42,sort:3,...(bus&&p.hitT>0&&!calm?{fall:[p.face*.34*Math.min(1,p.hitT/BUS.every)**2,1,1,0]}:stands(0,suit(S.who,S.box)))});
+ else if(p.shove>0&&!S.box){const k=Math.sin(Math.min(1,p.shove/.26)*Math.PI),d=9+17*k;R.figure(suit(S.who,1),p.x,p.y,{crown:crowned(),edge:1,yaw:p.aim,t:p.walk/2,scale:1.2,seed:.42,sort:3});R.figure('pcbox',p.x+Math.cos(p.aim)*d,p.y+Math.sin(p.aim)*d*.8,{z:7,scale:1.2+.12*k,hit:p.met===2?.45:0,sort:Math.sin(p.aim)<-.3?0:5})}
+ else R.figure(suit(S.who,S.box),p.x,p.y,{crown:crowned(),edge:1,yaw,t:p.walk/2,scale:1.2,hit:hurtNow?1:0,seed:.42,sort:3,...(bus&&p.hitT>0&&!calm?{fall:[p.face*.34*Math.min(1,p.hitT/BUS.every)**2,1,1,0]}:stands(0,suit(S.who,S.box)))});
  const L=S.w.lantern&&!S.warm&&!bus?stats('lantern'):null,lamp=60*(L?L.area:1),lr=150+(L?lamp*.75:0),fl=calm?1:1+Math.sin(t*9)*.025+Math.sin(t*23)*.018;
  if(L)for(let i=0,n=Math.round(lamp/3);i<n;i++){const a=i/n*6.283+t*.3,j=Math.sin(i*2.4+t*4);R.char(ch(i%3?'.':"'"),p.x+Math.cos(a)*(lamp+j*3),p.y+Math.sin(a)*(lamp+j*3)*.94-3,11,0,L.lv===6?C.fire:C.lamp,.45+.4*j,1)}
 
@@ -2673,7 +2673,7 @@ function title(dt){
  const x=demo.x,y=demo.y,cx=x-(scene.fx-.5)*R.vw,cy=y-24-(scene.fy-.5)*R.vh;cam.x=scene.cx=cx;cam.y=scene.cy=cy;
  R.begin();scenery(cx,cy,R.vw,R.vh);if(scene.eve)revellers(cx,cy,R.vw,R.vh);
  [{n:suit(demo.who),f:demo,z:1.2},...pals.map(f=>({n:f.look,f,z:1}))].forEach(({n,f,z},i)=>{const b=Math.sin(zt*2.2+i);
-  R.figure(n,f.x,f.y,{edge:1,yaw:f.a,t:.5/Models.sheet[n].n,scale:z,fall:calm?undefined:[0,1-.012*b,1+.026*b,0],seed:.4,sort:inFront(f.x,f.y)+3});R.light(f.x,f.y,16,[0,0,0],0,.4);
+  R.figure(n,f.x,f.y,{crown:!i&&crowned(),edge:1,yaw:f.a,t:.5/Models.sheet[n].n,scale:z,fall:calm?undefined:[0,1-.012*b,1+.026*b,0],seed:.4,sort:inFront(f.x,f.y)+3});R.light(f.x,f.y,16,[0,0,0],0,.4);
   if(!calm){const u=(zt*.42+i*.37)%1;if(u<.6)R.char(ch(u<.2?'.':u<.4?'o':'~'),f.x+Math.cos(f.a)*(10+u*26),f.y-40*z-u*20,10+u*16,u,C.ice,(.6-u)*1.1,4)}});
  for(const e of scene.en){const ex=x+e.x+(calm?0:Math.sin(zt*.5+e.s*9)*6),ey=y+e.y;R.figure(e.n,ex,ey,{edge:1,yaw:Math.atan2(-e.y,-e.x),t:calm?e.s:zt*.35+e.s,scale:1.18*e.z,kind:e.k==='ghost'||e.k==='widow'?2:0,seed:e.s,sort:inFront(ex,ey)});R.light(ex,ey,17,[0,0,0],0,.42)}
  const road=UB.avenue(x);if(scene.at==='goon'&&Math.abs(road-y)<330&&!calm){const u=scene.t*.075%1,tx=x-900+u*1800,ty=UB.avenue(tx);R.figure('trolley',tx,ty,{yaw:0,seed:.3,sort:4});R.light(tx,ty+4,120,[0,0,0],0,.35);R.light(tx+110,ty+8,90,C.lamp,.5);R.light(tx,ty+30,120,C.lamp,.22)}
@@ -2767,7 +2767,7 @@ const mateBar=()=>{const f=S.pals[0],q=f.wait>0?Math.max(0,1-f.wait/f.full):1,n=
    5. CHOICES AND PANELS
    ------------------------------------------------------------------ */
 /* a sculpture drawn with real characters, for the panels. data-m: which one, data-off: only its outline */
-const portrait=c=>{const X=+c.dataset.x||17,Y=+c.dataset.y||11;Ascii.paint(c,Ascii.cells(c.dataset.m,X,Y),X,Y,5,8,!!c.dataset.off)};
+const portrait=c=>{const X=+c.dataset.x||17,Y=+c.dataset.y||11;Ascii.paint(c,Ascii.cells(c.dataset.m,X,Y,{crown:!!c.dataset.crown}),X,Y,5,8,!!c.dataset.off)};
 const tile=(m,name,txt,more='',off=0)=>`<div class="keep${off?' off':''}"><canvas data-m="${m}"${off?' data-off="1"':''} aria-hidden="true"></canvas><div><b>${esc(name)}</b><span>${esc(txt)}</span>${more?`<em>${esc(more)}</em>`:''}</div></div>`;
 let from='start';
 function openShelf(){
@@ -2902,8 +2902,44 @@ let stars=0,back=null;
 /* a khuushuur for the three of them. The payment is made on somebody else's page, in a tab of its own: the game never sees any of it.
    The address is in js/online.js. A secret key pasted there by mistake is not an address, so nothing happens with it */
 const treat=()=>typeof DONATE==='string'&&/^https:\/\/[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(DONATE)&&!/sk_(live|test)_/.test(DONATE)?DONATE:'';
+/* The crown: whoever paid wears it for 24 hours. owing: the payment pages this browser has opened and not seen paid yet, the newest last.
+   The helper (js/online.js) is asked about them when you come back to the game. thanks: paid, but you have not been told yet */
+const H24=864e5,LEAST=1000,MOST=1000000,SUMS=[[3000,'one khuushuur'],[9000,'one each'],[20000,'and milk tea']];
+let crownTill=Math.min(+store('crown')||0,Date.now()+H24),owing=[].concat(store('owing')||[]).filter(o=>o&&/^pi_\w+$/.test(o.id)&&Date.now()-o.at<7*H24),thanks=false,asking=false,askedAt=0,payUrl='',payTab=null;
+const crowned=()=>crownTill>Date.now(),offers=()=>typeof CROWN!=='undefined'&&CROWN===true&&Online.on,sumNow=()=>+$('sum').value.replace(/\D/g,'');
 function openTreat(){
+ if(offers()){
+  from='treat';show(`<h2>${T('Buy us a khuushuur')}</h2><div class="treat">${shot('crown',22,10)}<div><p>${T('The game is free. If you liked the walk, you can buy the three of us a khuushuur.')}</p><p class="note">${T('You get a crown for 24 hours. It is only for looks.')}${crowned()?' '+T('Crown: {} h left.',Math.ceil((crownTill-Date.now())/36e5)):''}</p></div></div><div class="sums" role="group" aria-label="${T('How much?')}">${SUMS.map(([n,s],i)=>`<button data-sum="${n}" aria-pressed="${!i}">${num(n)}\u20ae<small>${T(s)}</small></button>`).join('')}<label><span>${T('Another amount')}</span><input id="sum" type="text" inputmode="numeric" autocomplete="off" maxlength="9" value="${num(SUMS[0][0])}"></label></div><div class="row"><button class="go" data-do="pay">${T('Open the payment page')}</button><button data-do="close">${T('Close')}</button><p class="note" id="paid" aria-live="polite"></p></div>`,'notes');
+  $('sum').oninput=()=>{const n=sumNow();$('sum').value=n?num(Math.min(n,9999999)):'';sumOn()};$('box').querySelector('.go').focus({preventScroll:true});return}
  from='treat';show(`<h2>${T('Buy us a khuushuur')}</h2><div class="treat"><canvas aria-hidden="true" data-m="soup" data-x="26" data-y="14"></canvas><div><p>${T('The game is free. If you liked the walk, you can buy the three of us a khuushuur.')}</p><p class="note">${T('You choose how much. It changes nothing in the game.')}</p></div></div><div class="row"><button class="go" data-do="pay">${T('Open the payment page')}</button><button data-do="close">${T('Close')}</button></div>`,'notes')}
+const sumOn=()=>{for(const b of $('box').querySelectorAll('[data-sum]'))b.setAttribute('aria-pressed',String(+b.dataset.sum===sumNow()))};
+/* The tab is opened at once, with a few words in it: a browser stops one that opens later by itself */
+async function payNow(){
+ const n=sumNow(),b=$('box').querySelector('[data-do=pay]'),say=s=>{const e=$('paid');if(e)e.textContent=T(s,num(LEAST)+'\u20ae',num(MOST)+'\u20ae')};
+ if(b.disabled)return;if(!(n>=LEAST&&n<=MOST)){say('From {} to {}.');$('sum').focus();return}
+ b.disabled=true;say('Opening the payment page...');payTab=window.open('','_blank');
+ try{payTab.opener=null;payTab.document.title=T('Buy us a khuushuur');payTab.document.body.style.cssText='margin:0;display:grid;place-items:center;height:100vh;background:#080b16;color:#e8ebf5;font:500 18px monospace';payTab.document.body.textContent=T('Opening the payment page...')}catch{}
+ try{
+  const r=await Online.pay(n);owing=[...owing,{id:r.id,at:Date.now()}].slice(-3);store('owing',owing);payUrl=r.url;
+  try{payTab.location.replace(r.url)}catch{payTab=null}
+  if(from==='treat'&&mode==='notes')openWait();
+ }catch{try{payTab.close()}catch{}
+  if(from!=='treat'||!$('paid'))return;b.disabled=false;say('The payment page did not open. Try again in a minute, or pay without the crown.');
+  if(treat()&&!$('box').querySelector('[data-do=plain]')){b.insertAdjacentHTML('afterend',`<button data-do="plain">${T('Pay without the crown')}</button>`);fit()}}}
+function openWait(){
+ from='treat';show(`<h2>${T('Waiting for the khuushuur')}</h2><div class="treat">${shot('crown',22,10)}<div><p>${T('Pay on the page that opened, then come back here. The crown comes by itself.')}</p><p class="note" id="paid" aria-live="polite">${T('Not paid yet.')}</p></div></div><div class="row"><button class="go" data-do="topay">${T(payTab?'Open it again':'Open the payment page')}</button><button data-do="close">${T('Close')}</button></div>`,'notes');askedAt=performance.now()}
+async function askPaid(){
+ if(asking||!owing.length)return;asking=true;askedAt=performance.now();let over=0;
+ for(const o of[...owing].reverse())try{const r=await Online.paid(o.id);if(r.paid){crownTill=Date.now()+H24;store('crown',crownTill);thanks=true}else if(r.over)over=1;if(r.paid||r.over){owing=owing.filter(p=>p!==o);store('owing',owing)}}catch{break}
+ asking=false;if(thanks)thankNow();else if(over&&!owing.length&&from==='treat'&&$('paid')&&$('box').querySelector('[data-do=topay]')){$('paid').textContent=T('This payment page has closed. Start again.');$('box').querySelector('[data-do=topay]').disabled=true;$('box').querySelector('[data-do=close]').focus()}}
+/* every four seconds while you wait, now and then for an hour after that, and each time you come back to the page */
+setInterval(()=>{if(!owing.length||document.hidden||mode==='play')return;const wait=from==='treat'&&mode==='notes'&&$('box').querySelector('[data-do=topay]'),late=Date.now()-owing[owing.length-1].at>36e5;if(performance.now()-askedAt>(wait?4e3:late?6e5:3e4))askPaid()},1000);
+/* never in the middle of a walk: then it waits for the menu or the last page */
+function thankNow(){
+ if(!thanks)return;const end=mode==='over'&&$('box').querySelector('[data-do=menu]');if(mode!=='menu'&&!end&&!(mode==='notes'&&from==='treat'))return;
+ thanks=false;const h=$('box').innerHTML;payTab=null;      // their page stays open: it may be showing the receipt
+ from='treat';show(`<h2>${T('Thank you!')}</h2><div class="treat you"><canvas aria-hidden="true" data-m="${suit(picked().who)}" data-crown="1" data-x="40" data-y="26"></canvas><div><p>${T('The khuushuur arrived hot. We ate it standing up, with our gloves on.')}</p><p class="note">${T('The crown is yours for the next 24 hours.')}</p></div></div><div class="row"><button class="go" data-do="close">${T('Put it on')}</button></div>`,'notes');
+ if(end)back=()=>{show(h,'over');purse()};play('chest');play('level')}
 function openReview(){
  from='review';stars=0;
  show(`<h2>${T('Feedback')}</h2><p class="note">${T('How was the walk? Only the one who made the game reads this.')}</p><div class="stars" role="group" aria-label="${T('Stars')}">${[1,2,3,4,5].map(i=>`<button data-s="${i}" aria-pressed="false" aria-label="${T('{} of 5',i)}">*</button>`).join('')}</div><label class="words"><span>${T('What did you like? What should change?')}</span><textarea id="words" rows="4" maxlength="1000"></textarea></label><div class="row"><button class="go" data-do="send" disabled>${T('Send')}</button><button data-do="close">${T('Close')}</button><p class="note" id="sent" aria-live="polite"></p></div>`,'notes')}
@@ -3075,7 +3111,7 @@ const quip=won=>T(won?course().quip||'It started first time. You saved eight tho
 const waiting=()=>{const d=S.pals.filter(f=>f.down);return d.length?' '+(d.length>1?T('Now go back for both of your friends.'):T('Now go back for {}.',T(d[0].name))):''};
 /* Home. The three of you put it together first, then come the numbers. */
 const nextYear=()=>{const d=new Date();return d.getFullYear()+(d.getMonth()||d.getDate()>15?1:0)};
-const room=()=>({seats:[S.who==='hat'?'sit0':'sit1',{hood:'sit0',hat:'sit1',coat:'sit2'}[S.who]||'sit_'+S.who,S.who==='coat'?'sit0':'sit2'],out:S.pals.map(f=>f.down>0),dents:S.dents,eve:S.eve,day:S.day,year:nextYear(),kills:S.kills,four:!!S.kept.vampire,T});
+const room=()=>({seats:[S.who==='hat'?'sit0':'sit1',{hood:'sit0',hat:'sit1',coat:'sit2'}[S.who]||'sit_'+S.who,S.who==='coat'?'sit0':'sit2'],out:S.pals.map(f=>f.down>0),dents:S.dents,eve:S.eve,day:S.day,year:nextYear(),kills:S.kills,four:!!S.kept.vampire,crown:crowned(),T});
 function homeward(){
  if(S.stage!=='home'){finish(true);return}                     // the desk is only at home
  $('shout').textContent='';$('hud').hidden=true;keys.clear();stick=null;mode='home';
@@ -3108,7 +3144,7 @@ async function openPic(){
  const h=$('box').innerHTML,o=S.over,run=S,arm=mainOf(),f=document.fonts;
  if(f)await Promise.race([Promise.all([f.load('600 90px Handjet','0A\u044f'),f.load(`700 30px ${Render.FONT}`,'0A\u044f'),f.load(`500 30px ${Render.FONT}`,'0A\u044f')]),new Promise(r=>setTimeout(r,1500))]).catch(()=>{});
  if(S!==run||mode!=='over')return;render(0);
- const c=Share.card({lang,T,view:cv,won:o.won,home:S.stage==='home'?room():null,title:o.won?course().won:'',place:S.stage==='home'?'':T(course().name),who:S.who,free:S.by==='thief',by:S.by,foe:KEEP[S.by]&&T(KEEP[S.by].foe),out:S.pals.map(p=>p.down>0),quip:o.won&&S.eve?T('Happy New Year!'):quip(o.won),name:me,score:o.score,num,top:o.top,km:Math.min(UB.ROUTES[S.stage].km,gone()),all:UB.ROUTES[S.stage].km,kills:S.kills,armName:T(S.w[arm].lv===6?W[arm].evo:W[arm].name),tags:[S.eve?T("New Year's Eve"):'',S.duo?T('Two players'):''].filter(Boolean)});
+ const c=Share.card({lang,T,view:cv,won:o.won,home:S.stage==='home'?room():null,title:o.won?course().won:'',place:S.stage==='home'?'':T(course().name),who:S.who,crown:crowned(),free:S.by==='thief',by:S.by,foe:KEEP[S.by]&&T(KEEP[S.by].foe),out:S.pals.map(p=>p.down>0),quip:o.won&&S.eve?T('Happy New Year!'):quip(o.won),name:me,score:o.score,num,top:o.top,km:Math.min(UB.ROUTES[S.stage].km,gone()),all:UB.ROUTES[S.stage].km,kills:S.kills,armName:T(S.w[arm].lv===6?W[arm].evo:W[arm].name),tags:[S.eve?T("New Year's Eve"):'',S.duo?T('Two players'):''].filter(Boolean)});
  const phone=thumbs(),list=[...(sends()?[['psend','Share']]:[]),...(copies()?[['pcopy','Copy picture']]:[]),['psave','Save picture'],['plink','Copy link'],['close','Close']];
  show(`<h2>${T('Share your walk')}</h2><img id="pic" width="${c.width}" height="${c.height}" alt="${esc(T(o.won?course().won:'You put the box down')+'. '+num(o.score)+' '+T('points')+'. '+km(Math.min(UB.ROUTES[S.stage].km,gone()))+'.')}"><p class="note" id="picSay" aria-live="polite">${phone?T('You can also hold your finger on the picture to save it.'):''}</p><div class="row">${list.map(([d,n],i)=>`<button${i?'':' class="go"'} data-do="${d}">${T(n)}</button>`).join('')}</div>`,'notes');
  back=()=>{pic=null;show(h,'over');$('box').querySelector('[data-do=pic]').focus({preventScroll:true})};
@@ -3150,7 +3186,7 @@ const tonight=()=>{const d=new Date(),n=d.getMonth()*100+d.getDate();return n===
 function toMenu(){
  back=null;$('wave').hidden=true;tally();keepWalk();S=null;scene.at=scene.want='';zoomTo=ZOOM.menu;keys.clear();stick=null;cv.style.cursor='';mode='menu';endCue();tempo=1;slowFor=0;fade=1;$('veil').hidden=true;$('hud').hidden=true;clearTimeout(leaving);$('menu').classList.remove('leave');$('menu').inert=false;$('menu').hidden=false;
  words();dress();tuneIcon();Sound.songs(true);Logo.enter();mid();
- const b=$($('goon').hidden?tonight()?'eve':'start':'goon');for(const x of $('pick').querySelectorAll('button'))x.classList.toggle('on',x===b);b.focus({preventScroll:true});news();
+ const b=$($('goon').hidden?tonight()?'eve':'start':'goon');for(const x of $('pick').querySelectorAll('button'))x.classList.toggle('on',x===b);b.focus({preventScroll:true});news();if(thanks)thankNow();else askPaid();
 }
 
 /* ------------------------------------------------------------------
@@ -3182,6 +3218,7 @@ function toward(list,at,[dx,dy],round){
 addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  const c=e.code;if(e.isTrusted)padOn(0);
+ if(e.target.id==='sum'&&!/^Arrow(Up|Down)$/.test(c)){if(c==='Escape')$('box').querySelector('[data-do=close]').click();if(c==='Enter'||c==='NumpadEnter'){e.preventDefault();payNow()}return}
  if(e.target.tagName==='TEXTAREA'){if(c==='Escape')$('box').querySelector('[data-do=close]').click();return}      // you are writing
  if(mode==='name'){spellKey(e);return}
  if(c==='KeyM'&&!e.repeat)toggleMute();
@@ -3256,7 +3293,9 @@ $('box').addEventListener('click',e=>{
  if(d==='sets'){openSettings();back=paused;return}
  if(d==='book'){openBook();back=()=>{paused();$('box').querySelector('[data-do=book]').focus()};return}
  if(d==='rig'){const h=$('box').innerHTML;openBook('rig');back=()=>{show(h,'over');purse();const c=$('box').querySelector('[data-do=rig]');c.classList.toggle('can',canUpgrade());c.focus()};return}
- if(d==='pay'){if(treat())window.open(treat(),'_blank','noopener,noreferrer');return}
+ if(b.dataset.sum){$('sum').value=num(+b.dataset.sum);sumOn();$('paid').textContent='';return}
+ if(d==='pay'&&offers()){payNow();return}if(d==='topay'){if(payUrl)window.open(payUrl,'_blank','noopener,noreferrer');askedAt=performance.now();return}
+ if(d==='pay'||d==='plain'){if(treat())window.open(treat(),'_blank','noopener,noreferrer');return}
  if(d==='treat'){const h=$('box').innerHTML;openTreat();back=()=>{show(h,'over');purse();$('box').querySelector('[data-do=treat]').focus()};return}
  if(d==='review'){const h=$('box').innerHTML;openReview();back=S?()=>show(h,'over'):openSettings;return}
  if(b.dataset.hoard){const k=b.dataset.hoard;HOARD[k][2]();back=()=>openHoard(k);return}if(d==='duo'){duo=!duo;store('duo',duo);b.textContent=both();b.setAttribute('aria-pressed',String(duo));$('menu').classList.toggle('duo',duo);padHint();return}
@@ -3270,7 +3309,7 @@ $('box').addEventListener('click',e=>{
 });
 addEventListener('pagehide',()=>{tally();keepWalk()});addEventListener('online',()=>{post();news()});
 addEventListener('blur',()=>{keys.clear();stick=null;if(thumb)thumb.id=null;pause()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();keepWalk()}else news()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();keepWalk()}else{news();if(mode!=='play')askPaid()}});
 let rz=0;const again=()=>{clearTimeout(rz);rz=setTimeout(()=>{resize();fit()},80)};addEventListener('resize',again);addEventListener('orientationchange',()=>{again();for(const t of[350,900])setTimeout(again,t)});      // iPhones say that they are turned before the new size is there
 
 /* ---- Gamepads and the buzz. A pad counts once you press something on it. Alone, you may use any of them. With two players, one pad is

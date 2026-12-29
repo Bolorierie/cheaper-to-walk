@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Cheaper to walk</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<!-- Where the payment page sends people when they are done. The game itself is in the tab they came from, and it finds out by itself. -->
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;background:#080b16;color:#e8ebf5;font:500 17px/1.45 "JetBrains Mono",Consolas,monospace;text-align:center}
+pre{margin:0;font:700 20px/22px Consolas,monospace;color:#ffcf5a}h1{margin:0;font-size:32px;line-height:1.15}p{margin:0;max-width:32ch;color:#a3adc6;text-wrap:balance}
+button{min-height:48px;padding:10px 24px;font:inherit;font-weight:700;color:#080b16;background:#ffcf5a;border:0;cursor:pointer}button:focus-visible{outline:2px solid #ffd79a;outline-offset:3px}
+</style>
+</head>
+<body>
+<pre aria-hidden="true" id="art">
+o   o   o
+|\ /|\ /|
+| V | V |
+|_______|
+[=o=O=o=]</pre>
+<h1 id="h"></h1>
+<p id="p"></p>
+<button id="b"></button>
+<script>
+'use strict';
+let lang=null;try{lang=JSON.parse(localStorage.getItem('walk-lang'))}catch{}lang=lang||(/^mn/i.test(navigator.language||'')?'mn':'en');
+const no=location.search==='?no',$=i=>document.getElementById(i);
+const W={en:['Thank you!','Your crown is waiting in the game.','Nothing was paid.','The game is still free, and you can go on walking.','Back to the game','Cheaper to walk'],mn:['Баярлалаа!','Титэм тань тоглоомд хүлээж байна.','Төлбөр хийгдсэнгүй.','Тоглоом үнэгүй хэвээрээ, цаашаа алхаж болно.','Тоглоом руу буцах','Алхсан нь хямд']}[lang==='mn'?'mn':'en'];
+document.documentElement.lang=lang==='mn'?'mn':'en';document.title=W[5];$('h').textContent=W[no?2:0];$('p').textContent=W[no?3:1];$('b').textContent=W[4];$('art').hidden=no;$('b').focus();
+/* the game opened this tab, so it may be closed. If the browser does not allow that, or the game is gone, the game opens here */
+$('b').onclick=()=>{try{window.close()}catch{}setTimeout(()=>location.replace('./'),350)};
+</script>
+</body>
+</html>

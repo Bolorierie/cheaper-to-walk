@@ -13,14 +13,18 @@ function bounds(name,yaw,all){
  for(const f of all?set:[set[0]]){const w=Math.round(f.w*P),h=Math.round(f.h*P),X=Math.round(f.ax*P),Y=Math.round(f.ay*P);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(Models.A[((f.y+y)*Models.SIZE+f.x+x)*4+3]){L=Math.max(L,X-x);R=Math.max(R,x-X+1);T=Math.max(T,Y-y);B=Math.max(B,y-Y+1)}}
  return box[id]={L,T,w:L+R,h:T+B}}
-/* X by Y characters: a list of {i, j, s, r, g, b}. asp: width of a character against its height. foot: stand on the bottom row */
-function cells(name,X,Y,{yaw=0,frame=0,all=0,asp=.62,foot=0}={}){
+/* X by Y characters: a list of {i, j, s, r, g, b}. asp: width of a character against its height. foot: stand on the bottom row. crown: with the crown on */
+function cells(name,X,Y,{yaw=0,frame=0,all=0,asp=.62,foot=0,crown=0}={}){
  if(FLAT[name])return flat(name,X,Y);
- const m=Models.sheet[name],out=[];if(!m)return out;const set=m.frames[yaw],f=set[frame%set.length],P=Models.TPU,b=bounds(name,yaw,all),fw=Math.round(f.w*P),fh=Math.round(f.h*P),ox=Math.round(f.ax*P)-b.L,oy=Math.round(f.ay*P)-b.T,kw=Math.max(b.w/X,b.h/Y*asp),kh=kw/asp;
- for(let j=0;j<Y;j++)for(let i=0;i<X;i++){
+ const m=Models.sheet[name],out=[];if(!m)return out;const set=m.frames[yaw],f=set[frame%set.length],P=Models.TPU,top=crown&&Models.brow(name,yaw,frame%set.length),hat=Models.sheet.crown.frames[0][0];let b=bounds(name,yaw,all);
+ if(top){const T=Math.max(b.T,Math.ceil((top[1]+hat.ay*top[2])*P));b={...b,T,h:b.h+T-b.T}}
+ const kw=Math.max(b.w/X,b.h/Y*asp),kh=kw/asp;
+ /* one picture into the list: its foot dx to the right and dy above that of the first, big times as large */
+ const lay=(f,dx,dy,big)=>{const fw=Math.round(f.w*P),fh=Math.round(f.h*P),ax=Math.round(f.ax*P),ay=Math.round(f.ay*P);for(let j=0;j<Y;j++)for(let i=0;i<X;i++){
   const x0=(i-X/2)*kw+b.w/2,y0=foot?b.h-(Y-j)*kh:(j-Y/2)*kh+b.h/2;let r=0,g=0,l=0,n=0,q=0;
-  for(let y=Math.floor(y0);y<y0+kh;y++)for(let x=Math.floor(x0);x<x0+kw;x++){q++;const u=x+ox,v=y+oy;if(u<0||v<0||u>=fw||v>=fh)continue;const z=((f.y+v)*Models.SIZE+f.x+u)*4;if(!Models.A[z+3])continue;const k=.62+.38*(Models.N[z+1]/127-1);r+=Models.A[z]*k;g+=Models.A[z+1]*k;l+=Models.A[z+2]*k;n++}
-  if(n<q*.3)continue;r/=n;g/=n;l/=n;out.push({i,j,s:INK[Math.min(INK.length-1,2+Math.floor((r+g+l)/765*13))],r,g,b:l})}
+  for(let y=Math.floor(y0);y<y0+kh;y++)for(let x=Math.floor(x0);x<x0+kw;x++){q++;const u=Math.floor(ax+(x-b.L-dx)/big),v=Math.floor(ay+(y-b.T+dy)/big);if(u<0||v<0||u>=fw||v>=fh)continue;const z=((f.y+v)*Models.SIZE+f.x+u)*4;if(!Models.A[z+3])continue;const k=.62+.38*(Models.N[z+1]/127-1);r+=Models.A[z]*k;g+=Models.A[z+1]*k;l+=Models.A[z+2]*k;n++}
+  if(n<q*.3)continue;r/=n;g/=n;l/=n;const c={i,j,s:INK[Math.min(INK.length-1,2+Math.floor((r+g+l)/765*13))],r,g,b:l},old=f===hat?out.findIndex(o=>o.i===i&&o.j===j):-1;if(old<0)out.push(c);else out[old]=c}};
+ lay(f,0,0,1);if(top)lay(hat,top[0]*P,top[1]*P,top[2]);
  return out}
 /* flat pictures, for the four songs of the walk: a fire, a ball that bounces, a car at night, a bolt. Shapes lie on top of each other on a sheet of
    90 by 96: [colour, corners] or [colour, x, y, rx, ry]. Two colours: from the top to the bottom. No colour: it is cut away again */
@@ -69,7 +73,7 @@ function fit(){const w=innerWidth,h=innerHeight,d=Math.min(2,devicePixelRatio||1
 const put=(x,y,s,c,a=1,bg=null)=>{x=Math.round(x);y=Math.round(y);if(y<0||y>=R)return;for(let i=0;i<s.length;i++)if(x+i>=0&&x+i<C)grid[y*C+x+i]=[s[i],c,a,bg]};
 const mid=(x,y,s,...a)=>put(x-s.length/2,y,s,...a);
 /* k: how much light falls on it, b: how much of that is the blue of the screen */
-function sprite(name,x,y,X,Y,frame,k,b=0){const id=[name,frame,X,Y].join(),list=shots[id]||(shots[id]=Ascii.cells(name,X,Y,{frame,asp:.6,foot:1}));
+function sprite(name,x,y,X,Y,frame,k,b=0,crown=0){const id=[name,frame,X,Y,crown].join(),list=shots[id]||(shots[id]=Ascii.cells(name,X,Y,{frame,asp:.6,foot:1,crown}));
  for(const c of list){const m=(v,q)=>Math.min(255,v*k*(1-b+b*q)*1.5+10)|0,r=m(c.r,.55),G=m(c.g,.85),l=m(c.b,1.35);put(x+c.i,y+c.j,c.s,`rgb(${r},${G},${l})`,1,`rgb(${r*.34|0},${G*.34|0},${l*.38|0})`)}}
 /* big letters made of small ones */
 const signs={};function banner(s,X,Y){const id=s+X+','+Y;if(signs[id])return signs[id];const c=document.createElement('canvas'),k=4;c.width=X*k;c.height=Math.round(Y*k/.6);const q=c.getContext('2d',{willReadFrequently:true});let z=c.height*1.15;do{z*=.95;q.font=`600 ${z}px Handjet,"JetBrains Mono",monospace`}while(q.measureText(s).width>c.width*.96&&z>6);
@@ -116,7 +120,7 @@ function draw(){
  /* the case, then the chairs in front of everything */
  const pcY=wide?17:Math.min(17,Q-base-seatY-4),pcX=Math.round(pcY*1.1);if(pcY>10)tower(wide?mx+sw+2:(C-pcX)>>1,wide?base-1-pcY:base,pcX,pcY);
  for(let i=0;i<C;i++)put(i,floor,(i*7+3)%5?'_':' ','#3a4363',.8);
- const gap=Math.min(30,Math.floor((C-2)/3));[[o.seats[0],o.out[0]],[o.seats[1],0],[o.seats[2],o.out[1]]].forEach(([n,out],i)=>{const x=C/2+(i-1)*gap-seatX/2,y=floor-seatY+1;if(!out)sprite(n,x,y,seatX,seatY,0,lit,blue);else{const k=Math.round(seatY*.62);sprite('chair',C/2+(i-1)*gap-Math.round(k*1.3)/2,floor-k+1,Math.round(k*1.3),k,0,lit*.8,blue)}});
+ const gap=Math.min(30,Math.floor((C-2)/3));[[o.seats[0],o.out[0]],[o.seats[1],0],[o.seats[2],o.out[1]]].forEach(([n,out],i)=>{const x=C/2+(i-1)*gap-seatX/2,y=floor-seatY+1;if(!out)sprite(n,x,y,seatX,seatY,0,lit,blue,i===1&&o.crown?1:0);else{const k=Math.round(seatY*.62);sprite('chair',C/2+(i-1)*gap-Math.round(k*1.3)/2,floor-k+1,Math.round(k*1.3),k,0,lit*.8,blue)}});
  /* the caption, on two lines when it has to be */
  const words=st.cap.split(' '),rows=[''];for(const w of words)if((rows[rows.length-1]+' '+w).trim().length>C-4)rows.push(w);else rows[rows.length-1]=(rows[rows.length-1]+' '+w).trim();rows.forEach((s,i)=>mid(C/2,Q-3+i+(rows.length<2?.5:0),s,'#e8ebf5'));
  g.globalAlpha=1;g.fillStyle='#070a14';g.fillRect(-cw,-ch,W+cw*2,H+ch*2);

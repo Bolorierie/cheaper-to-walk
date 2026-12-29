@@ -11,8 +11,8 @@ const MONO='"JetBrains Mono",Consolas,Menlo,monospace',BIG='Handjet,"JetBrains M
 const C={night:'#080b16',bone:'#e8ebf5',dim:'#a3adc6',line:'#43507a',gold:'#ffcf5a',good:'#79f0dc',blood:'#f0505c',lamp:'#ffd79a'};
 const page=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 /* a figure made of X by Y characters, h pixels tall, standing on y. x: its middle. flip: looks the other way. k: how bright */
-function stand(g,name,x,y,h,X,Y,{yaw=0,flip=0,k=1}={}){
- if(!Models.sheet[name])return 0;const list=Ascii.cells(name,X,Y,{yaw,foot:1}),c=page(1,1),w=h*X*5/(Y*8);Ascii.paint(c,flip?list.map(o=>({...o,i:X-1-o.i})):list,X,Y);
+function stand(g,name,x,y,h,X,Y,{yaw=0,flip=0,k=1,crown=0}={}){
+ if(!Models.sheet[name])return 0;const list=Ascii.cells(name,X,Y,{yaw,foot:1,crown}),c=page(1,1),w=h*X*5/(Y*8);Ascii.paint(c,flip?list.map(o=>({...o,i:X-1-o.i})):list,X,Y);
  g.save();g.filter=k<1?`brightness(${k})`:'none';g.drawImage(c,x-w/2,y-h,w,h);g.restore();return w}
 /* text that shrinks until it fits. Returns how wide it became */
 function write(g,s,x,y,size,color,{font=MONO,weight=700,align='center',max=1e9}={}){
@@ -31,13 +31,13 @@ function card(o){
  const l=Logo.poster(o.lang,760);g.drawImage(l,mid-l.width/2,o.won&&o.home?28:40);
  /* who is in the picture */
  const y=800,me=(o.free?'manfree':'man')+(o.who==='hood'?'':'_'+o.who),glow=(x,w,color)=>{const r=g.createRadialGradient(x,y-10,0,x,y-10,w);r.addColorStop(0,color);r.addColorStop(1,'rgba(0,0,0,0)');g.save();g.translate(0,(y-10)*.72);g.scale(1,.28);g.fillStyle=r;g.fillRect(x-w,y-10-w,w*2,w*2);g.restore()};
- if(o.won&&!o.home){glow(mid,540,'rgba(255,207,90,.42)');o.out.forEach((down,i)=>{const n='pal'+(i+1);stand(g,down?n+'down':n,mid+[-330,330][i],y-4,down?120:250,down?30:24,down?12:26,{k:.9})});stand(g,'man'+(o.who==='hood'?'':'_'+o.who),mid,y+10,390,30,34)}
+ if(o.won&&!o.home){glow(mid,540,'rgba(255,207,90,.42)');o.out.forEach((down,i)=>{const n='pal'+(i+1);stand(g,down?n+'down':n,mid+[-330,330][i],y-4,down?120:250,down?30:24,down?12:26,{k:.9})});stand(g,'man'+(o.who==='hood'?'':'_'+o.who),mid,y+10,390,30,34,{crown:o.crown})}
  if(!o.won){
   const foe=o.by&&Models.sheet[o.by]?o.by:null,wide=foe==='hound'||foe==='knight'||foe==='meter'||foe==='ride';
   glow(mid,540,'rgba(240,80,92,.42)');
   if(foe)stand(g,foe,mid+(wide?200:250),y+6,wide?330:430,wide?62:44,wide?28:44,{flip:!wide});
   o.out.forEach((down,i)=>{const n='pal'+(i+1);stand(g,down?n+'down':n,foe?mid-[420,275][i]:mid+[-330,330][i],y-4,down?120:250,down?30:24,down?12:26,{k:.8})});
-  stand(g,me,mid-(foe?85:0),y+10,foe?330:390,30,34);
+  stand(g,me,mid-(foe?85:0),y+10,foe?330:390,30,34,{crown:o.crown});
  }
  /* what happened */
  write(g,T(o.won?o.title||'You got it home':'You put the box down')+(o.place?'. '+o.place:''),mid,866,46,C.bone,{max:960});write(g,o.quip,mid,912,27,C.dim,{weight:500,max:1000});

@@ -8,14 +8,21 @@
 const ONLINE={url:'https://nrdzpynsczxwzncayuva.supabase.co',key:'sb_publishable_udtc8gIyErHr-Kw0VEIzmA_J91dhXjP'};
 /* Where "Buy us a khuushuur" leads: a payment link where people choose the amount, from Wire (https://pay.wire.mn/link/...), PayLink or
    anybody else. While it is empty, the game does not ask. Only the link: a key that starts with sk_ is secret, and everybody can read this file. */
-const DONATE='https://pay.wire.mn/link/plink_cun76ju7tujl37326ofxdtyixe';
+const DONATE='https://pay.wire.mn/link/plink_pn65hj4zft62k4od5dgiaewcia';
+/* true: whoever pays gets a crown for 24 hours. That needs the helper on Supabase (supabase/functions/khuushuur, publish.md says how), because only
+   it may ask Wire whether somebody has paid. While this is false, the button simply opens the link above. */
+const CROWN=true;
 
 const Online=(()=>{
 'use strict';
 const ask=(q,o={})=>fetch(ONLINE.url.trim().replace(/\/+$/,'')+'/rest/v1/'+q,{...o,headers:{apikey:ONLINE.key.trim(),'Content-Type':'application/json',...o.headers},signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Object.assign(Error('online '+r.status),{status:r.status});return r});
 const num=v=>Math.max(0,Number(v)||0);
+/* the helper: makes a payment page, and says whether it was paid. The secret key of Wire stays with it */
+const shop=(q,o={})=>fetch(ONLINE.url.trim().replace(/\/+$/,'')+'/functions/v1/khuushuur'+q,{...o,cache:'no-store',signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw Error('helper '+r.status);return r.json()});
 return{
  get on(){return!!(ONLINE.url&&ONLINE.key)},
+ pay:n=>shop('',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:n})}).then(r=>{if(!/^pi_\w+$/.test(r.id)||!/^https:\/\/pay\.wire\.mn\/c\/\w+$/.test(r.url))throw Error('helper answer');return r}),
+ paid:id=>shop('?id='+encodeURIComponent(id)),
  /* e: a finished walk, or a review if it has stars */
  send:e=>ask(e.stars?'reviews':'scores',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(e.stars?{name:e.n||null,stars:e.stars,comment:e.text,lang:e.lang}:{name:e.n,score:Math.round(e.s),km:e.k,home:!!e.w,eve:!!e.e,two:!!e.d})}),
  crash:e=>ask('crashes',{method:'POST',keepalive:true,headers:{Prefer:'return=minimal'},body:JSON.stringify(e)}),

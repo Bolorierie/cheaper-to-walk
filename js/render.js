@@ -303,13 +303,16 @@ function resize(w,h,dpr,scale){
 
 /* ---------- what the game calls each frame ---------- */
 const queue=[],UPRIGHT=[0,1,1,0];
-/* yaw: direction the figure faces, 0 = right, PI/2 = towards the viewer */
+/* yaw: direction the figure faces, 0 = right, PI/2 = towards the viewer. crown: it wears the crown (Models.brow), which leans and breathes with it */
 function figure(name,x,y,o={}){
  const m=Models.sheet[name];let yaw=o.yaw||0,flip=false;
  if(Math.cos(yaw)<-1e-6){flip=true;yaw=Math.PI-yaw}
  yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));let b=0,bd=9;m.yaws.forEach((v,i)=>{const d=Math.abs(v-yaw);if(d<bd){bd=d;b=i}});
- const f=m.frames[b][((Math.floor((o.t||0)*m.n)%m.n)+m.n)%m.n];
+ const step=((Math.floor((o.t||0)*m.n)%m.n)+m.n)%m.n,f=m.frames[b][step];
  queue.push({f,x,y,flip,k:o.kind||0,s:o.scale||1,z:o.z||0,hit:o.hit||0,a:o.alpha??1,seed:o.seed||0,tint:o.tint,edge:o.edge||0,fall:o.fall||UPRIGHT,sort:y+(o.sort||0),flat:o.noShadow});
+ const top=o.crown&&Models.brow(name,b,step);if(!top)return;
+ const s=o.scale||1,g=o.fall||UPRIGHT,X=(flip?-1:1)*top[0]*s*g[1],Z=top[1]*s*g[2],c=Math.cos(g[0]),n=Math.sin(g[0]),me=queue[queue.length-1],behind=/dog/.test(name)&&yaw<-.3;      // the box on the dog's back is in front of its head then
+ queue.push({...me,f:Models.sheet.crown.frames[0][0],flip:false,x:x+X*c+Z*n,z:me.z+Z*c-X*n,s:s*top[2],sort:me.sort+(behind?-.01:.01),flat:1});
 }
 const char=(c,x,y,size,rot,col,a=1,o=0)=>{if(gly.n>=gly.max)return;const d=gly.d,i=gly.n++*12;d[i]=x;d[i+1]=y;d[i+2]=size;d[i+3]=rot;d[i+4]=col[0];d[i+5]=col[1];d[i+6]=col[2];d[i+7]=a;d[i+8]=c;d[i+9]=o&1?1:0;d[i+10]=o&2?.85:o&4?-1:0;d[i+11]=1};
 const mark=(c,x,y,size,rot,col,a=1,glow=0,wide=1)=>{if(low.n>=low.max)return;const d=low.d,i=low.n++*12;d[i]=x;d[i+1]=y;d[i+2]=size;d[i+3]=rot;d[i+4]=col[0];d[i+5]=col[1];d[i+6]=col[2];d[i+7]=a;d[i+8]=c;d[i+9]=glow;d[i+10]=-1;d[i+11]=wide};   // lies on the ground, under everybody

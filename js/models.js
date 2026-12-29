@@ -264,6 +264,18 @@ M.urn=still(()=>{const s=new Clay();for(let i=0;i<22;i++){const q=hash(i,3)*TAU,
 const lay=s=>{const R=RZ(TAU/4*.96);for(const p of s.p){p.c=app(R,p.c);p.c[0]+=22;p.c[1]+=6.5;p.m=mul(R,p.m)}return s.e(0,.6,0,30,1.6,13,SNOW2)};
 for(const k of['pal1','pal2','pal1_hood','pal2_hood'])M[k+'down']=still(()=>lay(M[k].make(0)),1.08,[.32]);
 M.pcbox=still(()=>stickers(carton(new Clay(),0,10.8,3.9,10.6,11.6,hex('#cfa066')),0,10.8,3.9,10.6,11.6),1.12,[.75]);
+/* The crown, for whoever bought the three of them a khuushuur. It is a picture of its own that goes on top of the head, so nobody has to be made
+   again. Its far side starts higher up, behind the head. BROW: where it sits on everybody you can be: how far forward, how high, how large */
+M.crown=still(()=>{const s=new Clay(),g=hex('#f4c23e'),g2=hex('#c98f22');
+ for(let i=0;i<20;i++){const a=i/20*TAU,z=sin(a);if(z>-.3)s.e(cos(a)*4.9,.9,z*4.9,1.15,1.3,1.15,g2,{em:.25}).e(cos(a)*5,2.5,z*5,1.05,1.1,1.05,g,{em:.35})}
+ for(let i=0;i<6;i++){const a=TAU/4+i/6*TAU,x=cos(a),z=sin(a),low=z<-.3?3.6:2.4;s.cap([x*5,low,z*5],[x*5.7,6.3,z*5.7],1.5,.6,g,{em:.35}).e(x*5.8,7.2,z*5.8,1.15,1.15,1.15,hex(['#ff4a55','#fff3c4','#79f0dc'][i%3]),{em:.8})}
+ return s},1.12);
+const BROW={man:[-.2,46.6,1],man_hat:[.6,46.4,1],man_coat:[.5,46,1],man_four:[-.2,46.6,1],man_dog:[12,18.6,.84],sit0:[1.4,49.4,1.05],sit1:[2.4,49.6,1],sit2:[2.2,49.4,1],sit_four:[1.4,49.4,1.05],sit_dog:[2.6,41,.95]};
+/* from the feet of a picture (yaw b, step i) to its crown: right, up, how large. Heads nod while they walk */
+function brow(name,b,i){
+ const k=name.replace('manfree','man'),q=BROW[k],m=M[name];if(!q)return null;
+ const a=i/m.n*TAU,up=m.n<2?0:k==='man_dog'?sin(a*2)*.6:Math.abs(cos(a))*1.3,c=app(RY(m.yaws[b]),[q[0]*m.scale,(q[1]+up)*m.scale,0]);
+ return[c[0],c[1]*CP-c[2]*SP,q[2]]}
 M.chest=still(()=>{const s=new Clay().box(0,6.5,0,11,6.5,8,hex('#cfa066')).box(0,12.4,0,9.6,.6,6.6,K.lamp,{em:1});for(const k of[-1,1])s.box(0,15,k*10,11,.5,3.4,hex('#e0b880'),{rx:-k*.7}).box(k*13.4,15,0,3.4,.5,8,hex('#e0b880'),{rz:k*.7});return s.box(0,6.5,8.1,1.6,6.4,.2,hex('#ecd5a8')).box(-6,8,8.1,2.6,1.4,.2,K.black)},1.25,[.35]);
 M.soup=still(()=>{const s=new Clay().e(0,2.4,0,11.5,2,9.5,hex('#dfe6f2'));for(const[x,z,r]of[[-4,1,.3],[4.4,-1.6,-.4]]){s.e(x,6,z,6.8,2.7,4.3,hex('#dd9a3c'),{ry:r,em:.14});for(let i=0;i<6;i++){const q=-1.2+i*.48;s.e(x+sin(q)*6.6,5.4,z+cos(q)*4.2,1.3,1.3,1.1,hex('#f0bd62'),{em:.18})}}return s},1.05);
 M.magnet=still(()=>{const s=new Clay().box(0,12,0,5.6,10.5,1.2,hex('#39415c')).box(0,12.4,1.3,4.7,8.8,.3,hex('#79c8ff'),{em:.9});for(let i=0;i<4;i++)s.box(-3+i*2,9+i*1,1.8,.7,1.6+i*1.1,.3,K.bone,{em:1});return s},1.1);
@@ -571,5 +583,5 @@ out.meter=out.knight;                            // the big taxi is the empty ta
 function restick(){
  const list=[];for(const k in M)if(/^man(_|$)|^pcbox$/.test(k)){const m=M[k];m.yaws.forEach((y,a)=>{for(let i=0;i<m.n;i++){const f=out[k].frames[a][i];bake(m.make(i/m.n),y,m.scale,[f.x,f.y]);list.push([f.x,f.y,Math.round(f.w*TPU),Math.round(f.h*TPU)])}})}
  return list}
-return{SIZE,TALL,A,N,TPU,sheet:out,hash,STICKER,stuck,restick,used:()=>Math.max(...sky)};
+return{SIZE,TALL,A,N,TPU,sheet:out,hash,brow,STICKER,stuck,restick,used:()=>Math.max(...sky)};
 })();
