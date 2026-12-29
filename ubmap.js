@@ -148,6 +148,11 @@ for(const[ax,ay,bx,by,c]of segs){const L=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/L,uy
 {const b=nums(DATA.b);for(let i=0;i<b.length;i+=7)if((b[i]===7||b[i]===6)&&hash(b[i+1],b[i+2],4)<.55){const x=b[i+1]+(hash(b[i+2],1)-.5)*60,y=b[i+2]+b[i+4]+46;if(free(x,y,8,4)&&free(x+34,y,8,4)&&free(x-34,y,8,4))add('khashaa',x,y,{})}}
 for(let j=0;j<H/170;j++)for(let i=0;i<W/170;i++){const x=X0+(i+.15+.7*hash(i,j,31))*170,y=Y0+(j+.15+.7*hash(i,j,32))*170,z=hash(i,j,33);if(z<.34&&free(x,y,24,18))add(z<.10?'dead1':z<.19?'dead2':z<.24?'tree'+(1+Math.floor(z*90)%3):z<.29?'car1':z<.325?'car2':'kiosk',x,y,{k:z>=.19&&z<.24?1:0})}
 
+/* not a kiosk on every corner: the next one is at least this far away */
+{const FAR=1050,keep=[],all=[...things.values()].flatMap(a=>a.filter(o=>o.n==='kiosk')).sort((a,b)=>hash(a.x|0,a.y|0,113)-hash(b.x|0,b.y|0,113)),gone=new Set();
+ for(const o of all)if(keep.some(k=>Math.hypot(k.x-o.x,k.y-o.y)<FAR))gone.add(o);else keep.push(o);
+ for(const a of things.values())for(let i=a.length;i--;)if(gone.has(a[i]))a.splice(i,1)}
+
 /* ---------- the way home: how far it is on foot from anywhere to each stop ---------- */
 /* PLACES: everywhere a walk can lead. snap: put it on the nearest street, up to this small. The others are exactly where they say.
    ROUTES: the walks. Each one starts somewhere, passes its stops in order and ends at the last of them; km: how far that is, as the game says it. */

@@ -30,7 +30,7 @@ return{
    ------------------------------------------------------------------ */
 const Crash=(()=>{
 'use strict';
-const OURS=/\b(?:load|game|render|models|sound|sounds-data|songs-data|logo|ending|share|online|words|landmarks|street|ubmap)\.js\b/,MOST=5;
+const OURS=/\b(?:load|app|sw|game|render|models|sound|sounds-data|songs-data|logo|ending|share|online|words|landmarks|street|ubmap)\.js\b/,MOST=5;
 const keep=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('walk-'+k));localStorage.setItem('walk-'+k,JSON.stringify(v))}catch{return null}};
 const tidy=s=>String(s||'').replace(/(?:https?|file|blob):[^\s)]*?([\w-]+\.(?:js|html))(?:\?[^\s:)]*)?(?=[:)\s]|$)/g,'$1').replace(/(?:https?|file|blob|data):[^\s)]+/g,'').replace(/[A-Za-z]:[\\/]\S+/g,'');
 /* the game has no version number: the moment these files went online does it */

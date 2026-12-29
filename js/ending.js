@@ -15,12 +15,30 @@ function bounds(name,yaw,all){
  return box[id]={L,T,w:L+R,h:T+B}}
 /* X by Y characters: a list of {i, j, s, r, g, b}. asp: width of a character against its height. foot: stand on the bottom row */
 function cells(name,X,Y,{yaw=0,frame=0,all=0,asp=.62,foot=0}={}){
+ if(FLAT[name])return flat(name,X,Y);
  const m=Models.sheet[name],out=[];if(!m)return out;const set=m.frames[yaw],f=set[frame%set.length],P=Models.TPU,b=bounds(name,yaw,all),fw=Math.round(f.w*P),fh=Math.round(f.h*P),ox=Math.round(f.ax*P)-b.L,oy=Math.round(f.ay*P)-b.T,kw=Math.max(b.w/X,b.h/Y*asp),kh=kw/asp;
  for(let j=0;j<Y;j++)for(let i=0;i<X;i++){
   const x0=(i-X/2)*kw+b.w/2,y0=foot?b.h-(Y-j)*kh:(j-Y/2)*kh+b.h/2;let r=0,g=0,l=0,n=0,q=0;
   for(let y=Math.floor(y0);y<y0+kh;y++)for(let x=Math.floor(x0);x<x0+kw;x++){q++;const u=x+ox,v=y+oy;if(u<0||v<0||u>=fw||v>=fh)continue;const z=((f.y+v)*Models.SIZE+f.x+u)*4;if(!Models.A[z+3])continue;const k=.62+.38*(Models.N[z+1]/127-1);r+=Models.A[z]*k;g+=Models.A[z+1]*k;l+=Models.A[z+2]*k;n++}
   if(n<q*.3)continue;r/=n;g/=n;l/=n;out.push({i,j,s:INK[Math.min(INK.length-1,2+Math.floor((r+g+l)/765*13))],r,g,b:l})}
  return out}
+/* flat pictures, for the four songs of the walk: a fire, a ball that bounces, a car at night, a bolt. Shapes lie on top of each other on a sheet of
+   90 by 96: [colour, corners] or [colour, x, y, rx, ry]. Two colours: from the top to the bottom. No colour: it is cut away again */
+const FLAT={
+ n_warm:[['#7a4526',[[12,84],[20,76],[78,90],[74,96],[62,96]]],['#a5673a',[[78,84],[70,76],[12,90],[16,96],[28,96]]],[['#ff7a3c','#d63a2a'],[[47,2],[55,17],[67,30],[74,47],[72,64],[61,78],[45,82],[29,78],[18,65],[17,50],[24,35],[31,45],[37,33],[41,17]]],
+  [['#ffc04a','#ff8a2e'],[[47,30],[54,42],[62,53],[62,66],[54,76],[45,79],[35,75],[28,65],[31,53],[38,57],[43,46]]],[['#fff6c8','#ffe07a'],[[46,50],[53,61],[53,70],[46,76],[38,71],[38,63]]]],
+ n_bounce:[['#33406e',[[2,88],[88,88],[88,95],[2,95]]],['#79f0dc',5,42,4,4.4],['#79f0dc',11,58,4,4.4],['#c9fff4',17,76,4.4,4.8],['#79f0dc',24,60,4,4.4],['#79f0dc',31,46,4,4.4],['#141a34',58,84,20,3],[['#ff8abd','#e8408a'],59,32,25,24],['#ffe3ef',50,22,7.5,6.5],['#a52a63',[[35,34],[46,41],[59,43.5],[72,41],[83,34],[82,38],[72,45],[59,48],[46,45],[36,38]]]],
+ n_drive:[['#ffe9a8',72,14,13,13.5],[0,66,10,11.5,12],['#8a7434',[[14,72],[32,72],[24,96],[0,96]]],['#8a7434',[[58,72],[76,72],[90,96],[66,96]]],[['#4d86f0','#2f5fd0'],[[28,28],[62,28],[72,50],[82,54],[84,76],[6,76],[8,54],[18,50]]],[['#bfe2ff','#7ab0f0'],[[32,33],[58,33],[65,49],[25,49]]],['#10162c',[[10,76],[24,76],[24,86],[10,86]]],['#10162c',[[66,76],[80,76],[80,86],[66,86]]],
+  ['#fffbe0',20,61,9,6.5],['#fffbe0',70,61,9,6.5],['#e8edff',[[34,64],[56,64],[56,71],[34,71]]]],
+ n_hard:[['#8c1626',[[60,0],[22,52],[41,52],[27,96],[78,38],[55,38],[74,0]]],[['#ffe25a','#ff4a3c'],[[59,3],[26,49],[46,49],[34,86],[72,41],[50,41],[69,3]]],['#ff9a4a',[[4,24],[17,31],[15,36],[2,30]]],['#ff9a4a',[[2,66],[15,60],[17,65],[4,72]]],['#ff9a4a',[[88,56],[76,60],[77,65],[89,62]]],['#ff9a4a',[[86,14],[78,20],[81,24],[89,19]]]]};
+const flats={};
+function flat(name,X,Y){
+ const id=name+X+','+Y;if(flats[id])return flats[id];const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),out=[],inside=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[u,v]=P[j];if((b>y)!==(v>y)&&x<(u-a)*(y-b)/(v-b)+a)c=!c}return c};
+ const list=FLAT[name].map(([c,a,b,rx,ry])=>{const oval=typeof a==='number',t=oval?b-ry:Math.min(...a.map(p=>p[1])),e=oval?b+ry:Math.max(...a.map(p=>p[1]));return{c:c&&[].concat(c).map(rgb),t,e,in:oval?(x,y)=>((x-a)/rx)**2+((y-b)/ry)**2<1:(x,y)=>inside(a,x,y)}});
+ for(let j=0;j<Y;j++)for(let i=0;i<X;i++){let r=0,g=0,b=0,n=0;
+  for(let q=0;q<24;q++){const x=(i+(q%4+.5)/4)/X*90,y=(j+(Math.floor(q/4)+.5)/6)/Y*96;for(let k=list.length;k--;){const o=list[k];if(!o.in(x,y))continue;if(o.c){const[u,v=u]=o.c,f=(y-o.t)/(o.e-o.t);r+=u[0]+(v[0]-u[0])*f;g+=u[1]+(v[1]-u[1])*f;b+=u[2]+(v[2]-u[2])*f;n++}break}}
+  if(n<8)continue;const k=(.45+.55*n/24)/n;r*=k;g*=k;b*=k;out.push({i,j,s:INK[Math.min(INK.length-1,3+Math.floor((r+g+b)/765*12))],r,g,b})}
+ return flats[id]=out}
 /* onto a canvas of its own. cw, ch: size of a character in pixels. off: only its outline, with question marks */
 function paint(c,list,X,Y,cw=5,ch=8,off=0){
  const D=2,g=c.getContext('2d');if(c.width!==X*cw*D||c.height!==Y*ch*D){c.width=X*cw*D;c.height=Y*ch*D}if(!g||!g.fillText)return;

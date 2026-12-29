@@ -21,7 +21,7 @@ const css=document.createElement('style');css.textContent=`
 #cover .km{top:7vh;font:600 clamp(64px,17vh,150px)/.8 Handjet,"JetBrains Mono",monospace;color:#e8ebf5;font-variant-numeric:tabular-nums}
 #cover .km small{font-size:.42em;color:#a3adc6;margin-left:.16em}
 #cover .cap{top:calc(7vh + clamp(64px,17vh,150px)*.88);font-size:clamp(14px,2.3vh,19px);color:#cfd8f0;width:fit-content;max-width:94vw;margin:0 auto;padding:1px 12px;background:#080b16d9}#cover .cap b{color:#ffcf5a}
-#cover .low{bottom:3.2vh;display:grid;justify-items:center;gap:5px}
+#cover .low{bottom:calc(3.2vh + env(safe-area-inset-bottom,0px));display:grid;justify-items:center;gap:5px}
 #cover .low p{margin:0}#cover .road{white-space:pre;font:700 15px/20px "JetBrains Mono",Consolas,monospace;color:#59627a}#cover .road b{color:#ffcf5a}#cover .road i{font-style:normal;color:#e8ebf5}
 #cover .key{font:600 40px/44px Handjet,"JetBrains Mono",monospace;color:#ffcf5a;animation:nod 1.1s steps(2,jump-none) infinite}@keyframes nod{50%{opacity:.45}}
 #cover kbd{font:700 12px/19px "JetBrains Mono",Consolas,monospace;padding:0 7px;color:#0a0f1f;background:#c9d5f2;border-radius:3px;box-shadow:0 3px 0 #6d7ba6}
