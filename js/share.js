@@ -33,7 +33,7 @@ function card(o){
  const y=800,me=(o.free?'manfree':'man')+(o.who==='hood'?'':'_'+o.who),glow=(x,w,color)=>{const r=g.createRadialGradient(x,y-10,0,x,y-10,w);r.addColorStop(0,color);r.addColorStop(1,'rgba(0,0,0,0)');g.save();g.translate(0,(y-10)*.72);g.scale(1,.28);g.fillStyle=r;g.fillRect(x-w,y-10-w,w*2,w*2);g.restore()};
  if(o.won&&!o.home){glow(mid,540,'rgba(255,207,90,.42)');o.out.forEach((down,i)=>{const n='pal'+(i+1);stand(g,down?n+'down':n,mid+[-330,330][i],y-4,down?120:250,down?30:24,down?12:26,{k:.9})});stand(g,'man'+(o.who==='hood'?'':'_'+o.who),mid,y+10,390,30,34)}
  if(!o.won){
-  const foe=o.by&&Models.sheet[o.by]?o.by:null,wide=foe==='hound'||foe==='knight'||foe==='meter';
+  const foe=o.by&&Models.sheet[o.by]?o.by:null,wide=foe==='hound'||foe==='knight'||foe==='meter'||foe==='ride';
   glow(mid,540,'rgba(240,80,92,.42)');
   if(foe)stand(g,foe,mid+(wide?200:250),y+6,wide?330:430,wide?62:44,wide?28:44,{flip:!wide});
   o.out.forEach((down,i)=>{const n='pal'+(i+1);stand(g,down?n+'down':n,foe?mid-[420,275][i]:mid+[-330,330][i],y-4,down?120:250,down?30:24,down?12:26,{k:.8})});

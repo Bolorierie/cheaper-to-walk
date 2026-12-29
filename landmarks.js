@@ -264,6 +264,36 @@ M.crowd1=reveller(hex('#3b5da8'),hex('#314e8f'),fur(hex('#6d5342')),spark);M.cro
 /* ---------- street things ---------- */
 M.kiosk=still(()=>{const s=new Clay();s.box(0,15,-10,20,15,10,C.blue).box(0,17,.6,15,7,.7,C.warm,{em:.8}).box(0,9,2.4,16,.9,2.6,C.pale);for(let i=0;i<7;i++)s.box(-12+i*4,12.4,1.6,1.4,1.8,.6,[C.red,C.yellow,C.lampgreen][i%3],{em:.2});
  s.box(0,30.5,-9,22,1.4,12,C.pale);snow(s,0,31.5,-9,21,10,3);s.box(0,38,1,17,6.4,1,C.dark);sign(s,'ТҮЦ',0,38,2.4,1.9,C.amber);return s},1.1,[.18]);
+/* The hungry kiosk. It stands there like the real one; kioskwink is the same with its eyes shut for a moment. Awake it has teeth, a tongue
+   and six legs. open: how far its mouth is open */
+M.kioskwink=still(()=>{const s=new Clay();s.box(0,15,-10,20,15,10,C.blue).box(0,17,.6,15,7,.7,C.dark).box(0,17,1.4,14,.7,.4,C.warm,{em:.8}).box(0,9,2.4,16,.9,2.6,C.pale);for(let i=0;i<7;i++)s.box(-12+i*4,12.4,1.6,1.4,1.8,.6,[C.red,C.yellow,C.lampgreen][i%3],{em:.05});
+ s.box(0,30.5,-9,22,1.4,12,C.pale);snow(s,0,31.5,-9,21,10,3);s.box(0,38,1,17,6.4,1,C.dark);sign(s,'ТҮЦ',0,38,2.4,1.9,C.amber);return s},1.1,[.18]);
+const hungry=(t,open)=>{const s=new Clay(),a=t*TAU,b=Math.abs(sin(a))*1.6,h=8+b,o=open*13,red=H({r:'#e0303f',d:'#3a0b14',g:'#ff8f96',t:'#f6f3e6',e:'#ffd23f',w:'#7a5a3c'});
+ for(const k of[-1,0,1])for(const z of[-3,-16]){const q=sin(a+k*2+(z<-9?Math.PI:0)),l=Math.max(0,cos(a+k*2+(z<-9?Math.PI:0)))*3.4,x=k*14;s.cap([x,h+2,z],[x+k*4+(k?0:3)+q*2,h*.62+l,z+2],2.2,1.8,red.w).cap([x+k*4+(k?0:3)+q*2,h*.62+l,z+2],[x+k*5+q*3.4,1+l,z+3],1.8,1.3,red.w)}
+ s.box(0,7+h,-10,20,7,10,C.blue).box(0,14.6+h,2,20.4,1,2.8,C.pale).box(0,15+h+o*.5,-15.4,18.6,9+o*.5,2,red.d).box(0,14.8+h,-6,18.4,.9,8.6,red.d);                       // the lower jaw is the counter
+ s.box(0,27.4+h+o,-10.6,20,4.2,10,C.blue,{rx:-open*.22}).box(0,32.6+h+o,-10,22,1.4,12,C.pale,{rx:-open*.22});snow(s,0,33.6+h+o,-11,21,9,3);
+ for(let i=0;i<8;i++){const x=-16.4+i*4.7,l=5.4+(i%3)*1.5;s.cap([x,15.4+h,3],[x+.3,15.4+h+Math.min(l,3.4+o*.7),3.4],1.95,.35,red.t,{em:.35});if(i<7)s.cap([x+2.35,24+h+o,.6],[x+2.35,24+h+o-Math.min(l+.6,3.4+o*.7),1.2],1.95,.35,red.t,{em:.35})}
+ for(let i=0;i<9;i++){const f=i/8,y=16.4+h-Math.max(0,f-.35)*(17+open*5),z=-7+Math.min(f,.4)*30+(f>.4?(f-.4)*5:0);s.e(-3+sin(a+f*3)*2.6*f,y,z,5.4-f*1.5,1.7,2.4,i%4===3?red.g:red.r,{em:.25})}                                    // the tongue hangs over it
+ for(const k of[-1,1])s.e(k*9.4,28+h+o,.6,4,3.7,2,red.e,{em:1}).e(k*9.4+sin(a)*.9,27.4+h+o,2.5,1.45,2.1,.8,C.black);
+ s.box(sin(a)*1.2,40+h+o,-1+b*.2,17,6.4,1,C.dark);sign(s,'ТҮЦ',sin(a)*1.2,40+h+o,.6,1.9,C.amber);return s};
+M.mimic={yaws:[.18],n:8,scale:1.1,make:t=>hungry(t,.42+.3*sin(t*TAU*2))};
+M.mimicbite={yaws:[.18],n:2,scale:1.1,make:t=>hungry(t+.1,1.25)};
+/* The full microbus. Its side door is on the side you see, and it slides back. open: how far, 0 to 1. x is the way it faces */
+const minivan=open=>{const s=new Clay(),w=hex('#e3e8f1'),b=hex('#2f74cf'),g=hex('#1f2c46'),skin=['#d9b596','#c98f6b','#e3bfa0'].map(hex),hats=['#c2303a','#3a4056','#4f9a6b','#d9a441','#7d5bb5','#8a6a50'].map(hex),fog={em:.55};
+ s.box(-26,20,0,14,13,12.6,w).box(23,20,0,11,13,12.6,w).box(0,20,-11,12.4,13,1.6,w).box(0,8,0,12.4,1.4,12.6,C.dark).box(-3,33.4,0,37.4,1.5,12.8,w).e(-39.4,20,0,2.6,12.6,12.2,w);                       // the back, the front, and between them the way in
+ s.e(34,14.4,0,8,7.6,12.2,w).box(35.4,25.4,0,1.6,7.6,11.4,g,{rz:.36}).box(41.6,9.4,0,1,2.6,11,C.dark);
+ s.box(0,20.6,-8.8,12,11.6,.6,hex('#5a2c1c'),{em:.35}).box(0,31.6,0,11.6,.5,10,C.warm,{em:.9});
+ [[-7,13,2],[1,12.4,5],[8,13.6,1],[-4,20.6,0],[5,21,3],[-8,26.6,-1],[2,27.4,1]].forEach(([x,y,z],i)=>{s.e(x,y,z,4.4,4.6,4,skin[i%3],{em:.12}).e(x,y+3.2,z-.4,4.7,2.6,4.3,hats[i%6],{em:.1});for(const k of[-1,1])s.e(x+k*1.6,y+.2,z+3.8,.8,.9,.5,C.black)});      // how they all fit nobody knows
+ for(let i=0;i<3;i++)s.cap([-6+i*6,16+i*5,6],[-7+i*7.4,17+i*5+(i%2)*3,14.6],1.6,1.4,hats[(i+2)%6]);
+ for(const[x,h,c,o]of[[-26,10.4,C.warm,fog],[24.6,6.6,g,{}]])s.box(x,25.4,12.7,h,4.6,.5,c,o);for(let i=0;i<4;i++)s.e(-33+i*5,24.4+(i%2)*1.6,13.2,1.9,2.2,.5,skin[i%3],{em:.2});                                                     // faces against the glass
+ s.box(-26,12.6,12.8,14,2.5,.5,b).box(23,12.6,12.8,11,2.5,.5,b);
+ const x=-24.6*open,z=open?14.8:13.2;s.box(x,20,z,12.2,12.4,.8,w).box(x,25.4,z+.8,8.6,4.6,.4,C.warm,fog).box(x,12.6,z+.8,12.2,2.5,.4,b).box(x+9.4,18.6,z+1,1.6,.6,.5,C.black);if(!open)s.e(x-3,25,z+1.2,1.9,2.2,.4,skin[0],{em:.2}).e(x+4,24.4,z+1.2,1.9,2.2,.4,skin[1],{em:.2});
+ for(const X of[-25,25])for(const Z of[-11,11])s.e(X,6,Z,6.2,6.2,2.4,C.black).e(X,6,Z*1.2,2.7,2.7,.8,C.iron);
+ for(const Z of[-8.6,8.6])s.e(41.6,14.6,Z,1.7,2.4,2.8,C.warm,{em:1}).e(-41.6,16,Z*1.15,1.1,3.4,1.7,C.red,{em:.95});
+ s.box(-16,36,0,20,.8,10,C.iron).box(-26,39.6,1,7,3.6,7,hex('#c2303a')).box(-26,39.6,1,7.2,.7,7.2,hex('#f4f0e6')).box(-26,39.6,1,.8,3.8,7.2,hex('#f4f0e6')).box(-11,39,-1,6.4,3,6,hex('#4f79c9')).box(-11,39,-1,6.6,.6,6.2,hex('#f4f0e6'));                    // checked bags from the market on its roof
+ snow(s,-11,41.4,-1,6,5,2);snow(s,16,34.6,0,14,9,5);s.box(17,39,9,17.6,4.4,.9,C.dark);sign(s,'САППОРО',17,39,10,.82,C.amber);return s};
+M.micro={yaws:[.2],n:4,scale:1.2,make:t=>minivan([0,.4,.76,1][Math.floor(t*4+.01)%4])};
+M.k_micro=still(()=>{const s=new Clay(),c=hex('#c79a62');s.box(0,12,0,21,8.4,.8,c,{em:.12}).box(-14,12,.9,.4,8,.2,hex('#a87c48')).box(9,12,.9,.4,8,.2,hex('#a87c48'));sign(s,'САППОРО',0,12,1.1,.94,hex('#241a12'),.05);return s.cap([-16,19.6,0],[0,27,0],.5,.5,C.pale).cap([0,27,0],[16,19.6,0],.5,.5,C.pale)},1.4,[.2]);
 /* x is the way the car faces */
 const car=(paint,{on=0,taxi=0,snowy=0}={})=>()=>{const s=new Clay();
  s.box(0,9,0,27,4.4,11,paint).e(25,9.4,0,6,4.4,10.6,paint).e(-26,9.6,0,5,4.8,10.6,paint).box(-2,17,0,14,4,9,C.glass).e(12,14.5,0,7,3.6,8.8,C.glass).e(-16,15.5,0,6,4,8.8,C.glass).box(-2,21.4,0,13,.9,8.6,paint);

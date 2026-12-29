@@ -361,6 +361,27 @@ const hatch=(s,k=1,paint=hex('#eef1f6'),o)=>{
  B(27.6,6.6,0,.6,1.5,6.2,black);B(28.2,8.9,0,.3,.7,1.2,hex('#5aa9f0'),{em:.6});B(-22.8,17.6,0,1.4,2.2,7.2,glass);B(-27.2,9.4,0,.4,1.3,3.6,hex('#f6f2e4'),{em:.3});return s};
 M.ride={yaws:[.35,-.35,1.2,-1.2],n:1,scale:.98,make:()=>hatch(new Clay())};
 /* somebody's speaker, with a strap and its lights on */
+/* ---- The lid thief, what he carries off and what he leaves open ---- */
+const IRON=hex('#7b86a0'),IRON2=hex('#4e5872');
+/* a manhole lid. up: standing on its edge, turned by q */
+const cover=(s,x,y,z,r,q=0,up=0)=>{const at=(a,d)=>up?[x+cos(a)*d,y+sin(a)*d,z]:[x+cos(a)*d,y,z+sin(a)*d];if(up)s.e(x,y,z,r,r,1.5,IRON2,{em:.1});else s.e(x,y,z,r,1.3,r,IRON2,{em:.1});
+ for(let i=0;i<22;i++){const a=i/22*TAU+q,[X,Y,Z]=at(a,r*.93);s.e(X,Y,Z,1.5,1.5,1.7,IRON,{em:.2})}
+ for(let i=0;i<6;i++){const a=i/6*TAU+q,[X,Y,Z]=at(a,r*.5);if(up)s.e(X,Y,Z+1.4,1.7,1.7,.6,hex('#aab6d0'),{em:.3});else s.e(X,Y+1.1,Z,1.7,.6,1.7,hex('#aab6d0'),{em:.3})}return s};
+M.lid={yaws:[.5,-.5],n:8,scale:1.16,make(t){const w=hex('#e8ecf6'),k=hex('#2b3146'),v=hex('#5a6b3f');
+ const s=body({leg:hex('#3a4056'),boot:hex('#2a2622'),body:k,skin:k,stride:.72,lean:.22},t);
+ for(let i=0;i<5;i++)s.e(s.cx-.2,s.cy-6.4+i*3.3,0,5.5,1.75,6.9,i%2?k:w,{em:i%2?0:.12});s.e(s.cx-3.6,s.cy+1,0,3.4,8,6.4,v);                                              // a striped jumper and a vest
+ s.e(s.hx-.4,s.hy+.6,0,5.2,5.8,5.1,k).e(s.hx+3.4,s.hy+1,0,1.9,1.5,3.9,K.skin).e(s.hx-1,s.hy+6,0,1.9,1.7,1.9,w);eyes(s,K.lamp,5,1.1,1.7,.95);                            // a woollen mask, and only the eyes
+ const q=sin(t*TAU)*3;arm(s,1,[s.cx+9,s.cy-3+q,7.4],k,hex('#c98a5a'),2.1);arm(s,-1,[s.cx+7,s.cy-3-q,-7.4],k,hex('#c98a5a'),2.1);
+ return s.cap([s.cx+9.6,s.cy-9+q,7.6],[s.cx+10.4,s.cy+10+q,7.6],1.05,1.05,hex('#aeb9d2'),{em:.2}).cap([s.cx+10.4,s.cy+10+q,7.6],[s.cx+14.6,s.cy+11.4+q,7.6],1.05,.8,hex('#aeb9d2'),{em:.2}).cap([s.cx+14.6,s.cy+11.4+q,7.6],[s.cx+14.8,s.cy+8+q,7.6],.9,.5,hex('#aeb9d2'),{em:.2})}};
+/* the tout of the microbus: a cap, a leather jacket, one hand up and the fares in the other */
+M.tout={yaws:[.45,-.45],n:6,scale:1.18,make(t){const j=hex('#4a3226'),u=sin(t*TAU),s=body({leg:hex('#2b3a66'),boot:hex('#e8ecf6'),body:j,skin:K.skin,stride:.12,lean:.1},t);
+ for(let i=0;i<4;i++)s.e(s.cx-.3,s.cy-6+i*4.2,0,5.9,2.5,7.2,i%2?j:hex('#5d4030'));s.e(s.cx+4.6,s.cy+4,0,1.6,4.6,2,hex('#e94b5b'),{em:.1});for(const z of[-2.6,2.6])s.box(-.6,11,z*1.75,.7,8,.4,hex('#f4f6ff'),{em:.15});                         // a red scarf, and stripes down his trousers
+ s.e(s.hx-.4,s.hy+3.6,0,5.6,2.7,5.5,hex('#20232e')).e(s.hx+4.4,s.hy+2.8,0,3.2,.9,4,hex('#20232e')).e(s.hx+4.2,s.hy-2.4,0,1.5,1.5+u*.5,1.9,K.black);eyes(s,K.black,4.6,.4,1.8,.8);
+ arm(s,1,[s.cx+5+u*2.4,s.cy+23+u*1.6,9+u*2],j,K.skin,2.2);arm(s,-1,[s.cx+9,s.cy-1,-6.4],j,K.skin,2.2);for(let i=0;i<4;i++)s.box(s.cx+11,s.cy+1.6+i*1.2,-6.4+i*.5,3.4,.45,1.9,i%2?hex('#7fbf8a'):hex('#d98f6a'),{em:.25});return s}};
+M.klid={yaws:[0],n:6,scale:1.12,make:t=>cover(new Clay(),0,12.6,0,11.4,t*TAU/6,1)};
+M.lidflat=still(()=>cover(new Clay(),0,1.6,0,12.4),1.05);
+/* the open well: a dark hole with a stone rim, and the snow round it has melted */
+M.well=still(()=>{const s=new Clay();for(let i=0;i<30;i++){const a=i/30*TAU;s.e(cos(a)*18.4,.3,sin(a)*17,2.7,.9,2.5,i%5?hex('#59627a'):hex('#8b95ad'))}s.e(0,.5,0,16.6,.5,15.2,hex('#07080d'));for(let i=0;i<9;i++){const a=.5+i*.26;s.e(cos(a)*13.6,1,-sin(a)*12.4,2,.5,1.5,hex('#c9692c'),{em:.75})}return s},1.1);
 M.speaker=still(()=>{const s=new Clay(),c=hex('#2f9e97'),d=hex('#1f6f74');s.cap([-9.5,8,0],[9.5,8,0],6.6,6.6,c,{em:.12});for(let i=0;i<8;i++)for(let j=0;j<5;j++){const q=.35+j*.5;s.e(-8.4+i*2.4,8+cos(q)*6.7,sin(q)*6.7,.75,.75,.75,(i+j)%2?d:hex('#54c9c0'))}
  for(const k of[-1,1]){s.e(k*13.4,8,0,2.6,5.4,5.4,hex('#2a3145')).e(k*15.4,8,0,1.2,3.4,3.4,K.red,{em:1});ring(s,14,5.8,(a,b)=>s.e(k*12.4,8+a,b,.9,.9,.9,hex('#ff8a3c'),{em:.8}))}
  s.box(0,8.6,6.8,3.6,1.5,.4,hex('#f4f6fb'),{em:.55});for(let i=0;i<9;i++){const q=i/8*Math.PI;s.e(-9+cos(q)*4.4,14.4+sin(q)*3.4,0,1,1,1.4,hex('#ffb13d'))}for(const x of[-6,6])s.box(x,1.6,2,1.4,1,2.6,K.black);return s},1.15,[.35]);
@@ -400,6 +421,8 @@ M.k_snap=find(s=>{const r={rz:-.1};s.box(0,11,0,10.4,11,.7,hex('#f3ead2'),{em:.1
 M.k_widow=find(s=>{s.box(0,6,0,12.5,6,6.6,hex('#b2543f'));for(let i=0;i<3;i++)s.e(-7.4+i*7.4,6,6.5,2.3,2.6,.7,hex('#ffb13d'),{em:.95});for(let i=0;i<7;i++)s.e(-9+i*3,12.2+(i%2),-1+(i%3),2.4,1.1,2.4,i%3?hex('#3b3230'):hex('#ff8a3c'),i%3?{}:{em:.8});return s.e(-9,17,0,1,1.8,1,hex('#b9ada0')).e(4,18.4,0,1,2,1,hex('#b9ada0'))});
 M.k_meter=find(s=>{s.box(0,2.2,0,12.4,2.2,6.4,hex('#2c3042')).box(0,10,0,11.4,5.8,4.4,hex('#ffe08a'),{em:.8}).box(0,16.4,0,9.6,.9,3.6,hex('#c99a2e'));for(let i=0;i<4;i++)s.box(-6.6+i*4.4,10,4.6,1.5,3.4,.3,hex('#2a2f45'));return s.cap([-8,2,5],[-14,1,8],.9,.8,K.iron).cap([-14,1,8],[-17,3,9],.8,.7,K.iron).e(-17.6,3.6,9.2,1.3,1.3,1.3,hex('#d9b04a'))});
 M.k_hare=find(s=>{const f=hex('#b59a7c'),d=hex('#8f7558');s.e(0,7,0,10.4,6.4,8,f).e(0,5,6,8.6,3.6,3.4,hex('#d9c4a4')).e(0,2.4,1,9.4,2,7.4,d);for(const k of[-1,1])s.cap([k*5,11,0],[k*8.4,25,0],3,2.1,f).cap([k*5.2,13,1.8],[k*8,23.4,1.6],1.4,1,hex('#f0c9c0'));return s});
+M.k_lid=find(s=>{const c=hex('#aeb9d2'),o={em:.3};s.cap([-9,3,0],[4,17,0],1.7,1.7,c,o);for(let i=0;i<9;i++){const a=2.3-i*.42;s.e(8+cos(a)*4.8,18+sin(a)*4.8,0,1.7,1.7,1.7,c,o)}return s.cap([-13,3.4,0],[-6,2.4,0],1.9,1.9,hex('#8a5a34')).e(-9.4,2.4,0,2.4,2.4,2.4,hex('#a8703f'))});
+M.k_mimic=find(s=>{const r={rz:-.16,em:.3};s.box(1,11,0,11.4,7.6,.8,hex('#ffcf5a'),r).e(-7.6,14.4,1,1.7,1.7,.5,K.black);for(let i=0;i<3;i++)s.box(2.4,14.6-i*3,1.1,6.4-i,.8,.3,hex('#8a3a2c'),{rz:-.16});for(let i=0;i<5;i++)s.cap([-4+i*3.4,3.6-i*.5,.6],[-3.6+i*3.4,1-i*.5,.6],1.2,.3,hex('#f4f6ff'),{em:.3});let q=[-7.6,14.4,1.4];for(let i=1;i<6;i++){const n=[-7.6-i*1.2,14.4+i*1.9+sin(i)*.8,1.4];s.cap(q,n,.6,.6,hex('#e94b5b'));q=n}return s});
 M.k_singer=find(s=>s.cap([-9,4,0],[5,12.4,0],2,2.9,K.black).cap([-3,7.6,0],[-1,8.8,0],2.9,2.9,K.gold,{em:.3}).e(8,14.4,0,5,5,5,K.steel,{em:.35}).cap([5.6,12.8,0],[6.4,13.2,0],5,5,K.iron));
 M.k_conductor=find(s=>{const c=K.steel,o={em:.2};s.cap([-9,4,0],[5,9.6,0],1.8,1.8,c,o).cap([-9,17,0],[5,11.6,0],1.8,1.8,c,o).e(5,10.6,0,3.2,3.2,2.2,K.iron).e(5,10.6,2,1.2,1.2,.8,K.gold,{em:.5}).box(11,13.4,0,5.4,1.6,2.2,c,{...o,rz:.12}).box(11,7.8,0,5.4,1.6,2.2,c,{...o,rz:-.12});return s.box(12.6,10.6,0,4.6,.5,5.4,hex('#ff8fa6'),{em:.35}).e(12,11.4,2.4,.9,.5,.9,K.black)});
 M.k_count=find(s=>{const c=hex('#7a4a33'),d=hex('#96603f');s.box(0,3,0,5.6,3,3.4,hex('#5c4638')).e(0,10,0,6.2,6,3.2,c);for(let i=0;i<4;i++){const x=-4.4+i*2.95,h=20.6-Math.abs(i-1.4)*1.5;s.cap([x,12,0],[x*1.3,h,.4],1.7,1.4,i%2?c:d)}return s.cap([5,8,.6],[10.6,13.4,1.4],1.8,1.5,d).e(0,9.4,3,2.2,2.2,.5,d)});
@@ -456,15 +479,18 @@ M.ovoo=still(()=>{const s=new Clay(),st=['#9aa3b8','#7f889e','#b7bfd0','#6d758a'
 UB.pieces(M,{Clay,still,hex});
 
 /* The decoy and its evolved form, and what else lies in the snow piles */
-M.snowman=still(()=>{const s=new Clay();s.e(0,9,0,11,9.6,10.4,SNOW).e(0,23,0,8,7.4,7.6,SNOW2).e(0,34.6,0,6.2,6,6,SNOW);
- for(const k of[-1,1])s.e(4.6,36.2,k*2.4,1.2,1.4,1.2,K.black).cap([0,25,k*7],[3,31,k*15],.8,.6,K.wood).cap([2.2,29.6,k*13],[6,31.6,k*15],.6,.5,K.wood);
+const snowman=head=>()=>{const s=new Clay();s.e(0,9,0,11,9.6,10.4,SNOW).e(0,23,0,8,7.4,7.6,SNOW2);if(head)s.e(0,34.6,0,6.2,6,6,SNOW);
+ for(const k of[-1,1]){if(head)s.e(4.6,36.2,k*2.4,1.2,1.4,1.2,K.black);s.cap([0,25,k*7],[3,31,k*15],.8,.6,K.wood).cap([2.2,29.6,k*13],[6,31.6,k*15],.6,.5,K.wood)}
  for(let i=0;i<3;i++)s.e(7.6,20+i*3.6,0,1,1,1,K.black);
- return s.cap([5.6,34.4,0],[11.6,33.8,0],1.4,.4,hex('#ff8a3c'),{em:.3}).e(0,29.4,0,6.8,1.9,6.8,K.red).cap([4,28.6,3],[6.4,20.6,4.4],1.7,1.5,K.red).box(0,41.6,0,4.6,3.2,4.6,hex('#5a86c9')).box(0,44.9,0,5.2,.6,5.2,hex('#9cc0f0'))},1.15,[.62]);
-M.winterman=still(()=>{const s=new Clay(),c=hex('#2f62c4'),w=hex('#f2f6ff');s.cap([0,4,0],[0,30,0],12.4,7.4,c,{em:.12}).e(0,2.6,0,13.2,2.6,12.6,w).e(0,17,0,10.6,1.7,10.2,K.gold,{em:.3});
+ if(head)s.cap([5.6,34.4,0],[11.6,33.8,0],1.4,.4,hex('#ff8a3c'),{em:.3});s.e(0,29.4,0,6.8,1.9,6.8,K.red).cap([4,28.6,3],[6.4,20.6,4.4],1.7,1.5,K.red);
+ return head?s.box(0,41.6,0,4.6,3.2,4.6,hex('#5a86c9')).box(0,44.9,0,5.2,.6,5.2,hex('#9cc0f0')):s};
+const winterman=head=>()=>{const s=new Clay(),c=hex('#2f62c4'),w=hex('#f2f6ff');s.cap([0,4,0],[0,30,0],12.4,7.4,c,{em:.12}).e(0,2.6,0,13.2,2.6,12.6,w).e(0,17,0,10.6,1.7,10.2,K.gold,{em:.3});
  for(let i=0;i<6;i++)s.e(10.4-i*.75,5.4+i*4,0,1.7,2.3,1.9,w);
  for(const k of[-1,1])s.cap([0,29,k*7],[7,21,k*12],3.4,2.9,c,{em:.12}).e(7.6,20.2,k*12.4,3.1,2.6,3.1,w);
- s.e(0,39,0,6.2,6.2,6,K.skin).e(4.2,31.6,0,4.6,8.4,5.2,w).e(5.6,37.4,0,1.8,1.6,3.8,w);for(const k of[-1,1])s.e(5.4,40.8,k*2.3,.9,1,.9,K.black);
- return s.e(0,44,0,7.2,2.1,7,w).e(-.6,48,0,5.8,4.4,5.6,c,{em:.12}).e(-1,52.4,0,2.1,2.1,2.1,w).cap([9,0,13],[9,50,13],1,1,hex('#c9dcff')).e(9,52.6,13,3.4,3.4,3.4,hex('#8fe3ff'),{em:1})},1.2,[.62]);
+ if(head){s.e(0,39,0,6.2,6.2,6,K.skin).e(4.2,31.6,0,4.6,8.4,5.2,w).e(5.6,37.4,0,1.8,1.6,3.8,w);for(const k of[-1,1])s.e(5.4,40.8,k*2.3,.9,1,.9,K.black);
+  s.e(0,44,0,7.2,2.1,7,w).e(-.6,48,0,5.8,4.4,5.6,c,{em:.12}).e(-1,52.4,0,2.1,2.1,2.1,w)}
+ return s.cap([9,0,13],[9,50,13],1,1,hex('#c9dcff')).e(9,52.6,13,3.4,3.4,3.4,hex('#8fe3ff'),{em:1})};
+M.snowman=still(snowman(1),1.15,[.62]);M.snowman0=still(snowman(0),1.15,[.62]);M.winterman=still(winterman(1),1.2,[.62]);M.winterman0=still(winterman(0),1.2,[.62]);
 M.wallet=still(()=>{const s=new Clay().box(0,6.4,0,10.4,6.4,2.2,hex('#7a4a2c')).box(0,6.4,2.3,9.2,5.2,.3,hex('#94603a')).box(7.4,6.6,2.8,3,1.9,.5,hex('#5c3720')).e(6.6,6.6,3.5,.9,.9,.5,K.gold,{em:.5});['#7fd39a','#8db6ff','#ff9fb0'].map(hex).forEach((c,i)=>s.box(-3+i*3,13.6+i*1.5,-.8+i*.6,7,3,.3,c,{em:.3,rz:.1-i*.12}));return s},1.15);
 M.cone=still(()=>{const s=new Clay().cap([0,0,0],[0,13,0],.9,5.4,hex('#d9a050'));for(let i=0;i<9;i++){const q=i*2.4,y=3+i*1.2;s.e(cos(q)*(y*.36+1),y,sin(q)*(y*.36+1),.8,.8,.8,hex('#a8742f'))}
  for(let i=0;i<26;i++){const f=i/25,q=f*TAU*2.6,r=5.2*(1-f*.86);s.e(cos(q)*r,14.6+f*10.6,sin(q)*r,2.9-f*1.2,2.1,2.9-f*1.2,i%7===3?hex('#ff9fb8'):hex('#fff4e2'),{em:.22})}return s},1.15);

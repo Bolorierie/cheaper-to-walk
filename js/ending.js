@@ -27,7 +27,21 @@ function paint(c,list,X,Y,cw=5,ch=8,off=0){
  g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,X*cw,Y*ch);g.font=`700 ${ch*1.125}px ${Render.FONT}`;g.textAlign='center';g.textBaseline='middle';
  for(const{i,j,s,r,g:q,b}of list){const u=Math.min(3,240/Math.max(r,q,b,50));g.fillStyle=off?'#3a4363':`rgb(${r*.35|0},${q*.35|0},${b*.35|0})`;g.globalAlpha=off?.35:1;g.fillRect(i*cw,j*ch,cw,ch);g.globalAlpha=1;if(off&&(i+j)%2)continue;
   g.fillStyle=off?'#59627a':`rgb(${Math.min(255,r*u)|0},${Math.min(255,q*u)|0},${Math.min(255,b*u)|0})`;g.fillText(off?'?':s,i*cw+cw/2,j*ch+ch*.5625)}}
-return{cells,paint}})();
+/* the arrow of the level-up page: an outline turned into letters, with a dark side to it and stripes that stay behind as it shoots up.
+   A letter that is only half covered is half as strong, so its slopes stay smooth. 104 by 88 is the size of the outline */
+const UP={X:26,Y:14,w:104,h:88,stops:[[0,[255,255,255]],[.4,[143,251,232]],[1,[63,214,189]]],side:[[.25,[28,122,112]],[.5,[28,122,112]],[.75,[28,122,112]],[.99,[20,82,79]]]};let up=null;
+function arrow(){
+ const box=(a,b)=>[[28,a],[68,a],[68,b],[28,b]],head=[[48,2],[92,43],[68,43],[68,62],[28,62],[28,43],[4,43]],fade=(x,y)=>{const f=Math.max(0,Math.min(1,(y-2)/60)),[a,b,c]=UP.stops,[p,q]=f<b[0]?[a,b]:[b,c];return mixed(p[1],q[1],(f-p[0])/(q[0]-p[0]))};
+ const mixed=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),within=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[u,v]=P[j];if((b>y)!==(v>y)&&x<(u-a)*(y-b)/(v-b)+a)c=!c}return c};
+ const layers=[];for(const[P,deep,c]of[[box(79,82),5,()=>[31,131,117]],[box(68,73.5),6,()=>[37,160,141]],[head,7,fade]]){for(const[k,s]of[...UP.side].reverse())layers.push([P,deep*k,deep*.45*k,()=>s]);layers.push([P,0,0,c])}
+ const out=[];for(let j=0;j<UP.Y;j++)for(let i=0;i<UP.X;i++){let c=[0,0,0],a=0;
+  for(const[P,dx,dy,f]of layers){let n=0;for(let q=0;q<24;q++)if(within(P,(i+(q%4+.5)/4)/UP.X*UP.w-dx,(j+(Math.floor(q/4)+.5)/6)/UP.Y*UP.h-dy))n++;if(!n)continue;n/=24;c=mixed(c,f((i+.5)/UP.X*UP.w,(j+.5)/UP.Y*UP.h),n);a=1-(1-a)*(1-n)}
+  if(a>.12)out.push({i,j,a,c,s:INK[Math.min(10,3+Math.floor((c[0]+c[1]+c[2])/765*8.5))]})}
+ return out}
+function rise(c){
+ const g=c&&c.getContext&&c.getContext('2d'),D=2,cw=5,ch=8;if(!g||!g.fillText)return;c.width=UP.X*cw*D;c.height=UP.Y*ch*D;g.setTransform(D,0,0,D,0,0);g.font=`700 ${ch*1.125}px ${Render.FONT}`;g.textAlign='center';g.textBaseline='middle';
+ for(const{i,j,a,c:k,s}of up||=arrow()){g.globalAlpha=a;g.fillStyle=`rgb(${k.map(v=>v*.42|0)})`;g.fillRect(i*cw,j*ch,cw,ch);g.fillStyle=`rgb(${k.map(v=>v|0)})`;g.fillText(s,i*cw+cw/2,j*ch+ch*.5625)}g.globalAlpha=1}
+return{cells,paint,rise}})();
 
 const Ending=(()=>{
 'use strict';

@@ -103,7 +103,7 @@ void main(){
  g=mix(g,vec3(.700,.715,.800),smoothstep(.44,.66,n2.g+(bh.z-.5)*.40)*.88);
  g=mix(g,vec3(.290,.440,.690),smoothstep(.56,.74,n1.g*.6+n3.b*.4+(bh.x-.5)*.30)*.75);
  g=mix(g,vec3(dot(g,vec3(.35,.4,.25)))*vec3(1.35,1.36,1.5),min(1.,uFlash*.85+near*.0));
- col=mix(col+g*best*L*${f1(LOOK.ink)},col*mix(vec3(1.),vec3(.52,.60,.76),min(1.,best*1.25)),uDay);   /* pale strokes at night, blue ones on bright snow */
+ col=mix(col+g*best*L*${f1(LOOK.ink)},col*mix(vec3(1.),vec3(.70,.77,.88),min(1.,best*1.25)),uDay);   /* pale strokes at night, blue ones on bright snow */
 
  /* dirt: rows of 0 Q 8 B */
  vec2 cs=vec2(5.6,8.4),cc=w/cs,id=floor(cc),f=cc-id;vec4 h=rnd(id+vec2(77.,31.));vec2 mid=(id+.5)*cs;
