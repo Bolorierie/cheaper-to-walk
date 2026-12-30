@@ -29,7 +29,7 @@ const LOOK={edge:1.7,tufts:.5,ink:.36,road:.45,sparkle:.25,flakes:450},f1=n=>n.t
 /* ---------- shaders ---------- */
 const COMMON=`#version 300 es
 precision highp float;precision highp int;
-uniform vec2 uRes,uView,uCam;uniform float uT,uFlash,uDawn,uK,uRain,uDim,uSmoke,uDay,uPower;uniform vec3 uLamp;uniform float uGlow;uniform vec2 uMan;uniform vec3 uTone;uniform vec4 uBus;uniform vec3 uRoom;uniform vec3 uMelt[8];      /* the floor of the trolleybus while you are in it: middle, half length, half depth */
+uniform vec2 uRes,uView,uCam;uniform float uT,uFlash,uDawn,uK,uRain,uDim,uSmoke,uDay,uPower,uCalm;uniform vec3 uLamp;uniform float uGlow;uniform vec2 uMan;uniform vec3 uTone;uniform vec4 uBus;uniform vec3 uRoom;uniform vec3 uMelt[8];      /* the floor of the trolleybus while you are in it: middle, half length, half depth */
 uniform sampler2D uGlyph,uMap,uNoise,uRand,uPicA,uPicN,uStreet;
 vec4 rnd(vec2 c){return texelFetch(uRand,ivec2(c)&255,0);}
 /* character lookup: f runs 0..1 inside the cell, px is the cell height on screen */
@@ -94,7 +94,7 @@ void main(){
  vec3 col=mix(bed*(mix(.06,.26,uPower)+L*.92)+lamps*.92*(vec3(.33,.32,.31)*mix(.72,1.,drift)-bed),mix(vec3(.036,.038,.054),vec3(.135,.140,.160),uDay)*(mix(.2,.6,uPower)+L*.9),dirt);
 
  /* tufts: strokes combed by the wind, only here and there */
- float tuft=smoothstep(.50,.74,n2.g*.55+n3.r*.45)*${f1(LOOK.tufts)}+${f1(LOOK.tufts*.07)};
+ float tuft=smoothstep(.50,.74,n2.g*.55+n3.r*.45)*${f1(LOOK.tufts)}*(1.-.35*uCalm)+${f1(LOOK.tufts*.07)};
  vec2 gs=vec2(4.7,6.2),gc=w/gs,ic=floor(gc);
  float gust=texture(uNoise,w/620.+vec2(uT*.028,uT*.011)).r;
  float ang=1.30+(texture(uNoise,w/1150.+.53).r-.5)*3.2+(n1.a-.5)*1.0+sin(w.x*.013+w.y*.008+uT*1.7)*.10*uRain+(gust-.5)*1.5*(.4+.6*uRain);
@@ -114,7 +114,7 @@ void main(){
  g=mix(g,vec3(.700,.715,.800),smoothstep(.44,.66,n2.g+(bh.z-.5)*.40)*.88);
  g=mix(g,vec3(.290,.440,.690),smoothstep(.56,.74,n1.g*.6+n3.b*.4+(bh.x-.5)*.30)*.75);
  g=mix(g,vec3(dot(g,vec3(.35,.4,.25)))*vec3(1.35,1.36,1.5),min(1.,uFlash*.85+near*.0));
- col=mix(col+g*best*L*${f1(LOOK.ink)},col*mix(vec3(1.),vec3(.70,.77,.88),min(1.,best*1.25)),uDay);   /* pale strokes at night, blue ones on bright snow */
+ col=mix(col+g*best*L*${f1(LOOK.ink)}*(1.-.4*uCalm),col*mix(vec3(1.),vec3(.70,.77,.88),min(1.,best*1.25)*(1.-.4*uCalm)),uDay);   /* pale strokes at night, blue ones on bright snow */
 
  /* dirt: rows of 0 Q 8 B */
  vec2 cs=vec2(5.6,8.4),cc=w/cs,id=floor(cc),f=cc-id;vec4 h=rnd(id+vec2(77.,31.));vec2 mid=(id+.5)*cs;
@@ -134,13 +134,13 @@ void main(){
  /* snow crystals that catch the light */
  vec4 fh=rnd(floor(w/8.)+vec2(19.,140.));vec2 ff=w-(floor(w/8.)+.5+(fh.xy-.5)*.6)*8.;
  float fz=smoothstep(.60,.70,n3.r*.5+n1.g*.5)*(1.-dirt);
- if(fh.z<${f1(.26*LOOK.sparkle)}*fz){float b=smoothstep(1.7,.2,length(ff))*(.45+.55*sin(uT*1.6+fh.w*40.));col+=mix(vec3(.60,.72,1.),vec3(1.),fh.w)*max(b,0.)*(L*.7+uFlash*1.4);}
+ if(uCalm<.5&&fh.z<${f1(.26*LOOK.sparkle)}*fz){float b=smoothstep(1.7,.2,length(ff))*(.45+.55*sin(uT*1.6+fh.w*40.));col+=mix(vec3(.60,.72,1.),vec3(1.),fh.w)*max(b,0.)*(L*.7+uFlash*1.4);}
  /* wet shine that lights up under lightning and the lantern */
  vec4 sg=rnd(floor(w/13.)+vec2(63.,4.));vec2 sf=w-(floor(w/13.)+.5+(sg.xy-.5)*.46)*13.;
  if(sg.z<.40*dirt){float k=max(0.,1.-length(sf*vec2(.85,1.15))/(2.4+2.0*sg.w));col+=FL*k*k*(3.-2.*k)*(uFlash*.95*sh+lp*.10+.03*sh)*uRain;}
  /* snowflakes landing: a symbol appears for a moment */
  vec4 q=rnd(id+vec2(131.,17.));float s=uT*(.5+q.y*.4)+q.z*9.,sf2=fract(s);vec4 z=rnd(id+vec2(floor(s)*17.,floor(s)*5.));
- if(z.x<${f1(.03*LOOK.sparkle)}*uRain&&sf2<.42){int k=sf2<.09?46:sf2<.26?42:sf2<.35?43:46;col+=vec3(.80,.86,.98)*glyph(k,f,px).r*(1.-sf2*1.7)*(mix(.05,.22,uPower)+L*.75);}
+ if(uCalm<.5&&z.x<${f1(.03*LOOK.sparkle)}*uRain&&sf2<.42){int k=sf2<.09?46:sf2<.26?42:sf2<.35?43:46;col+=vec3(.80,.86,.98)*glyph(k,f,px).r*(1.-sf2*1.7)*(mix(.05,.22,uPower)+L*.75);}
  o=vec4(fin(col,gl_FragCoord.xy),1.);
 }`;
 
@@ -314,14 +314,16 @@ function figure(name,x,y,o={}){
  const s=o.scale||1,g=o.fall||UPRIGHT,X=(flip?-1:1)*top[0]*s*g[1],Z=top[1]*s*g[2],c=Math.cos(g[0]),n=Math.sin(g[0]),me=queue[queue.length-1],behind=/dog/.test(name)&&yaw<-.3;      // the box on the dog's back is in front of its head then
  queue.push({...me,f:Models.sheet.crown.frames[0][0],flip:false,x:x+X*c+Z*n,z:me.z+Z*c-X*n,s:s*top[2],sort:me.sort+(behind?-.01:.01),flat:1});
 }
-const char=(c,x,y,size,rot,col,a=1,o=0)=>{if(gly.n>=gly.max)return;const d=gly.d,i=gly.n++*12;d[i]=x;d[i+1]=y;d[i+2]=size;d[i+3]=rot;d[i+4]=col[0];d[i+5]=col[1];d[i+6]=col[2];d[i+7]=a;d[i+8]=c;d[i+9]=o&1?1:0;d[i+10]=o&2?.85:o&4?-1:0;d[i+11]=1};
+let shine=1;
+const char=(c,x,y,size,rot,col,a=1,o=0)=>{if(gly.n>=gly.max)return;if(shine<1&&o&1)a*=.6;const d=gly.d,i=gly.n++*12;d[i]=x;d[i+1]=y;d[i+2]=size;d[i+3]=rot;d[i+4]=col[0];d[i+5]=col[1];d[i+6]=col[2];d[i+7]=a;d[i+8]=c;d[i+9]=o&1?1:0;d[i+10]=o&2?.85:o&4?-1:0;d[i+11]=1};
 const mark=(c,x,y,size,rot,col,a=1,glow=0,wide=1)=>{if(low.n>=low.max)return;const d=low.d,i=low.n++*12;d[i]=x;d[i+1]=y;d[i+2]=size;d[i+3]=rot;d[i+4]=col[0];d[i+5]=col[1];d[i+6]=col[2];d[i+7]=a;d[i+8]=c;d[i+9]=glow;d[i+10]=-1;d[i+11]=wide};   // lies on the ground, under everybody
 const text=(s,x,y,size,col,a=1)=>{for(let i=0;i<s.length;i++)if(s[i]!==' ')char(s.charCodeAt(i),x+(i-(s.length-1)/2)*size*.56,y,size,0,col,a,2)};
-const halo=(x,y,r,col,a=1)=>char(0,x,y,r*2,0,col,a);        // soft glow drawn over everything
-const light=(x,y,r,col,a=1,shade=0)=>{if(lit.n>=lit.max)return;const d=lit.d,i=lit.n++*8;d[i]=x;d[i+1]=y;d[i+2]=r;d[i+3]=r*.8;d[i+4]=col[0]*a;d[i+5]=col[1]*a;d[i+6]=col[2]*a;d[i+7]=shade};
-const begin=()=>{queue.length=0;gly.n=low.n=0;lit.n=0};
+const soft=k=>{shine=k};                         // soft: how bright the glows and lights are that are drawn from here on, until the next picture
+const halo=(x,y,r,col,a=1)=>char(0,x,y,r*2,0,col,a*shine);  // soft glow drawn over everything
+const light=(x,y,r,col,a=1,shade=0)=>{if(lit.n>=lit.max)return;a*=shine;const d=lit.d,i=lit.n++*8;d[i]=x;d[i+1]=y;d[i+2]=r;d[i+3]=r*.8;d[i+4]=col[0]*a;d[i+5]=col[1]*a;d[i+6]=col[2]*a;d[i+7]=shade};
+const begin=()=>{shine=1;queue.length=0;gly.n=low.n=0;lit.n=0};
 const WHITE=[1,1,1],NOBUS=[0,0,0,0],pools=new Float32Array(24);
-function use(pr,e){gl.useProgram(pr.p);const u=pr.u;gl.uniform2f(u.uRes,cv.width,cv.height);gl.uniform2f(u.uView,vw,vh);gl.uniform2f(u.uCam,e.x,e.y);gl.uniform1f(u.uT,e.t);gl.uniform1f(u.uFlash,e.flash);gl.uniform1f(u.uDawn,e.dawn);gl.uniform1f(u.uK,K);gl.uniform1f(u.uRain,e.rain);gl.uniform1f(u.uDim,e.dim??1);gl.uniform1f(u.uSmoke,e.smoke||0);gl.uniform1f(u.uDay,e.day||0);gl.uniform1f(u.uPower,e.power??1);
+function use(pr,e){gl.useProgram(pr.p);const u=pr.u;gl.uniform2f(u.uRes,cv.width,cv.height);gl.uniform2f(u.uView,vw,vh);gl.uniform2f(u.uCam,e.x,e.y);gl.uniform1f(u.uT,e.t);gl.uniform1f(u.uFlash,e.flash);gl.uniform1f(u.uDawn,e.dawn);gl.uniform1f(u.uK,K);gl.uniform1f(u.uRain,e.rain);gl.uniform1f(u.uDim,e.dim??1);gl.uniform1f(u.uSmoke,e.smoke||0);gl.uniform1f(u.uDay,e.day||0);gl.uniform1f(u.uPower,e.power??1);gl.uniform1f(u.uCalm,e.calm||0);
  gl.uniform3f(u.uLamp,e.lx,e.ly,e.lr);gl.uniform1f(u.uGlow,e.glow);{const n=e.tone||WHITE;gl.uniform3f(u.uTone,n[0],n[1],n[2])}gl.uniform2f(u.uMan,e.lx,e.ly);if(u.uBus){const b=e.bus||NOBUS;gl.uniform4f(u.uBus,b[0],b[1],b[2],b[3])}if(u.uRoom){const b=e.room||NOBUS;gl.uniform3f(u.uRoom,b[0],b[1],b[2])}if(u['uMelt[0]']){pools.fill(0);(e.melt||[]).slice(-8).forEach((m,i)=>{pools[i*3]=m.x;pools[i*3+1]=m.y;pools[i*3+2]=m.r*Math.min(1,m.l*.7)});gl.uniform3fv(u['uMelt[0]'],pools)}['uGlyph','uMap','uNoise','uRand','uPicA','uPicN','uStreet'].forEach((n,i)=>{if(u[n])gl.uniform1i(u[n],i)})}
 function end(e){
  queue.sort((a,b)=>a.sort-b.sort);spr.n=Math.min(queue.length,spr.max);const d=spr.d;
@@ -348,5 +350,5 @@ function repaint(list){
  for(const k of[gl.UNPACK_ROW_LENGTH,gl.UNPACK_SKIP_PIXELS,gl.UNPACK_SKIP_ROWS])gl.pixelStorei(k,0);
 }
 letters();
-return{repaint,ice,resize,zoom,begin,end,figure,char,mark,text,halo,light,letters,FONT,cv,gl,get vw(){return vw},get vh(){return vh},get K(){return K}};
+return{repaint,ice,resize,zoom,begin,end,figure,char,mark,text,halo,light,soft,letters,FONT,cv,gl,get vw(){return vw},get vh(){return vh},get K(){return K}};
 });

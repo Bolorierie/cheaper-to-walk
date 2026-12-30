@@ -14,7 +14,7 @@ window.WORDS_MN={
 'Drag to walk':'Чирээд алхана','Tap with a second finger to block':'Хоёр дахь хуруугаараа товшоод хамгаална',
 'High score {}':'Дээд оноо {}','points':'оноо','New high score!':'Шинэ дээд оноо!',
 'Distance':'Алхсан зам','Enemies':'Дайсан','Clean blocks':'Төгс хамгаалалт','Bosses':'Босс',
-'Press Space to block with the box.':'Space дарж хайрцгаараа хамгаал.',
+'Press {} to block with the box.':'{} дарж хайрцгаараа хамгаал.',
 'Tap Block, or tap with a second finger.':'«Хамгаалах» дээр дар, эсвэл хоёр дахь хуруугаараа товш.','The box stops them.':'Хайрцаг тэднийг зогсооно.',
 'Cars at night do not stop.':'Шөнө машинууд зогсохгүй.','Get off the road, or stop one with the box.':'Замаас холд. Эсвэл хайрцгаараа зогсоо.','You looked left. It came from the right.':'Чи зүүн тийшээ харсан. Машин баруунаас ирсэн.','Cars in the street':'Замын машин',
 'That was worth it':'Зовсны хэрэг гарлаа','All the way home.':'Замын турш.','For it: {} upgrades, {}':'Шагнал: {} олз, {}','At the stops':'Даалгавар','How hard':'Хэцүү','Joystick':'Дэлгэцийн жойстик','Follows your thumb':'Хурууг дагана','Stays in place':'Байрандаа',
@@ -88,7 +88,7 @@ window.WORDS_MN={
 /* the kiosk */
 'You have {}.':'Чамд {} байна.',
 'Milk tea is {}. You have {}.':'Сүүтэй цай {}. Чамд {} байна.',
-'Hot khuushuur':'Халуун хуушуур','You get a crown for 24 hours. It is only for looks.':'Талархал болгож 24 цаг титэм өмсгөнө. Зөвхөн гоёл шүү.','Crown: {} h left.':'Титэм: {} цаг үлдсэн.','How much?':'Хэдийг?','one khuushuur':'нэг хуушуур','one each':'бүгдэд нь','and milk tea':'цайтай нь','Another amount':'Өөр дүн','From {} to {}.':'{}-өөс {} хүртэл бичээрэй.','Opening the payment page...':'Төлбөрийн хуудсыг нээж байна...','The payment page did not open. Try again in a minute, or pay without the crown.':'Төлбөрийн хуудас нээгдсэнгүй. Түр хүлээгээд дахин оролдоорой, эсвэл титэмгүйгээр төлж болно.','Pay without the crown':'Титэмгүйгээр төлөх','Waiting for the khuushuur':'Хуушуур хүлээж байна','Pay on the page that opened, then come back here. The crown comes by itself.':'Нээгдсэн хуудсан дээр төлөөд буцаад ирээрэй. Титэм өөрөө ирнэ.','Not paid yet.':'Төлбөр хараахан ороогүй байна.','Open it again':'Дахин нээх','This payment page has closed. Start again.':'Энэ төлбөрийн хуудас хаагдсан байна. Дахин эхлүүлээрэй.','Thank you!':'Баярлалаа!','The khuushuur arrived hot. We ate it standing up, with our gloves on.':'Хуушуур халуунаараа ирлээ. Бээлийтэйгээ, зогсоогоороо идчихлээ.','The crown is yours for the next 24 hours.':'Титэм одооноос хойш 24 цаг таных.','Put it on':'Өмсөх',
+'Hot khuushuur':'Халуун хуушуур','You get a crown to keep. It is only for looks.':'Талархал болгож титэм бэлэглэнэ. Зөвхөн гоёл шүү.','The crown is already yours. You put it on and take it off where you choose who is walking.':'Титэм таных болсон. Хэн алхахаа сонгодог хуудсан дээр өмсөж, тайлж болно.','Crown':'Титэм','How much?':'Хэдийг?','one khuushuur':'нэг хуушуур','one each':'бүгдэд нь','and milk tea':'цайтай нь','Another amount':'Өөр дүн','From {} to {}.':'{}-өөс {} хүртэл бичээрэй.','Opening the payment page...':'Төлбөрийн хуудсыг нээж байна...','The payment page did not open. Try again in a minute, or pay without the crown.':'Төлбөрийн хуудас нээгдсэнгүй. Түр хүлээгээд дахин оролдоорой, эсвэл титэмгүйгээр төлж болно.','Pay without the crown':'Титэмгүйгээр төлөх','Waiting for the khuushuur':'Хуушуур хүлээж байна','Pay on the page that opened, then come back here. The crown comes by itself.':'Нээгдсэн хуудсан дээр төлөөд буцаад ирээрэй. Титэм өөрөө ирнэ.','Not paid yet.':'Төлбөр хараахан ороогүй байна.','Open it again':'Дахин нээх','This payment page has closed. Start again.':'Энэ төлбөрийн хуудас хаагдсан байна. Дахин эхлүүлээрэй.','Thank you!':'Баярлалаа!','The khuushuur arrived hot. We ate it standing up, with our gloves on.':'Хуушуур халуунаараа ирлээ. Бээлийтэйгээ, зогсоогоороо идчихлээ.','The crown is yours to keep. You can take it off where you choose who is walking.':'Титэм одоо таных. Хэн алхахаа сонгодог хуудсан дээр тайлж болно.','Put it on':'Өмсөх',
 'Buy us a khuushuur':'Хуушуураар дайлах','The game is free. If you liked the walk, you can buy the three of us a khuushuur.':'Тоглоом үнэгүй. Таалагдсан бол гурвууланг минь хуушуураар дайлж болно шүү.','You choose how much. It changes nothing in the game.':'Хэдийг өгөхөө өөрөө сонгоно. Тоглоомд юу ч өөрчлөгдөхгүй.','Open the payment page':'Төлбөрийн хуудас нээх',
 'Heal 50 health. Heals and revives both friends.':'Амь +50. Хоёр найз чинь ч сэргэнэ, унасан бол босно.',
 'Milk tea':'Сүүтэй цай',
@@ -417,7 +417,11 @@ window.WORDS_MN={
 
 /* two players */
 'Two players':'Хоёр тоглогч','You':'Чи',
-'Player two is Monitor: arrows to walk, Enter to shove.':'Хоёр дахь тоглогч нь Монитор: сумаар алхаж, Enter дарж түлхэнэ.',
+'Player two is Monitor: {} to walk, {} to shove.':'Хоёр дахь тоглогч нь Монитор: {} товчоор алхаж, {} дарж түлхэнэ.',
+/* your own keys */
+'Choose your keys':'Товчоо сонгох','Second player':'Хоёр дахь тоглогч','Up':'Дээш','Left':'Зүүн тийш','Down':'Доош','Right':'Баруун тийш','Shove':'Түлхэх','Reset keys':'Анхных нь болгох',
+'Choose one, then press the key you want for it.':'Солих үйлдлээ сонгоод, шинэ товчоо дар.','{}: press the new key. Esc to cancel.':'{}: шинэ товчоо дар. Болих бол Esc.','That key cannot be used. Press another one.':'Энэ товч болохгүй. Өөр товч дар.',
+'{} is now {}.':'{}: одоо {}.','{} was taken, so now {} is {}.':'{} товч эзэнтэй байсан. Одоо {}: {}.',
 'Keyboard is lost in the smoke. Follow the voice.':'Кийборд утаанд төөрчихлөө. Дуугаар нь ол.',
 
 /* home */
@@ -537,7 +541,7 @@ window.WORDS_MN={
 'Khadag on the case':'Кейсэн дээрх хадаг','You start every walk with a blue khadag. If you fall, it gets you back up once':'Дандаа хөх хадагтай эхэлнэ. Унавал чамайг нэг удаа босгоно',
 'Fibre cable':'Шилэн кабель','What you throw or shoot goes through one more enemy':'Шидсэн, буудсан юм чинь нэг дайсныг илүү нэвтэлнэ',
 'USB hub':'USB хаб','One more of everything you throw or shoot':'Шиддэг, бууддаг бүх юм чинь нэгээр нэмэгдэнэ',
-'Turn the screen shake off':'Дэлгэц доргихыг болиулах','Turn the screen shake on':'Дэлгэц доргидог болгох',
+'Turn off screen shake':'Дэлгэц доргихыг болиулах','Turn on screen shake':'Дэлгэц доргидог болгох','Screen effects':'Дэлгэцийн эффект','Normal':'Энгийн','Fewer':'Бага',
 'Continue the walk':'Үргэлжлүүлэх','Level {}, {} to go':'{}-р түвшин, {} үлдсэн',
 'Your walk is saved. You can go on with it later.':'Хадгалчихлаа. Дараа үргэлжлүүлж болно.',
 'You still have a walk to continue. A new one takes its place.':'Дуусгаагүй алхаж байсан чинь байна. Шинээр эхэлбэл тэр нь устана.',
@@ -792,5 +796,5 @@ window.WORDS_MN={
 'Choose "Open in browser".':'«Open in browser» гэснийг сонго.',
 'Press this button again there.':'Тэндээ энэ товчийг дахин дар.',
 'Finish the walk you are on first. The icon starts without it.':'Эхлээд дутуу алхалтаа дуусга. Дүрсээр ороход тэр нь байхгүй.',
-'Walk music':'Замын хөгжим','Music':'Хөгжим','It grows with the fight.':'Тулаан ширүүсэх тусам хөгжим нь нэмэгдэнэ.','Slow and warm':'Налгар','Bouncing':'Цовоо','Night drive':'Шөнийн зам','Hard':'Ширүүн',
+'Walk music':'Замын хөгжим','Music':'Хөгжим','Slow and warm':'Налгар','Bouncing':'Цовоо','Night drive':'Шөнийн зам','Hard':'Ширүүн',
 };

@@ -24,12 +24,13 @@ function unpack(){
  try{history.replaceState(null,'',location.pathname+location.search)}catch{}}
 const carry=on=>{if(apple)try{const s=on&&pack();history.replaceState(null,'',location.pathname+location.search+(s?'#save='+s:''))}catch{}};
 /* A whole copy of this version, for when there is no internet. It is made while you are not walking, from files the browser has just loaded.
+   Of the four long calm pieces only the one of your song goes in: they are the biggest files of all.
    The page goes in last: sw.js only uses a copy that has it. Files of two versions never mix: they all carry the moment they went online. */
 async function keep(){
  const v=Date.parse(document.lastModified),name='walk-game-'+String(v).padStart(14,'0'),home=new URL('./',location.href).href,c=await caches.open(name);
  if(!await c.match(home)){
   try{
-   const list=[...new Set([...[...document.scripts].map(s=>s.src).filter(s=>s.startsWith(home)),...['js/songs-data.js',...Sound.TUNES.map(k=>'js/song-'+k+'.js')].map(f=>home+f)])];
+   const list=[...new Set([...[...document.scripts].map(s=>s.src).filter(s=>s.startsWith(home)),...['js/songs-data.js',...(Sound.BEAT?Sound.TUNES.map(k=>'js/song-'+k+'.js'):[]),'js/calm-'+Sound.band.want+'.js'].map(f=>home+f)])];
    const fits=r=>r.ok&&Math.abs(Date.parse(r.headers.get('last-modified'))-v)<6e4;
    for(const u of[...list,home]){let r=await fetch(u,{priority:'low'});if(r.status===404&&u!==home)continue;if(!fits(r))r=await fetch(u,{priority:'low',cache:'reload'});      // the browser may still have the one from before the update
     if(!fits(r))throw Error('not this version: '+u);await c.put(u,r)}

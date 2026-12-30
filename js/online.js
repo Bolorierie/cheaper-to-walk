@@ -9,7 +9,7 @@ const ONLINE={url:'https://nrdzpynsczxwzncayuva.supabase.co',key:'sb_publishable
 /* Where "Buy us a khuushuur" leads: a payment link where people choose the amount, from Wire (https://pay.wire.mn/link/...), PayLink or
    anybody else. While it is empty, the game does not ask. Only the link: a key that starts with sk_ is secret, and everybody can read this file. */
 const DONATE='https://pay.wire.mn/link/plink_pn65hj4zft62k4od5dgiaewcia';
-/* true: whoever pays gets a crown for 24 hours. That needs the helper on Supabase (supabase/functions/khuushuur, publish.md says how), because only
+/* true: whoever pays gets a crown to keep. That needs the helper on Supabase (supabase/functions/khuushuur, publish.md says how), because only
    it may ask Wire whether somebody has paid. While this is false, the button simply opens the link above. */
 const CROWN=true;
 
